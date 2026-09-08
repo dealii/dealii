@@ -285,7 +285,7 @@ namespace internal
     /**
      * Flag if the finite elements on the fine cells are continuous. If yes,
      * the multiplicity of DoF sharing a vertex/line as well as constraints have
-     * to be taken into account via weights.
+     * to be taken into account by masking out certain degrees of freedom.
      */
     bool fine_element_is_continuous;
 
@@ -641,24 +641,6 @@ private:
    * fields of the class.
    */
   std::unique_ptr<MatrixFreeRelatedData> matrix_free_data;
-
-  /**
-   * CRS-like pointer to the start into the weights array, as that array can
-   * be compressed or in full format.
-   */
-  std::vector<unsigned int> weights_start;
-
-  /**
-   * Weights for continuous elements, either in full format or compressed into
-   * 3^dim doubles per cell if possible.
-   */
-  AlignedVector<VectorizedArrayType> weights;
-
-  /**
-   * Store whether the weights are in compressed format or not, in the
-   * ordering of the weights_start array.
-   */
-  std::vector<unsigned char> weights_are_compressed;
 
   /**
    * Number of components.

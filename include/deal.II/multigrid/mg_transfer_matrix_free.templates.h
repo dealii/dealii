@@ -1459,108 +1459,6 @@ namespace internal
 
   class MGTwoLevelTransferImplementation
   {
-    /**
-     * Compute weights.
-     */
-    template <int dim, typename Number, typename MemorySpace>
-    static void
-    setup_weights(
-      const dealii::AffineConstraints<Number> &constraints_fine,
-      MGTwoLevelTransfer<
-        dim,
-        LinearAlgebra::distributed::Vector<Number, MemorySpace>> &transfer,
-      const bool                                                  is_feq)
-    {
-      if (transfer.fine_element_is_continuous == false)
-        return; // nothing to do
-
-      // 1) compute weights globally
-      LinearAlgebra::distributed::Vector<Number> weight_vector;
-
-      weight_vector.reinit(transfer.partitioner_fine);
-
-      // ... compute valence of DoFs
-      for (const auto i : transfer.constraint_info_fine.dof_indices)
-        weight_vector.local_element(i) += 1;
-      weight_vector.compress(VectorOperation::add);
-
-      // ... invert valence
-      for (unsigned int i = 0; i < weight_vector.locally_owned_size(); ++i)
-        if (weight_vector.local_element(i) > 0.)
-          weight_vector.local_element(i) =
-            Number(1.) / weight_vector.local_element(i);
-
-      // ... clear constrained indices
-      for (const auto &i : constraints_fine.get_lines())
-        if (weight_vector.locally_owned_elements().is_element(i.index))
-          weight_vector[i.index] = 0.0;
-
-      weight_vector.update_ghost_values();
-
-      // 2) store data cell-wise a DG format and try to compress
-      const unsigned int n_lanes   = VectorizedArray<Number>::size();
-      std::size_t        n_batches = 0;
-      for (const auto &scheme : transfer.schemes)
-        n_batches += (scheme.n_coarse_cells + n_lanes - 1) / n_lanes;
-
-      transfer.weights.clear();
-      transfer.weights.reserve(n_batches * Utilities::pow(3, dim));
-      transfer.weights_start.clear();
-      transfer.weights_start.reserve(n_batches + 1);
-      transfer.weights_are_compressed.clear();
-      transfer.weights_are_compressed.resize(n_batches);
-
-      AlignedVector<VectorizedArray<Number>> local_weights;
-      std::array<VectorizedArray<Number>, Utilities::pow(3, dim)>
-                   local_weights_compressed;
-      unsigned int offset = 0;
-
-      // ... loop over cells
-      for (const auto &scheme : transfer.schemes)
-        {
-          local_weights.resize(scheme.n_dofs_per_cell_fine);
-          for (unsigned int cell = 0; cell < scheme.n_coarse_cells;
-               cell += n_lanes)
-            {
-              transfer.weights_start.push_back(transfer.weights.size());
-
-              const unsigned int n_lanes_filled =
-                (cell + n_lanes > scheme.n_coarse_cells) ?
-                  (scheme.n_coarse_cells - cell) :
-                  n_lanes;
-
-              for (unsigned int v = 0; v < n_lanes_filled;
-                   ++v, offset += scheme.n_dofs_per_cell_fine)
-                for (unsigned int i = 0; i < scheme.n_dofs_per_cell_fine; ++i)
-                  local_weights[i][v] = weight_vector.local_element(
-                    transfer.constraint_info_fine.dof_indices[offset + i]);
-
-              const bool can_compress_weights =
-                is_feq && compute_weights_fe_q_dofs_by_entity<dim, -1>(
-                            local_weights.data(),
-                            transfer.n_components,
-                            scheme.degree_fine + 1,
-                            local_weights_compressed.data());
-
-              if (can_compress_weights && scheme.degree_fine > 1)
-                {
-                  for (const VectorizedArray<Number> weight :
-                       local_weights_compressed)
-                    transfer.weights.push_back(weight);
-                  transfer
-                    .weights_are_compressed[transfer.weights_start.size() - 1] =
-                    1;
-                }
-              else
-                for (const VectorizedArray<Number> weight : local_weights)
-                  transfer.weights.push_back(weight);
-            }
-        }
-      AssertDimension(transfer.weights_start.size(), n_batches);
-    }
-
-
-
   public:
     template <int dim, typename Number>
     static std::shared_ptr<const Utilities::MPI::Partitioner>
@@ -1914,6 +1812,11 @@ namespace internal
             dof_handler_fine.locally_owned_dofs() :
             dof_handler_fine.locally_owned_mg_dofs(mg_level_fine));
 
+        const IndexSet &fine_dofs =
+          mg_level_fine == numbers::invalid_unsigned_int ?
+            dof_handler_fine.locally_owned_dofs() :
+            dof_handler_fine.locally_owned_mg_dofs(mg_level_fine);
+        std::vector<unsigned char> touch_count(fine_dofs.n_elements(), 0);
 
         std::vector<unsigned int> cell_no(transfer.schemes.size(), 0);
         for (unsigned int i = 1; i < transfer.schemes.size(); ++i)
@@ -1938,8 +1841,18 @@ namespace internal
               for (unsigned int i = 0;
                    i < transfer.schemes[0].n_dofs_per_cell_coarse;
                    i++)
-                level_dof_indices_coarse[i] =
-                  local_dof_indices[lexicographic_numbering_fine[i]];
+                {
+                  const types::global_dof_index index =
+                    local_dof_indices[lexicographic_numbering_fine[i]];
+                  if (fine_dofs.is_element(index) &&
+                      touch_count[fine_dofs.index_within_set(index)] == 0)
+                    {
+                      touch_count[fine_dofs.index_within_set(index)] = 1;
+                      level_dof_indices_coarse[i]                    = index;
+                    }
+                  else
+                    level_dof_indices_coarse[i] = numbers::invalid_dof_index;
+                }
 
               transfer.constraint_info_fine.read_dof_indices(
                 cell_no[0], level_dof_indices_coarse, {});
@@ -1979,16 +1892,21 @@ namespace internal
                 {
                   const auto index =
                     local_dof_indices[lexicographic_numbering_fine[i]];
-                  Assert(
-                    level_dof_indices_fine[cell_local_children_indices[c][i]] ==
-                        numbers::invalid_dof_index ||
-                      level_dof_indices_fine[cell_local_children_indices[c]
-                                                                        [i]] ==
-                        index,
-                    ExcInternalError());
+                  const unsigned int cell_child_i =
+                    cell_local_children_indices[c][i];
+                  Assert(level_dof_indices_fine[cell_child_i] ==
+                             numbers::invalid_dof_index ||
+                           level_dof_indices_fine[cell_child_i] == index,
+                         ExcInternalError());
 
-                  level_dof_indices_fine[cell_local_children_indices[c][i]] =
-                    index;
+                  if (level_dof_indices_fine[cell_child_i] ==
+                      numbers::invalid_dof_index &&
+                      fine_dofs.is_element(index) &&
+                      touch_count[fine_dofs.index_within_set(index)] == 0)
+                    {
+                      touch_count[fine_dofs.index_within_set(index)] = 1;
+                      level_dof_indices_fine[cell_child_i] = index;
+                    }
                 }
             }
 
@@ -2179,10 +2097,6 @@ namespace internal
               }
           }
       }
-
-      // ------------------------------- weights -------------------------------
-      if (transfer.fine_element_is_continuous)
-        setup_weights(constraints_fine, transfer, is_feq);
     }
 
 
@@ -2380,14 +2294,6 @@ namespace internal
                    fine_element_is_discontinuous,
                  ExcNotImplemented());
         }
-      const bool is_feq =
-        std::all_of(dof_handler_fine.get_fe_collection().begin(),
-                    dof_handler_fine.get_fe_collection().end(),
-                    [](const auto &fe) {
-                      return fe.n_base_elements() == 1 &&
-                             (dynamic_cast<const FE_Q<dim> *>(
-                                &fe.base_element(0)) != nullptr);
-                    });
 
       const bool has_tp_structure =
         std::all_of(dof_handler_fine.get_fe_collection().begin(),
@@ -2563,6 +2469,9 @@ namespace internal
             dof_handler_fine.locally_owned_dofs() :
             dof_handler_fine.locally_owned_mg_dofs(mg_level_fine));
 
+        const IndexSet &fine_dofs = dof_handler_fine.locally_owned_dofs();
+        std::vector<unsigned char> touch_count(fine_dofs.n_elements(), 0);
+
         process_cells([&](const auto &cell_coarse, const auto &cell_fine) {
           const auto fe_pair_no =
             fe_index_pairs[std::pair<unsigned int, unsigned int>(
@@ -2585,8 +2494,19 @@ namespace internal
             for (unsigned int i = 0;
                  i < transfer.schemes[fe_pair_no].n_dofs_per_cell_fine;
                  ++i)
-              local_dof_indices_fine_lex[fe_pair_no][i] = local_dof_indices_fine
-                [fe_pair_no][lexicographic_numbering_fine[fe_pair_no][i]];
+              {
+                const types::global_dof_index index = local_dof_indices_fine
+                  [fe_pair_no][lexicographic_numbering_fine[fe_pair_no][i]];
+                if (fine_dofs.is_element(index) &&
+                    touch_count[fine_dofs.index_within_set(index)] == 0)
+                  {
+                    touch_count[fine_dofs.index_within_set(index)] = 1;
+                    local_dof_indices_fine_lex[fe_pair_no][i]      = index;
+                  }
+                else
+                  local_dof_indices_fine_lex[fe_pair_no][i] =
+                    numbers::invalid_dof_index;
+              }
 
             transfer.constraint_info_fine.read_dof_indices(
               cell_no[fe_pair_no], local_dof_indices_fine_lex[fe_pair_no], {});
@@ -2615,10 +2535,6 @@ namespace internal
           dof_handler_fine.get_fe(fe_index_pair_.first.second),
           dof_handler_coarse.get_fe(fe_index_pair_.first.first),
           transfer.schemes[fe_index_pair_.second]);
-
-      // ------------------------------- weights -------------------------------
-      if (transfer.fine_element_is_continuous)
-        setup_weights(constraints_fine, transfer, is_feq);
     }
   };
 
@@ -2976,24 +2892,6 @@ MGTwoLevelTransfer<dim, VectorType>::prolongate_and_add_internal(
                       eval_fine.begin_dof_values()[i] =
                         eval_coarse.begin_dof_values()[i];
 
-                  if (weights.size() > 0)
-                    {
-                      const VectorizedArrayType *cell_weights =
-                        weights.data() + weights_start[cell];
-                      if (weights_are_compressed[cell])
-                        internal::weight_fe_q_dofs_by_entity<
-                          dim,
-                          -1,
-                          VectorizedArrayType>(
-                          cell_weights,
-                          1,
-                          eval_fine.get_shape_info().data[0].fe_degree + 1,
-                          eval_fine.begin_dof_values());
-                      else
-                        for (unsigned int i = 0; i < eval_fine.dofs_per_cell;
-                             ++i)
-                          eval_fine.begin_dof_values()[i] *= cell_weights[i];
-                    }
                   eval_fine.distribute_local_to_global_unconstrained(dst);
                 }
             }
@@ -3078,25 +2976,8 @@ MGTwoLevelTransfer<dim, VectorType>::prolongate_and_add_internal(
                   }
               else
                 evaluation_data_fine = evaluation_data_coarse; // TODO
-              // ------------------------------ fine ---------------------------
 
-              // weight
-              if (weights.size() > 0)
-                {
-                  const VectorizedArrayType *cell_weights =
-                    weights.data() + weights_start[batch_counter];
-                  if (weights_are_compressed[batch_counter])
-                    internal::
-                      weight_fe_q_dofs_by_entity<dim, -1, VectorizedArrayType>(
-                        cell_weights,
-                        n_components,
-                        scheme.degree_fine + 1,
-                        evaluation_data_fine.begin());
-                  else
-                    for (unsigned int i = 0; i < scheme.n_dofs_per_cell_fine;
-                         ++i)
-                      evaluation_data_fine[i] *= cell_weights[i];
-                }
+              // ------------------------------ fine ---------------------------
 
               // add into dst vector
               internal::VectorDistributorLocalToGlobal<Number,
@@ -3151,24 +3032,6 @@ MGTwoLevelTransfer<dim, VectorType>::restrict_and_add_internal(
                     matrix_free_data->cell_list_fine_to_coarse[cell]);
 
                   eval_fine.read_dof_values_unconstrained(src);
-                  if (weights.size() > 0)
-                    {
-                      const VectorizedArrayType *cell_weights =
-                        weights.data() + weights_start[cell];
-                      if (weights_are_compressed[cell])
-                        internal::weight_fe_q_dofs_by_entity<
-                          dim,
-                          -1,
-                          VectorizedArrayType>(
-                          cell_weights,
-                          1,
-                          eval_fine.get_shape_info().data[0].fe_degree + 1,
-                          eval_fine.begin_dof_values());
-                      else
-                        for (unsigned int i = 0; i < eval_fine.dofs_per_cell;
-                             ++i)
-                          eval_fine.begin_dof_values()[i] *= cell_weights[i];
-                    }
 
                   if (schemes[0].prolongation_matrix.empty() == false)
                     {
@@ -3249,24 +3112,6 @@ MGTwoLevelTransfer<dim, VectorType>::restrict_and_add_internal(
                 n_lanes_filled,
                 scheme.n_dofs_per_cell_fine,
                 false);
-
-              // weight
-              if (weights.size() > 0)
-                {
-                  const VectorizedArrayType *cell_weights =
-                    weights.data() + weights_start[batch_counter];
-                  if (weights_are_compressed[batch_counter])
-                    internal::
-                      weight_fe_q_dofs_by_entity<dim, -1, VectorizedArrayType>(
-                        cell_weights,
-                        n_components,
-                        scheme.degree_fine + 1,
-                        evaluation_data_fine.data());
-                  else
-                    for (unsigned int i = 0; i < scheme.n_dofs_per_cell_fine;
-                         ++i)
-                      evaluation_data_fine[i] *= cell_weights[i];
-                }
 
               // ------------------------------ fine ---------------------------
               if (needs_interpolation)
@@ -3854,70 +3699,6 @@ MGTwoLevelTransfer<dim, VectorType>::reinit(
                                 ->active_cell_index()];
       }
 
-  // Compute weights
-  if (fe_fine.dofs_per_vertex > 0)
-    {
-      VectorType weight_vector;
-      matrix_free_fine.initialize_dof_vector(weight_vector,
-                                             dof_handler_index_fine);
-
-      internal::FEEvaluationNoConstraints<dim, Number> evaluator(
-        matrix_free_fine, dof_handler_index_fine);
-      for (unsigned int cell = 0; cell < matrix_free_fine.n_cell_batches();
-           ++cell)
-        {
-          evaluator.reinit(cell);
-          for (unsigned int i = 0; i < evaluator.dofs_per_cell; ++i)
-            evaluator.begin_dof_values()[i] = 1.;
-          evaluator.distribute_local_to_global_unconstrained(weight_vector);
-        }
-      weight_vector.compress(VectorOperation::add);
-
-      for (unsigned int i = 0; i < weight_vector.locally_owned_size(); ++i)
-        if (weight_vector.local_element(i) > 0.)
-          weight_vector.local_element(i) =
-            Number(1.) / weight_vector.local_element(i);
-      for (const unsigned int index :
-           matrix_free_fine.get_constrained_dofs(dof_handler_index_fine))
-        weight_vector.local_element(index) = 0;
-      weight_vector.update_ghost_values();
-
-      weights.clear();
-      weights.reserve(matrix_free_fine.n_cell_batches() *
-                      Utilities::pow(3, dim));
-      weights_start.clear();
-      weights_start.resize(matrix_free_fine.n_cell_batches());
-      weights_are_compressed.clear();
-      weights_are_compressed.resize(weights_start.size());
-      std::array<VectorizedArrayType, Utilities::pow(3, dim)>
-        weights_compressed;
-      for (unsigned int cell = 0; cell < matrix_free_fine.n_cell_batches();
-           ++cell)
-        {
-          weights_start[cell] = weights.size();
-
-          weights_compressed.fill(VectorizedArray<Number>());
-          evaluator.reinit(cell);
-          evaluator.read_dof_values_unconstrained(weight_vector);
-
-          const bool can_compress_weights =
-            internal::compute_weights_fe_q_dofs_by_entity<dim, -1>(
-              evaluator.begin_dof_values(),
-              1,
-              fe_fine.degree + 1,
-              weights_compressed.data());
-          if (can_compress_weights && fe_fine.degree > 1)
-            {
-              for (const VectorizedArrayType weight : weights_compressed)
-                weights.push_back(weight);
-              weights_are_compressed[cell] = 1;
-            }
-          else
-            for (unsigned int i = 0; i < evaluator.dofs_per_cell; ++i)
-              weights.push_back(evaluator.begin_dof_values()[i]);
-        }
-    }
-
   // Compute interpolation matrices, possibly in the 1D version
   schemes.resize(1);
   internal::MGTwoLevelTransferImplementation::
@@ -3969,9 +3750,6 @@ MGTwoLevelTransfer<dim, VectorType>::memory_consumption() const
   size += this->partitioner_coarse->memory_consumption();
   size += this->vec_fine.memory_consumption();
   size += this->vec_coarse.memory_consumption();
-  size += weights.memory_consumption();
-  size += MemoryConsumption::memory_consumption(weights_start);
-  size += MemoryConsumption::memory_consumption(weights_are_compressed);
   size += constraint_info_coarse.memory_consumption();
   size += constraint_info_fine.memory_consumption();
 
