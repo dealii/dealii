@@ -1844,7 +1844,8 @@ namespace internal
                 {
                   const types::global_dof_index index =
                     local_dof_indices[lexicographic_numbering_fine[i]];
-                  if (fine_dofs.is_element(index) &&
+                  if (!constraints_fine.is_constrained(index) &&
+                      fine_dofs.is_element(index) &&
                       touch_count[fine_dofs.index_within_set(index)] == 0)
                     {
                       touch_count[fine_dofs.index_within_set(index)] = 1;
@@ -1899,13 +1900,14 @@ namespace internal
                            level_dof_indices_fine[cell_child_i] == index,
                          ExcInternalError());
 
-                  if (level_dof_indices_fine[cell_child_i] ==
-                      numbers::invalid_dof_index &&
+                  if (!constraints_fine.is_constrained(index) &&
+                      level_dof_indices_fine[cell_child_i] ==
+                        numbers::invalid_dof_index &&
                       fine_dofs.is_element(index) &&
                       touch_count[fine_dofs.index_within_set(index)] == 0)
                     {
                       touch_count[fine_dofs.index_within_set(index)] = 1;
-                      level_dof_indices_fine[cell_child_i] = index;
+                      level_dof_indices_fine[cell_child_i]           = index;
                     }
                 }
             }
@@ -2497,7 +2499,8 @@ namespace internal
               {
                 const types::global_dof_index index = local_dof_indices_fine
                   [fe_pair_no][lexicographic_numbering_fine[fe_pair_no][i]];
-                if (fine_dofs.is_element(index) &&
+                if (!constraints_fine.is_constrained(index) &&
+                    fine_dofs.is_element(index) &&
                     touch_count[fine_dofs.index_within_set(index)] == 0)
                   {
                     touch_count[fine_dofs.index_within_set(index)] = 1;
