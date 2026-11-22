@@ -15,6 +15,59 @@
 DEAL_II_NAMESPACE_OPEN
 
 template <int dim>
+RefinementChoice<dim>::RefinementChoice(const IsotropicRefinementChoice choice)
+  : kind(0)
+{
+  if constexpr (dim != 3)
+    DEAL_II_NOT_IMPLEMENTED();
+  else
+    switch (choice)
+      {
+        case IsotropicRefinementChoice::isotropic_refinement:
+          // We don't support this any more for tetrahedra - users must specify
+          // exactly which isotropic refinement they want.
+          Assert(choice != IsotropicRefinementChoice::isotropic_refinement,
+                 ExcMessage("For RefinementChoice, always use one of the three "
+                            "explicit cuts."));
+          break;
+        case IsotropicRefinementChoice::cut_tet_49:
+          *this = RefinementChoices::Cut49<3>;
+          break;
+        case IsotropicRefinementChoice::cut_tet_57:
+          *this = RefinementChoices::Cut57<3>;
+          break;
+        case IsotropicRefinementChoice::cut_tet_68:
+          *this = RefinementChoices::Cut68<3>;
+          break;
+        default:
+          DEAL_II_NOT_IMPLEMENTED();
+      }
+}
+
+
+
+template <int dim>
+RefinementChoice<dim>::
+operator IsotropicRefinementChoice() const
+{
+  AssertDimension(dim, 3);
+  if constexpr (dim == 3)
+    {
+      if (*this == RefinementChoices::Cut49<3>)
+        return IsotropicRefinementChoice::cut_tet_49;
+      if (*this == RefinementChoices::Cut57<3>)
+        return IsotropicRefinementChoice::cut_tet_57;
+      if (*this == RefinementChoices::Cut68<3>)
+        return IsotropicRefinementChoice::cut_tet_68;
+    }
+
+  DEAL_II_NOT_IMPLEMENTED();
+  return IsotropicRefinementChoice::cut_tet_68;
+}
+
+
+
+template <int dim>
 std::string
 RefinementChoice<dim>::to_string() const
 {
