@@ -30,6 +30,36 @@ DEAL_II_NAMESPACE_OPEN
 template <int dim>
 class RefinementChoice;
 
+
+
+/**
+ * Enum of different choices for istropic refinement.
+ * There are 3 different ways to refine a tetrahedral, here we save the
+ * different possibilities. It is different to RefinementPossibilities are these
+ * are options in the case that an isotropic refinement is conducted.
+ */
+enum class IsotropicRefinementChoice : std::uint8_t
+{
+  /**
+   * Decide where to perform a cut based on the shortest edge length.
+   */
+  isotropic_refinement = 0,
+  /**
+   * Perform a cut in the along the edge (6,8).
+   */
+  cut_tet_68 = 1,
+  /**
+   * Perform a cut in the along the edge (5,7).
+   */
+  cut_tet_57 = 2,
+  /**
+   * Perform a cut in the along the edge (4,9).
+   */
+  cut_tet_49 = 3,
+};
+
+
+
 namespace internal
 {
   /**
@@ -68,6 +98,20 @@ public:
    * Default constructor. Creates a RefinementChoices::None<dim>.
    */
   constexpr RefinementChoice();
+
+  /**
+   * Convert an IsotropicRefinementChoice into a RefinementChoice. Since
+   * IsotropicRefinementChoice::isotropic_refinement does not correspond to an
+   * explicit cut, it is not supported.
+   */
+  explicit RefinementChoice(const IsotropicRefinementChoice choice);
+
+  /**
+   * Convert a RefinementChoice to an IsotropicRefinementChoice. This is the
+   * inverse of the constructor above.
+   */
+  explicit
+  operator IsotropicRefinementChoice() const;
 
   /**
    * Conversion operator to the underlying integral type.

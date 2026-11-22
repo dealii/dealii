@@ -68,34 +68,6 @@ namespace internal
 
 
 /**
- * Enum of different choices for istropic refinement.
- * There are 3 different ways to refine a tetrahedral, here we save the
- * different possibilities. It is different to RefinementPossibilities are these
- * are options in the case that an isotropic refinement is conducted.
- */
-enum class IsotropicRefinementChoice : std::uint8_t
-{
-  /**
-   * Decide where to perform a cut based on the shortest edge length.
-   */
-  isotropic_refinement = 0,
-  /**
-   * Perform a cut in the along the edge (6,8).
-   */
-  cut_tet_68 = 1,
-  /**
-   * Perform a cut in the along the edge (5,7).
-   */
-  cut_tet_57 = 2,
-  /**
-   * Perform a cut in the along the edge (4,9).
-   */
-  cut_tet_49 = 3,
-};
-
-
-
-/**
  * A type that describes the kinds of reference cells that can be
  * used.  This includes quadrilaterals and hexahedra (i.e.,
  * "hypercubes"), triangles and tetrahedra (simplices), and the
