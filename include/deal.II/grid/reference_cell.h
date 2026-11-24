@@ -376,12 +376,34 @@ public:
   n_isotropic_children() const;
 
   /**
-   * Return the number of cells one would get by refining the
-   * current cell with the given refinement case.
+   * Return the number of cells one would get by refining the current cell
+   * with @p refinement_choice, which must be compatible with the current cell
+   * (see is_compatible_with()).
    */
   unsigned int
-  n_children(const RefinementCase<dim> ref_case =
-               RefinementCase<dim>::isotropic_refinement) const;
+  n_children(const RefinementChoice<dim> &refinement_choice) const;
+
+  /**
+   * Return the number of cells one would get by refining the
+   * current cell with the given refinement case.
+   *
+   * @deprecated Use the version of this function which takes a
+   * RefinementChoice instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT(
+    "Use the version of this function which takes a RefinementChoice instead.")
+  unsigned int
+  n_children(const RefinementCase<dim> ref_case) const;
+
+  /**
+   * Return the number of cells one would get by isotropically refining the
+   * current cell.
+   *
+   * @deprecated Use n_isotropic_children() instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT("Use n_isotropic_children() instead.")
+  unsigned int
+  n_children() const;
 
   /**
    * Return an object that can be thought of as an array containing all
@@ -2800,6 +2822,41 @@ ReferenceCell<dim>::n_isotropic_children() const
 
   DEAL_II_NOT_IMPLEMENTED();
   return numbers::invalid_unsigned_int;
+}
+
+
+
+template <int dim>
+inline unsigned int
+ReferenceCell<dim>::n_children(
+  const RefinementChoice<dim> &refinement_choice) const
+{
+  Assert(is_compatible_with(refinement_choice),
+         ExcMessage("The given RefinementChoice is not valid for this "
+                    "ReferenceCell."));
+  if (refinement_choice == RefinementChoices::None<dim>)
+    return 0;
+  // simplices, wedges, and pyramids do not support anisotropic refinement
+  if (refinement_choice == RefinementChoices::Isotropic<dim> ||
+      !this->is_hyper_cube())
+    return n_isotropic_children();
+
+  Assert(refinement_choice.is_anisotropic(), ExcInternalError());
+  // Each cut doubles the number of children
+  unsigned int n = 1;
+  for (unsigned int d = 0; d < dim; ++d)
+    if (refinement_choice & RefinementChoice<dim>::cut_axis(d))
+      n *= 2;
+  return n;
+}
+
+
+
+template <int dim>
+inline unsigned int
+ReferenceCell<dim>::n_children() const
+{
+  return n_isotropic_children();
 }
 
 
