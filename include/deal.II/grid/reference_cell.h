@@ -385,12 +385,12 @@ public:
   isotropic_child_indices() const;
 
   /**
-   * Convert an internal::SubfaceCase into its equivalent RefinementCase. For
-   * example, SubfacePossibilities<3>::Possibilities::y1x2x is is geometrically
-   * equivalent to RefinementPossibilities<3>::cut_xy.
+   * Convert an internal::SubfaceCase into its equivalent RefinementChoice.
+   * For example, SubfacePossibilities<3>::Possibilities::y1x2x is
+   * geometrically equivalent to RefinementChoices::Isotropic<2>.
    *
    * @return A pair consisting of the equivalent subface number and refinement
-   * case.
+   * choice.
    *
    * @note In 1d faces cannot be refined - however, to enable dimension-independent
    * programming, this function always returns `(0, isotropic_refinement)`.
@@ -403,6 +403,19 @@ public:
    * @note In 3d, for backwards compatibility, we treat
    * internal::SubfaceCase::case_none as internal::SubfaceCase::case_isotropic.
    */
+  std::pair<unsigned int, RefinementChoice<dim - 1>>
+  equivalent_refinement_choice(
+    const types::geometric_orientation combined_face_orientation,
+    const internal::SubfaceCase<dim>   subface_case,
+    const unsigned int                 subface_no) const;
+
+  /**
+   * Same as equivalent_refinement_choice(), but return a RefinementCase.
+   *
+   * @deprecated Use equivalent_refinement_choice() instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT(
+    "Use equivalent_refinement_choice() instead.")
   std::pair<unsigned int, RefinementCase<dim - 1>>
   equivalent_refinement_case(
     const types::geometric_orientation combined_face_orientation,
@@ -656,9 +669,25 @@ public:
    *
    * @param[in] subface_vertex_no Index of the vertex within the subface.
    *
-   * @param[in] face_refinement_case The way in which the current face is
+   * @param[in] face_refinement_choice The way in which the current face is
    * refined.
    */
+  Point<dim>
+  subface_vertex_location(
+    const unsigned int               face_no,
+    const unsigned int               subface_no,
+    const unsigned int               subface_vertex_no,
+    const RefinementChoice<dim - 1> &face_refinement_choice) const;
+
+  /**
+   * Same as above, but with the refinement of the face given by a
+   * RefinementCase.
+   *
+   * @deprecated Use the version of this function which takes a
+   * RefinementChoice instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT(
+    "Use the version of this function which takes a RefinementChoice instead.")
   Point<dim>
   subface_vertex_location(
     const unsigned int            face_no,
