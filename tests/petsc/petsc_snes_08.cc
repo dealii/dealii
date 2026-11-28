@@ -92,6 +92,16 @@ main(int argc, char *argv[])
   v[0] = 10;
   v.compress(VectorOperation::values::insert);
 
+#if DEAL_II_PETSC_VERSION_LT(3, 20, 0) && defined(DEBUG) && \
+  defined(DEAL_II_HAVE_FP_EXCEPTIONS)
+  // When the residual function reports a recoverable failure, PETSc
+  // fills the residual vector with infinity via VecSetInf(). Prior to
+  // version 3.20, VecSetInf() computes infinity as 1.0/0.0 without
+  // disabling floating point traps first, which raises SIGFPE with the
+  // exceptions enabled in tests.h.
+  fedisableexcept(FE_DIVBYZERO);
+#endif
+
   try
     {
       nonlinear_solver.solve(v);
