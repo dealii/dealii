@@ -25,7 +25,10 @@
 
 #include <deal.II/lac/sparsity_tools.h>
 
+#include <algorithm>
+#include <map>
 #include <type_traits>
+#include <vector>
 
 
 DEAL_II_NAMESPACE_OPEN
@@ -154,6 +157,13 @@ namespace parallel
           AssertThrow(false, ExcInternalError());
         }
 
+      // With artificial cells, data attached to cells is only packed on
+      // locally owned cells. Children that are coarsened therefore need to
+      // have the same owner. A custom partition has to ensure this itself.
+      if (allow_artificial_cells &&
+          partition_settings != partition_custom_signal)
+        group_siblings();
+
       // do not partition multigrid levels if user is
       // defining a custom partition
       if ((settings & construct_multigrid_hierarchy) &&
@@ -192,6 +202,54 @@ namespace parallel
                 Utilities::MPI::sum(n_my_cells, this->get_mpi_communicator());
               Assert(total_cells == this->n_cells(),
                      ExcMessage("Not all cells are assigned to a processor."));
+            }
+        }
+    }
+
+
+
+    template <int dim, int spacedim>
+    DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+    void Triangulation<dim, spacedim>::group_siblings()
+    {
+      // Keep track of the number of active cells owned by each process, so
+      // that ties are broken in favor of the process with fewer cells.
+      // Otherwise, ties would always be resolved in favor of the process
+      // with the lowest rank and the partition would become unbalanced.
+      std::vector<unsigned int> n_owned_cells(this->n_subdomains, 0);
+      for (const auto &cell : this->active_cell_iterators())
+        ++n_owned_cells[cell->subdomain_id()];
+
+      const auto is_active = [](const auto &cell) { return cell->is_active(); };
+
+      // Sort candidates by the number of children they own (descending),
+      // then by the number of cells they own overall (ascending):
+      const auto better_owner = [&n_owned_cells](const auto &a, const auto &b) {
+        if (a.second != b.second)
+          return a.second > b.second;
+        return n_owned_cells[a.first] < n_owned_cells[b.first];
+      };
+
+      for (const auto &cell : this->cell_iterators())
+        {
+          const auto children = cell->child_iterators();
+          if (cell->is_active() ||
+              !std::all_of(children.begin(), children.end(), is_active))
+            continue;
+
+          std::map<types::subdomain_id, unsigned int> n_children;
+          for (const auto &child : children)
+            ++n_children[child->subdomain_id()];
+
+          const types::subdomain_id owner =
+            std::min_element(n_children.begin(), n_children.end(), better_owner)
+              ->first;
+
+          for (const auto &child : children)
+            {
+              --n_owned_cells[child->subdomain_id()];
+              ++n_owned_cells[owner];
+              child->set_subdomain_id(owner);
             }
         }
     }

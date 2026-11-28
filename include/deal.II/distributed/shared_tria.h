@@ -215,6 +215,11 @@ namespace parallel
          * @note If you plan to use a custom partition with geometric multigrid,
          * you must manually partition the level cells in addition to the active
          * cells.
+         *
+         * @note If artificial cells are allowed and data is attached to
+         * cells (for example by SolutionTransfer), the user defined function
+         * must assign all children of a cell to the same process if they are
+         * all active. The other partitioning schemes do this automatically.
          */
         partition_custom_signal = 0x4,
 
@@ -436,6 +441,19 @@ namespace parallel
        */
       void
       partition();
+
+      /**
+       * Assign all children of a cell to the same owner if they are all
+       * active, so that they can be coarsened on one process. The owner is
+       * the process that owns most of the children. Ties are broken in favor
+       * of the process that owns fewer active cells, so that the partition
+       * stays balanced.
+       *
+       * This function is only called if artificial cells are allowed, since
+       * data attached to cells is then only packed on locally owned cells.
+       */
+      void
+      group_siblings();
 
       /**
        * Store the true subdomain ids of all cells and, if requested in the
