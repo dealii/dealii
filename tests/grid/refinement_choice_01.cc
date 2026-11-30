@@ -10,6 +10,8 @@
 //
 // -----------------------------------------------------------------------------
 
+#include <deal.II/base/geometry_info.h>
+
 #include <deal.II/grid/reference_cell.h>
 #include <deal.II/grid/refinement_choice.h>
 
@@ -68,8 +70,8 @@ union_is_defined(const RefinementChoice<dim> a, const RefinementChoice<dim> b)
 
 template <int dim>
 void
-test(const RefinementChoice<dim>               choice,
-     const std::vector<RefinementChoice<dim>> &other_choices)
+test_member_functions(const RefinementChoice<dim>               choice,
+                      const std::vector<RefinementChoice<dim>> &other_choices)
 {
   const auto str = choice.to_string();
   deallog << dim << "d " << str << " (" << int(choice) << ")" << std::endl;
@@ -87,21 +89,35 @@ test(const RefinementChoice<dim>               choice,
             << (choice & other).to_string() << std::endl;
 }
 
+template <int dim>
+void
+test_conversions(const std::vector<RefinementChoice<dim>> &choices)
+{
+  for (const auto &choice : choices)
+    {
+      const auto ref_case = choice.to_refinement_case();
+      deallog << dim << "d " << choice.to_string()
+              << " RefinementCase = " << int(ref_case)
+              << " round trip = " << RefinementChoice<dim>(ref_case).to_string()
+              << std::endl;
+    }
+}
+
 int
 main()
 {
   initlog();
 
   for (const auto &choice : get_hypercube_choices<0>())
-    test(choice, get_hypercube_choices<0>());
+    test_member_functions(choice, get_hypercube_choices<0>());
   for (const auto &choice : get_hypercube_choices<1>())
-    test(choice, get_hypercube_choices<1>());
+    test_member_functions(choice, get_hypercube_choices<1>());
   for (const auto &choice : get_hypercube_choices<2>())
-    test(choice, get_hypercube_choices<2>());
+    test_member_functions(choice, get_hypercube_choices<2>());
   for (const auto &choice : get_hypercube_choices<3>())
-    test(choice, get_hypercube_choices<3>());
+    test_member_functions(choice, get_hypercube_choices<3>());
   for (const auto &choice : get_tetrahedron_choices())
-    test(choice, get_tetrahedron_choices());
+    test_member_functions(choice, get_tetrahedron_choices());
 
   // Check cut_axis():
   for (unsigned int i = 0; i < 1; ++i)
@@ -150,4 +166,10 @@ main()
                 << " compatible = " << reference_cell.is_compatible_with(choice)
                 << std::endl;
     }
+
+  // Check conversions to and from RefinementCase:
+  test_conversions(get_hypercube_choices<0>());
+  test_conversions(get_hypercube_choices<1>());
+  test_conversions(get_hypercube_choices<2>());
+  test_conversions(get_hypercube_choices<3>());
 }
