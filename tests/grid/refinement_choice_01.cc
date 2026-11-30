@@ -103,6 +103,17 @@ test_conversions(const std::vector<RefinementChoice<dim>> &choices)
     }
 }
 
+template <int dim>
+void
+test_reference_cell(const ReferenceCell<dim> &reference_cell)
+{
+  deallog << reference_cell.to_string() << ":";
+  for (const auto &choice : reference_cell.refinement_choices())
+    deallog << " " << choice.to_string() << " ("
+            << reference_cell.n_children(choice) << ")";
+  deallog << std::endl;
+}
+
 int
 main()
 {
@@ -172,4 +183,14 @@ main()
   test_conversions(get_hypercube_choices<1>());
   test_conversions(get_hypercube_choices<2>());
   test_conversions(get_hypercube_choices<3>());
+
+  // Check ReferenceCell::refinement_choices() and ReferenceCell::n_children():
+  test_reference_cell(ReferenceCells::Vertex);
+  test_reference_cell(ReferenceCells::Line);
+  test_reference_cell(ReferenceCells::Triangle);
+  test_reference_cell(ReferenceCells::Quadrilateral);
+  test_reference_cell(ReferenceCells::Tetrahedron);
+  test_reference_cell(ReferenceCells::Pyramid);
+  test_reference_cell(ReferenceCells::Wedge);
+  test_reference_cell(ReferenceCells::Hexahedron);
 }
