@@ -410,12 +410,26 @@ public:
     const unsigned int                 subface_no) const;
 
   /**
+   * Return an ArrayView of the possible ways (e.g., RefinementChoices::CutX)
+   * in which the current ReferenceCell may be refined. This ArrayView does
+   * not include RefinementChoices::None. For example, for a tetrahedron this
+   * returns RefinementChoices::Cut49, RefinementChoices::Cut57, and
+   * RefinementChoices::Cut68 and for a triangle this returns
+   * RefinementChoices::Isotropic.
+   */
+  ArrayView<const RefinementChoice<dim>>
+  refinement_choices() const;
+
+  /**
    * Return an ArrayView of the possible refinements (e.g.,
    * `RefinementPossibilities<2>::cut_x`) of the current ReferenceCell. This
    * ArrayView will not include `RefinementPossibilities<dim>::no_refinement`:
    * instead, for elements which do not yet support refinement (e.g.,
    * ReferenceCell<dim>::Pyramid) the ArrayView will be empty.
+   *
+   * @deprecated Use refinement_choices() instead.
    */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT("Use refinement_choices() instead.")
   ArrayView<const RefinementCase<dim>>
   refinement_cases() const;
 
@@ -2930,6 +2944,81 @@ ReferenceCell<dim>::line_indices() const
 {
   return std_cxx20::ranges::iota_view<unsigned int, unsigned int>(0U,
                                                                   n_lines());
+}
+
+
+
+template <int dim>
+inline ArrayView<const RefinementChoice<dim>>
+ReferenceCell<dim>::refinement_choices() const
+{
+  Assert(*this != ReferenceCells::Invalid<dim>, ExcNotImplemented());
+
+  if constexpr (dim == 0 || dim == 1)
+    {
+      // Like equivalent_refinement_choice(), to better enable generic
+      // programming, return a value implying vertices can be refined since 1d
+      // Triangulations can be refined.
+      static constexpr std::array<RefinementChoice<dim>, 1> choices{
+        {RefinementChoices::Isotropic<dim>}};
+      return make_array_view(choices);
+    }
+  else if constexpr (dim == 2)
+    {
+      switch (this->kind)
+        {
+          case ReferenceCells::Triangle:
+            {
+              static constexpr std::array<RefinementChoice<2>, 1> choices{
+                {RefinementChoices::Isotropic<2>}};
+              return make_array_view(choices);
+            }
+          case ReferenceCells::Quadrilateral:
+            {
+              static constexpr std::array<RefinementChoice<2>, 3> choices{
+                {RefinementChoices::CutX<2>,
+                 RefinementChoices::CutY<2>,
+                 RefinementChoices::Isotropic<2>}};
+              return make_array_view(choices);
+            }
+        }
+    }
+  else if constexpr (dim == 3)
+    {
+      switch (this->kind)
+        {
+          case ReferenceCells::Tetrahedron:
+            {
+              static constexpr std::array<RefinementChoice<3>, 3> choices{
+                {RefinementChoices::Cut49<3>,
+                 RefinementChoices::Cut57<3>,
+                 RefinementChoices::Cut68<3>}};
+              return make_array_view(choices);
+            }
+          case ReferenceCells::Pyramid:
+          case ReferenceCells::Wedge:
+            {
+              static constexpr std::array<RefinementChoice<3>, 1> choices{
+                {RefinementChoices::Isotropic<3>}};
+              return make_array_view(choices);
+            }
+          case ReferenceCells::Hexahedron:
+            {
+              static constexpr std::array<RefinementChoice<3>, 7> choices{
+                {RefinementChoices::CutX<3>,
+                 RefinementChoices::CutY<3>,
+                 RefinementChoices::CutXY<3>,
+                 RefinementChoices::CutZ<3>,
+                 RefinementChoices::CutXZ<3>,
+                 RefinementChoices::CutYZ<3>,
+                 RefinementChoices::Isotropic<3>}};
+              return make_array_view(choices);
+            }
+        }
+    }
+
+  DEAL_II_NOT_IMPLEMENTED();
+  return ArrayView<const RefinementChoice<dim>>();
 }
 
 
