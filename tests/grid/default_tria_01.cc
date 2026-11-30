@@ -45,8 +45,6 @@ test()
 
   deallog << "globally active cells: " << triangulation.n_global_active_cells()
           << std::endl;
-  deallog << "active cells (rank 0): " << triangulation.n_active_cells()
-          << std::endl;
   deallog << "locally owned cells (rank 0): "
           << base_triangulation.n_locally_owned_active_cells() << std::endl;
   deallog << "mpi size: " << mpi_size << std::endl;
@@ -68,7 +66,7 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
-  initlog();
+  mpi_initlog();
 
   deallog.push("1d");
   test<1>();
