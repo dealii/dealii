@@ -10,6 +10,8 @@
 //
 // -----------------------------------------------------------------------------
 
+#include <deal.II/base/geometry_info.h>
+
 #include <deal.II/grid/refinement_choice.h>
 
 DEAL_II_NAMESPACE_OPEN
@@ -63,6 +65,35 @@ operator IsotropicRefinementChoice() const
 
   DEAL_II_NOT_IMPLEMENTED();
   return IsotropicRefinementChoice::cut_tet_68;
+}
+
+
+
+template <int dim>
+RefinementChoice<dim>::RefinementChoice(
+  const RefinementCase<dim> &refinement_case)
+  : kind(0)
+{
+  // In 0d isotropic refinement has a special value, so explicitly check for it.
+  // Otherwise kind exactly matches the bitpattern of refinement_case
+  if (refinement_case == RefinementCase<dim>::isotropic_refinement)
+    *this = RefinementChoices::Isotropic<dim>;
+  else
+    this->kind = static_cast<std::uint8_t>(refinement_case);
+}
+
+
+
+template <int dim>
+RefinementCase<dim>
+RefinementChoice<dim>::to_refinement_case() const
+{
+  Assert(!is_tetrahedral(), ExcNotImplemented());
+  // Same thing as the relevant constructor
+  if (*this == RefinementChoices::Isotropic<dim>)
+    return RefinementCase<dim>::isotropic_refinement;
+  else
+    return RefinementCase<dim>(this->kind);
 }
 
 

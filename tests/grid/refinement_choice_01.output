@@ -341,3 +341,19 @@ DEAL::Hex Isotropic compatible = true
 DEAL::Hex Cut49 compatible = false
 DEAL::Hex Cut57 compatible = false
 DEAL::Hex Cut68 compatible = false
+DEAL::0d None RefinementCase = 0 round trip = None
+DEAL::0d Isotropic RefinementCase = 1 round trip = Isotropic
+DEAL::1d None RefinementCase = 0 round trip = None
+DEAL::1d Isotropic RefinementCase = 1 round trip = Isotropic
+DEAL::2d None RefinementCase = 0 round trip = None
+DEAL::2d CutX RefinementCase = 1 round trip = CutX
+DEAL::2d CutY RefinementCase = 2 round trip = CutY
+DEAL::2d Isotropic RefinementCase = 3 round trip = Isotropic
+DEAL::3d None RefinementCase = 0 round trip = None
+DEAL::3d CutX RefinementCase = 1 round trip = CutX
+DEAL::3d CutY RefinementCase = 2 round trip = CutY
+DEAL::3d CutXY RefinementCase = 3 round trip = CutXY
+DEAL::3d CutZ RefinementCase = 4 round trip = CutZ
+DEAL::3d CutXZ RefinementCase = 5 round trip = CutXZ
+DEAL::3d CutYZ RefinementCase = 6 round trip = CutYZ
+DEAL::3d Isotropic RefinementCase = 7 round trip = Isotropic

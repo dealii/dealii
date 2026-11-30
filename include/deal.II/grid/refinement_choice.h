@@ -30,6 +30,9 @@ DEAL_II_NAMESPACE_OPEN
 template <int dim>
 class RefinementChoice;
 
+template <int dim>
+class RefinementCase;
+
 
 
 /**
@@ -112,6 +115,18 @@ public:
    */
   explicit
   operator IsotropicRefinementChoice() const;
+
+  /**
+   * Convert a RefinementCase into a RefinementChoice.
+   */
+  explicit RefinementChoice(const RefinementCase<dim> &refinement_case);
+
+  /**
+   * Convert a RefinementChoice into a RefinementCase. Tetrahedral values are
+   * not supported.
+   */
+  RefinementCase<dim>
+  to_refinement_case() const;
 
   /**
    * Conversion operator to the underlying integral type.
