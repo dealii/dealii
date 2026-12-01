@@ -92,7 +92,7 @@ test()
   typename MatrixFree<dim, Number>::AdditionalData mf_data;
   mf_data.cell_vectorization_category.resize(tria.n_active_cells());
   unsigned int counter = 0;
-  for (const auto entry : list_of_cells)
+  for (const auto &entry : list_of_cells)
     mf_data.cell_vectorization_category[entry.second->active_cell_index()] =
       counter++;
   mf_data.cell_vectorization_categories_strict = false;
