@@ -651,15 +651,20 @@ namespace VectorTools
    *
    * The resulting constraints are then given in the solutions $x$ and $y$.
    *
-   * If the AffineConstraints @p constraints contained values or other
-   * constraints before, the new ones are added or the old ones overwritten,
-   * if a node of the boundary part to be used was already in the list of
-   * constraints. This is handled by using inhomogeneous constraints. Please
-   * note that when combining adaptive meshes and this kind of constraints,
-   * the Dirichlet conditions should be set first, and then completed by
-   * hanging node constraints, in order to make sure that the discretization
-   * remains consistent. See the discussion on conflicting constraints in the
-   * topic on
+   * If the AffineConstraints @p constraints already contains a constraint for
+   * a boundary degree of freedom, that existing constraint is left untouched;
+   * new boundary values are only added for degrees of freedom that are not yet
+   * constrained. When combining this function with hanging-node or hp
+   * constraints, DoFTools::make_hanging_node_constraints() should therefore be
+   * called @em first, followed by
+   * project_boundary_values_curl_conforming_l2() (and, in parallel,
+   * AffineConstraints::make_consistent_in_parallel()). Calling the boundary
+   * projection before DoFTools::make_hanging_node_constraints() leaves
+   * constrained boundary edges (from either h-refinement or mixed polynomial
+   * degrees) with inhomogeneous Dirichlet lines that override the conforming
+   * hanging-node constraints, which can produce a tangentially discontinuous
+   * lifting in serial and conflicting per-rank constraints in parallel. See
+   * also the discussion on conflicting constraints in the topic on
    * @ref constraints.
    *
    * <h4>Arguments to this function</h4>

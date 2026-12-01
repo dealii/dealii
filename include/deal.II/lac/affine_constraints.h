@@ -2083,6 +2083,17 @@ public:
    * @note This function internally calls close(). As a consequence, whether
    *   or not you have called close() before, the current object will be
    *   closed after this function.
+   *
+   * @note This function assumes that whenever two processes store a constraint
+   *   for the same degree of freedom, the two constraints are equivalent. If
+   *   different processes enter conflicting constraints for the same degree of
+   *   freedom (for instance, when a boundary projection operating only on
+   *   locally owned cells is called before
+   *   DoFTools::make_hanging_node_constraints() on a hanging or mixed-order
+   *   boundary edge), deduplication does not guarantee which conflicting line
+   *   is kept, and the resulting constraints may depend on the MPI
+   *   partitioning. Hanging-node constraints should therefore be added before
+   *   boundary constraints that are computed only on locally owned cells.
    */
   void
   make_consistent_in_parallel(const IndexSet &locally_owned_dofs,
