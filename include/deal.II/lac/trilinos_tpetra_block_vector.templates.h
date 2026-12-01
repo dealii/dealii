@@ -196,6 +196,17 @@ namespace LinearAlgebra
 
 
     template <typename Number, typename MemorySpace>
+    void
+    BlockVector<Number, MemorySpace>::swap(
+      BlockVector<Number, MemorySpace> &v) noexcept
+    {
+      this->components.swap(v.components);
+      this->block_indices.swap(v.block_indices);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
     bool
     BlockVector<Number, MemorySpace>::has_ghost_elements() const
     {
