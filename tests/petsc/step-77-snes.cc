@@ -598,8 +598,8 @@ namespace Step77
 int
 main(int argc, char **argv)
 {
-  initlog();
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
+  mpi_initlog();
 
   using namespace Step77;
 

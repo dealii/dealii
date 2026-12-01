@@ -345,11 +345,10 @@ test(const unsigned int degree)
 int
 main(int argc, char **argv)
 {
-  initlog();
-
   deallog.depth_file(1);
 
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
+  mpi_initlog();
 
   test<2>(/*degree=*/1);
   test<2>(/*degree=*/2);

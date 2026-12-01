@@ -156,9 +156,8 @@ test(int fe_degree_fine, int fe_degree_coarse)
 int
 main(int argc, char **argv)
 {
-  mpi_initlog();
-
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
+  mpi_initlog();
 
   deallog.precision(8);
 

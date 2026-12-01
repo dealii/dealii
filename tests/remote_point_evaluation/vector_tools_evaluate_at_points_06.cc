@@ -134,7 +134,7 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
-  initlog();
+  mpi_initlog();
 
   test();
 }

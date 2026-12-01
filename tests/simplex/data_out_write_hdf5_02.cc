@@ -140,9 +140,8 @@ test(const FiniteElement<dim, spacedim> &fe, const unsigned int n_components)
 int
 main(int argc, char **argv)
 {
-  initlog();
-
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
+  mpi_initlog();
 
   {
     const unsigned int dim = 2;

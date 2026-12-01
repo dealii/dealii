@@ -24,10 +24,9 @@
 int
 main(int argc, char **argv)
 {
-  initlog();
-
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
     argc, argv, testing_max_num_threads());
+  mpi_initlog();
   MPI_Comm           mpi_communicator = MPI_COMM_WORLD;
   const unsigned int this_mpi_process =
     Utilities::MPI::this_mpi_process(mpi_communicator);

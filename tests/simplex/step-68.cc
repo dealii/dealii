@@ -535,7 +535,7 @@ main(int argc, char *argv[])
   using namespace Step68;
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
 
-  initlog();
+  mpi_initlog();
   deallog.depth_console(1);
 
 

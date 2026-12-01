@@ -48,10 +48,9 @@ namespace dealiiLA
 int
 main(int argc, char *argv[])
 {
-  initlog();
-
   dealii::Utilities::MPI::MPI_InitFinalize mpiInitialization(argc, argv, 1);
-  const MPI_Comm                          &mpiCommunicator(MPI_COMM_WORLD);
+  mpi_initlog();
+  const MPI_Comm &mpiCommunicator(MPI_COMM_WORLD);
 
   dealii::parallel::distributed::Triangulation<3> tria(mpiCommunicator);
   dealii::GridGenerator::hyper_cube(tria);
