@@ -340,12 +340,6 @@ FE_RaviartThomasNodal<dim, spacedim>::
 
 
 
-// TODO: There are tests that check that the following few functions don't
-// produce assertion failures, but none that actually check whether they do the
-// right thing. one example for such a test would be to project a function onto
-// an hp-space and make sure that the convergence order is correct with regard
-// to the lowest used polynomial degree
-
 template <int dim, int spacedim>
 bool
 FE_RaviartThomasNodal<dim, spacedim>::hp_constraints_are_implemented() const
@@ -695,6 +689,14 @@ FE_RaviartThomasNodal<dim, spacedim>::get_subface_interpolation_matrix(
       numbers::default_geometric_orientation,
       RefinementCase<dim - 1>::isotropic_refinement);
 
+  // Under the contravariant Piola transformation (mapping_raviart_thomas),
+  // Nanson's formula gives (v . n) dS_x = (v_hat . n_hat) dS_xhat pointwise.
+  // For an isotropically refined subface whose parametrization restricts the
+  // coarse face parametrization via phi(eta), the pointwise surface Jacobian
+  // scales as J_f(eta) = 2^(-(dim - 1)) * J_c(phi(eta)), so normal continuity
+  // requires scaling reference subface interpolation entries by 1 / 2^(dim-1).
+  const double piola_scale = 1.0 / (1u << (dim - 1));
+
   for (unsigned int i = 0; i < source_fe.n_dofs_per_face(face_no); ++i)
     {
       const Point<dim> &p = subface_projection.point(i);
@@ -712,14 +714,15 @@ FE_RaviartThomasNodal<dim, spacedim>::get_subface_interpolation_matrix(
           if (std::fabs(matrix_entry) < eps)
             matrix_entry = 0.0;
 
-          interpolation_matrix(i, j) = matrix_entry;
+          interpolation_matrix(i, j) = piola_scale * matrix_entry;
         }
     }
 
   if constexpr (running_in_debug_mode())
     {
-      // make sure that the row sum of each of the matrices is 1 at this
-      // point. this must be so since the shape functions sum up to 1
+      // Make sure that the row sum of each of the matrices equals
+      // 1 / 2^(dim - 1) (the reference shape functions sum up to 1, scaled by
+      // the contravariant Piola area factor).
       for (unsigned int j = 0; j < source_fe.n_dofs_per_face(face_no); ++j)
         {
           double sum = 0.;
@@ -727,7 +730,8 @@ FE_RaviartThomasNodal<dim, spacedim>::get_subface_interpolation_matrix(
           for (unsigned int i = 0; i < this->n_dofs_per_face(face_no); ++i)
             sum += interpolation_matrix(j, i);
 
-          Assert(std::fabs(sum - 1) < 2e-13 * this->degree * (dim - 1),
+          Assert(std::fabs(sum - piola_scale) <
+                   2e-13 * this->degree * (dim - 1) * piola_scale,
                  ExcInternalError());
         }
     }
