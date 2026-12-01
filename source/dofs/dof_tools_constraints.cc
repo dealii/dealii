@@ -20,6 +20,8 @@
 #include <deal.II/dofs/dof_tools.h>
 
 #include <deal.II/fe/fe.h>
+#include <deal.II/fe/fe_nedelec.h>
+#include <deal.II/fe/fe_system.h>
 #include <deal.II/fe/fe_tools.h>
 #include <deal.II/fe/fe_values.h>
 
@@ -2328,6 +2330,138 @@ namespace DoFTools
     }
 
 
+    namespace
+    {
+      // Return true if fe is FE_Nedelec<3> or an FESystem containing one.
+      template <int dim, int spacedim>
+      bool
+      fe_has_nedelec_3d(const FiniteElement<dim, spacedim> &fe)
+      {
+        if constexpr (dim == 3 && spacedim == 3)
+          {
+            if (dynamic_cast<const FE_Nedelec<3> *>(&fe) != nullptr)
+              return true;
+            if (dynamic_cast<const FESystem<dim, spacedim> *>(&fe) != nullptr)
+              for (unsigned int b = 0; b < fe.n_base_elements(); ++b)
+                if (fe_has_nedelec_3d(fe.base_element(b)))
+                  return true;
+          }
+        (void)fe;
+        return false;
+      }
+
+
+
+      // Compute the +/-1 orientation sign factors relating face-local
+      // reference-frame DoFs to global DoFs on a 3d quadrilateral face.
+      // For FE_Nedelec<3>, even-indexed line DoFs flip sign whenever the
+      // face's edge orientation is reversed relative to the edge's canonical
+      // direction; FESystem elements inherit the signs of their base elements.
+      // Returns true if any entry differs from +1.0; otherwise leaves
+      // dof_signs empty (representing identity signs).
+      template <int dim, int spacedim>
+      bool
+      get_face_dof_sign_changes(
+        const typename DoFHandler<dim, spacedim>::face_iterator &face,
+        const FiniteElement<dim, spacedim>                      &fe,
+        const unsigned int                                       face_no,
+        std::vector<double>                                     &dof_signs)
+      {
+        dof_signs.clear();
+
+        if constexpr (dim == 3 && spacedim == 3)
+          {
+            const unsigned int n_dofs = fe.n_dofs_per_face(face_no);
+            if (n_dofs == 0 ||
+                face->reference_cell() != ReferenceCells::Quadrilateral ||
+                !fe_has_nedelec_3d(fe))
+              return false;
+
+            bool any_reversed = false;
+            for (unsigned int line = 0; line < face->n_lines(); ++line)
+              if (face->line_orientation(line) !=
+                  numbers::default_geometric_orientation)
+                {
+                  any_reversed = true;
+                  break;
+                }
+            if (!any_reversed)
+              return false;
+
+            if (dynamic_cast<const FE_Nedelec<3> *>(&fe) != nullptr)
+              {
+                dof_signs.assign(n_dofs, 1.0);
+                const unsigned int dofs_per_line = fe.n_dofs_per_line();
+                bool               changed       = false;
+                for (unsigned int line = 0; line < face->n_lines(); ++line)
+                  if (face->line_orientation(line) !=
+                      numbers::default_geometric_orientation)
+                    for (unsigned int m = 0; m < dofs_per_line; ++m)
+                      if (m % 2 == 0)
+                        {
+                          dof_signs[line * dofs_per_line + m] = -1.0;
+                          changed                             = true;
+                        }
+                if (!changed)
+                  dof_signs.clear();
+                return changed;
+              }
+            else if (dynamic_cast<const FESystem<dim, spacedim> *>(&fe) !=
+                     nullptr)
+              {
+                std::vector<std::vector<double>> base_signs(
+                  fe.n_base_elements());
+                bool any_base_changed = false;
+                for (unsigned int b = 0; b < fe.n_base_elements(); ++b)
+                  any_base_changed |= get_face_dof_sign_changes<dim, spacedim>(
+                    face, fe.base_element(b), face_no, base_signs[b]);
+                if (!any_base_changed)
+                  return false;
+
+                dof_signs.assign(n_dofs, 1.0);
+                for (unsigned int i = 0; i < n_dofs; ++i)
+                  {
+                    const auto [base_pair, base_dof] =
+                      fe.face_system_to_base_index(i, face_no);
+                    if (!base_signs[base_pair.first].empty())
+                      dof_signs[i] = base_signs[base_pair.first][base_dof];
+                  }
+                return true;
+              }
+          }
+
+        (void)face;
+        (void)fe;
+        (void)face_no;
+        return false;
+      }
+
+
+
+      void
+      apply_face_dof_sign_changes(const std::vector<double> &row_signs,
+                                  const std::vector<double> &col_signs,
+                                  FullMatrix<double>        &matrix)
+      {
+        const bool has_row = !row_signs.empty();
+        const bool has_col = !col_signs.empty();
+        if (!has_row && !has_col)
+          return;
+        if (has_row)
+          AssertDimension(row_signs.size(), matrix.m());
+        if (has_col)
+          AssertDimension(col_signs.size(), matrix.n());
+        for (unsigned int i = 0; i < matrix.m(); ++i)
+          {
+            const double rs = has_row ? row_signs[i] : 1.0;
+            for (unsigned int j = 0; j < matrix.n(); ++j)
+              matrix(i, j) *= rs * (has_col ? col_signs[j] : 1.0);
+          }
+      }
+    } // namespace
+
+
+
     template <int dim, int spacedim, typename number>
     void
     make_hp_hanging_node_constraints(
@@ -2349,6 +2483,12 @@ namespace DoFTools
       std::vector<types::global_dof_index> primary_dofs;
       std::vector<types::global_dof_index> dependent_dofs;
       std::vector<types::global_dof_index> scratch_dofs;
+
+      // arrays for face-DoF orientation sign factors (for sign-sensitive
+      // elements such as FE_Nedelec<3> on non-standard line orientations)
+      std::vector<double> primary_signs;
+      std::vector<double> dependent_signs;
+      std::vector<double> scratch_signs;
 
       // caches for the face and subface interpolation matrices between
       // different (or the same) finite elements. we compute them only once,
@@ -2475,6 +2615,13 @@ namespace DoFTools
                         cell->face(face)->get_dof_indices(
                           primary_dofs, cell->active_fe_index());
 
+                        const bool mother_has_signs =
+                          get_face_dof_sign_changes<dim, spacedim>(
+                            cell->face(face),
+                            cell->get_fe(),
+                            face,
+                            primary_signs);
+
                         // Now create constraints for the subfaces and
                         // assemble it. ignore all interfaces with artificial
                         // cells because we can only get to such interfaces if
@@ -2559,13 +2706,34 @@ namespace DoFTools
                                 [cell->active_fe_index()][subface_fe_index][c]);
 
                             // Add constraints to global AffineConstraints
-                            // object.
-                            filter_constraints(primary_dofs,
-                                               dependent_dofs,
-                                               *(subface_interpolation_matrices
-                                                   [cell->active_fe_index()]
-                                                   [subface_fe_index][c]),
-                                               constraints);
+                            // object. Apply face-DoF orientation sign factors
+                            // when the mother face or subface has reversed
+                            // edge orientations for sign-sensitive elements.
+                            const bool subface_has_signs =
+                              get_face_dof_sign_changes<dim, spacedim>(
+                                subface,
+                                subface->get_fe(subface_fe_index),
+                                face,
+                                dependent_signs);
+                            const FullMatrix<double> &subface_matrix = *(
+                              subface_interpolation_matrices
+                                [cell->active_fe_index()][subface_fe_index][c]);
+                            if (mother_has_signs || subface_has_signs)
+                              {
+                                constraint_matrix = subface_matrix;
+                                apply_face_dof_sign_changes(dependent_signs,
+                                                            primary_signs,
+                                                            constraint_matrix);
+                                filter_constraints(primary_dofs,
+                                                   dependent_dofs,
+                                                   constraint_matrix,
+                                                   constraints);
+                              }
+                            else
+                              filter_constraints(primary_dofs,
+                                                 dependent_dofs,
+                                                 subface_matrix,
+                                                 constraints);
                           } // loop over subfaces
 
                         break;
@@ -2687,9 +2855,19 @@ namespace DoFTools
                         cell->face(face)->get_dof_indices(
                           scratch_dofs, cell->active_fe_index());
 
-                        // split dofs into primary and dependent components
+                        const bool mother_has_signs =
+                          get_face_dof_sign_changes<dim, spacedim>(
+                            cell->face(face),
+                            cell->get_fe(),
+                            face,
+                            scratch_signs);
+
+                        // split dofs (and orientation signs) into primary and
+                        // dependent components
                         primary_dofs.clear();
                         dependent_dofs.clear();
+                        primary_signs.clear();
+                        dependent_signs.clear();
                         for (unsigned int i = 0;
                              i < cell->get_fe().n_dofs_per_face(face);
                              ++i)
@@ -2697,15 +2875,28 @@ namespace DoFTools
                                                  [cell
                                                     ->active_fe_index()])[i] ==
                               true)
-                            primary_dofs.push_back(scratch_dofs[i]);
+                            {
+                              primary_dofs.push_back(scratch_dofs[i]);
+                              if (mother_has_signs)
+                                primary_signs.push_back(scratch_signs[i]);
+                            }
                           else
-                            dependent_dofs.push_back(scratch_dofs[i]);
+                            {
+                              dependent_dofs.push_back(scratch_dofs[i]);
+                              if (mother_has_signs)
+                                dependent_signs.push_back(scratch_signs[i]);
+                            }
 
                         AssertDimension(primary_dofs.size(),
                                         dominating_fe.n_dofs_per_face(face));
                         AssertDimension(dependent_dofs.size(),
                                         cell->get_fe().n_dofs_per_face(face) -
                                           dominating_fe.n_dofs_per_face(face));
+
+                        if (mother_has_signs)
+                          apply_face_dof_sign_changes(dependent_signs,
+                                                      primary_signs,
+                                                      constraint_matrix);
 
                         filter_constraints(primary_dofs,
                                            dependent_dofs,
@@ -2769,6 +2960,17 @@ namespace DoFTools
                               subface_fe.n_dofs_per_face(face));
                             cell->face(face)->child(sf)->get_dof_indices(
                               dependent_dofs, subface_fe_index);
+
+                            const bool subface_has_signs =
+                              get_face_dof_sign_changes<dim, spacedim>(
+                                cell->face(face)->child(sf),
+                                subface_fe,
+                                face,
+                                dependent_signs);
+                            if (mother_has_signs || subface_has_signs)
+                              apply_face_dof_sign_changes(dependent_signs,
+                                                          primary_signs,
+                                                          constraint_matrix);
 
                             filter_constraints(primary_dofs,
                                                dependent_dofs,
@@ -2853,13 +3055,38 @@ namespace DoFTools
                                 [neighbor->active_fe_index()]);
 
                             // Add constraints to global constraint matrix.
-                            filter_constraints(
-                              primary_dofs,
-                              dependent_dofs,
+                            const bool primary_has_signs =
+                              get_face_dof_sign_changes<dim, spacedim>(
+                                cell->face(face),
+                                cell->get_fe(),
+                                face,
+                                primary_signs);
+                            const bool dependent_has_signs =
+                              get_face_dof_sign_changes<dim, spacedim>(
+                                cell->face(face),
+                                neighbor->get_fe(),
+                                face,
+                                dependent_signs);
+                            const FullMatrix<double> &face_matrix =
                               *(face_interpolation_matrices
                                   [cell->active_fe_index()]
-                                  [neighbor->active_fe_index()]),
-                              constraints);
+                                  [neighbor->active_fe_index()]);
+                            if (primary_has_signs || dependent_has_signs)
+                              {
+                                constraint_matrix = face_matrix;
+                                apply_face_dof_sign_changes(dependent_signs,
+                                                            primary_signs,
+                                                            constraint_matrix);
+                                filter_constraints(primary_dofs,
+                                                   dependent_dofs,
+                                                   constraint_matrix,
+                                                   constraints);
+                              }
+                            else
+                              filter_constraints(primary_dofs,
+                                                 dependent_dofs,
+                                                 face_matrix,
+                                                 constraints);
 
                             break;
                           }
@@ -3004,18 +3231,35 @@ namespace DoFTools
                             cell->face(face)->get_dof_indices(
                               scratch_dofs, cell->active_fe_index());
 
+                            const bool mother_has_signs =
+                              get_face_dof_sign_changes<dim, spacedim>(
+                                cell->face(face),
+                                cell->get_fe(),
+                                face,
+                                scratch_signs);
+
                             // split dofs into primary and dependent components
                             primary_dofs.clear();
                             dependent_dofs.clear();
+                            primary_signs.clear();
+                            dependent_signs.clear();
                             for (unsigned int i = 0;
                                  i < cell->get_fe().n_dofs_per_face(face);
                                  ++i)
                               if ((*primary_dof_masks[dominating_fe_index]
                                                      [cell->active_fe_index()])
                                     [i] == true)
-                                primary_dofs.push_back(scratch_dofs[i]);
+                                {
+                                  primary_dofs.push_back(scratch_dofs[i]);
+                                  if (mother_has_signs)
+                                    primary_signs.push_back(scratch_signs[i]);
+                                }
                               else
-                                dependent_dofs.push_back(scratch_dofs[i]);
+                                {
+                                  dependent_dofs.push_back(scratch_dofs[i]);
+                                  if (mother_has_signs)
+                                    dependent_signs.push_back(scratch_signs[i]);
+                                }
 
                             AssertDimension(primary_dofs.size(),
                                             dominating_fe.n_dofs_per_face(
@@ -3024,6 +3268,11 @@ namespace DoFTools
                               dependent_dofs.size(),
                               cell->get_fe().n_dofs_per_face(face) -
                                 dominating_fe.n_dofs_per_face(face));
+
+                            if (mother_has_signs)
+                              apply_face_dof_sign_changes(dependent_signs,
+                                                          primary_signs,
+                                                          constraint_matrix);
 
                             filter_constraints(primary_dofs,
                                                dependent_dofs,
@@ -3062,6 +3311,17 @@ namespace DoFTools
                               neighbor->get_fe().n_dofs_per_face(face));
                             cell->face(face)->get_dof_indices(
                               dependent_dofs, neighbor->active_fe_index());
+
+                            const bool neighbor_has_signs =
+                              get_face_dof_sign_changes<dim, spacedim>(
+                                cell->face(face),
+                                neighbor->get_fe(),
+                                face,
+                                dependent_signs);
+                            if (mother_has_signs || neighbor_has_signs)
+                              apply_face_dof_sign_changes(dependent_signs,
+                                                          primary_signs,
+                                                          constraint_matrix);
 
                             filter_constraints(primary_dofs,
                                                dependent_dofs,

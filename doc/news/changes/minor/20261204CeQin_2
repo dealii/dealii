@@ -1,0 +1,8 @@
+Fixed: `DoFTools::make_hanging_node_constraints()` now accounts for
+non-standard line orientations when assembling 3d hanging-face and equal-level
+`hp` interface constraints for `FE_Nedelec` and `FESystem` elements containing
+`FE_Nedelec`. Previously, reversed coarse or child edges produced wrong
+constraint signs, breaking both tangential continuity and constant/polynomial
+field reproduction on meshes with rotated hexahedra.
+<br>
+(Ce Qin, 2026/12/04)
