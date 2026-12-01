@@ -53,7 +53,7 @@ main(int argc, char **argv)
   AssertThrow(Utilities::MPI::n_mpi_processes(mpi_communicator) == 2,
               ExcMessage("This test needs to be run with 2 MPI processes."));
 
-  initlog();
+  mpi_initlog();
 
   static constexpr const unsigned int dim = 2;
   using VectorType                        = PSCToolkitWrappers::Vector;
@@ -87,8 +87,8 @@ main(int argc, char **argv)
 
   IndexSet locally_owned_dofs = dof_handler.locally_owned_dofs();
 
-  IndexSet locally_relevant_dofs;
-  DoFTools::extract_locally_relevant_dofs(dof_handler, locally_relevant_dofs);
+  IndexSet locally_relevant_dofs =
+    DoFTools::extract_locally_relevant_dofs(dof_handler);
 
   AffineConstraints<double> constraints;
   constraints.clear();
