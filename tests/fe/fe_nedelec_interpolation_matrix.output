@@ -1,0 +1,7 @@
+
+DEAL::dim=2 matrices OK (max_order=3)
+DEAL::dim=3 matrices OK (max_order=4)
+DEAL::dim=2 hp SolutionTransfer OK
+DEAL::dim=3 hp SolutionTransfer OK
+DEAL::dim=2 high-order hp SolutionTransfer OK
+DEAL::dim=3 high-order hp SolutionTransfer OK
