@@ -664,7 +664,7 @@ namespace Step56
 
         Triangulation<dim> s_tria;
         GridGenerator::subdivided_hyper_cube_with_simplices<dim, dim>(
-          s_tria, std::pow(2, refinement_cycle));
+          s_tria, Utilities::pow(2u, refinement_cycle));
         triangulation.clear();
         GridGenerator::alfeld_split_of_simplex_mesh(s_tria, triangulation);
 

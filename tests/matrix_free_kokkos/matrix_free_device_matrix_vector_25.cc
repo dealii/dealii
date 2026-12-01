@@ -114,7 +114,8 @@ test()
   mf_data.reinit(mapping, dof, constraints, quad, filter, additional_data);
 
   const unsigned int coef_size =
-    tria.n_locally_owned_active_cells() * std::pow(fe_degree + 1, dim);
+    tria.n_locally_owned_active_cells() *
+    Utilities::pow<unsigned int>(fe_degree + 1, dim);
   MatrixFreeTest<
     dim,
     fe_degree,
@@ -153,9 +154,10 @@ test()
     owned_set, MPI_COMM_WORLD);
   TrilinosWrappers::SparseMatrix sparse_matrix;
   {
-    TrilinosWrappers::SparsityPattern csp(owned_set,
-                                          MPI_COMM_WORLD,
-                                          std::pow(2 * fe_degree + 1, dim));
+    TrilinosWrappers::SparsityPattern csp(
+      owned_set,
+      MPI_COMM_WORLD,
+      Utilities::pow<types::global_dof_index>(2 * fe_degree + 1, dim));
     DoFTools::make_sparsity_pattern(dof,
                                     csp,
                                     constraints,

@@ -180,7 +180,7 @@ main()
   // non_standard_orientation_mesh takes 4 boolean parameters. Test all
   // combinations.
   const unsigned int n_arguments    = 4;
-  const unsigned int n_combinations = std::pow(2, 4);
+  const unsigned int n_combinations = Utilities::pow(2u, 4);
   for (unsigned int i = 0; i < n_combinations; i++)
     {
       const std::bitset<n_arguments> bits(i);

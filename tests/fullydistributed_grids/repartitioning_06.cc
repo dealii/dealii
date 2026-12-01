@@ -58,7 +58,7 @@ namespace dealii
             flag = true;
 
         if (flag)
-          return 10000 * weight;
+          return static_cast<unsigned int>(10000 * weight);
         else
           return 10000;
       };

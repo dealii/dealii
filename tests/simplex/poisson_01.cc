@@ -167,7 +167,8 @@ test(const Triangulation<dim, spacedim> &tria,
   TrilinosWrappers::SparsityPattern dsp(
     dof_handler.locally_owned_dofs(),
     comm,
-    std::pow(2 * dof_handler.get_fe().degree + 1, dim));
+    Utilities::pow<types::global_dof_index>(2 * dof_handler.get_fe().degree + 1,
+                                            dim));
 #else
   DynamicSparsityPattern dsp(dof_handler.n_dofs());
 #endif

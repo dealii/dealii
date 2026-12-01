@@ -135,9 +135,10 @@ test()
                                            constraints);
   constraints.close();
 
-  TrilinosWrappers::SparsityPattern dsp(dof.locally_owned_dofs(),
-                                        MPI_COMM_WORLD,
-                                        std::pow(2 * max_degree + 1, dim));
+  TrilinosWrappers::SparsityPattern dsp(
+    dof.locally_owned_dofs(),
+    MPI_COMM_WORLD,
+    Utilities::pow<types::global_dof_index>(2 * max_degree + 1, dim));
   DoFTools::make_sparsity_pattern(dof, dsp, constraints, false);
   dsp.compress();
 
