@@ -80,8 +80,8 @@ test(const bool refine_triangle,
     triangulation.create_triangulation(vertices, cells, SubCellData());
   }
 
-  unsigned int quad_face;
-  unsigned int tri_face;
+  unsigned int quad_face = numbers::invalid_unsigned_int;
+  unsigned int tri_face  = numbers::invalid_unsigned_int;
 
   const auto quad =
     standard_oriented_quad ? triangulation.begin(0) : ++triangulation.begin(0);
@@ -92,6 +92,7 @@ test(const bool refine_triangle,
           quad_face = f;
         }
     }
+  AssertThrow(quad_face != numbers::invalid_unsigned_int, ExcInternalError());
 
   const auto tri =
     standard_oriented_quad ? ++triangulation.begin(0) : triangulation.begin(0);
@@ -103,6 +104,7 @@ test(const bool refine_triangle,
           tri_face = f;
         }
     }
+  AssertThrow(tri_face != numbers::invalid_unsigned_int, ExcInternalError());
 
   if (refine_triangle)
     tri->set_refine_flag(RefinementCase<dim>::isotropic_refinement);
