@@ -61,11 +61,11 @@ test_1d()
   AssertDimension(offset.size(), offset_ref.size());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -135,11 +135,11 @@ test_2d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -217,11 +217,11 @@ test_3d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {

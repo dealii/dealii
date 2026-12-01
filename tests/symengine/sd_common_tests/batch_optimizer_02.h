@@ -58,7 +58,7 @@ test_scalar(const int n_runs, TimerOutput &timer)
   deallog.push("Substitution");
   {
     TimerOutput::Scope timer_scope(timer, "Unoptimised substitution");
-    for (unsigned int i = 0; i < n_runs; ++i)
+    for (int i = 0; i < n_runs; ++i)
       {
         const SD_number_t subs_s     = SD::substitute(symb_s, sub_vals);
         const SD_number_t subs_ds_dx = SD::substitute(symb_ds_dx, sub_vals);
@@ -92,7 +92,7 @@ test_scalar(const int n_runs, TimerOutput &timer)
     timer.leave_subsection("Optimisation");
 
     TimerOutput::Scope timer_scope(timer, "Optimised substitution");
-    for (unsigned int i = 0; i < n_runs; ++i)
+    for (int i = 0; i < n_runs; ++i)
       {
         optimizer.substitute(sub_vals);
 
@@ -170,7 +170,7 @@ test_tensor(const int n_runs, TimerOutput &timer)
   deallog.push("Substitution");
   {
     TimerOutput::Scope timer_scope(timer, "Unoptimised substitution");
-    for (unsigned int i = 0; i < n_runs; ++i)
+    for (int i = 0; i < n_runs; ++i)
       {
         const SD_number_t subs_s     = SD::substitute(symb_s, sub_vals);
         const SD_number_t subs_ds_dx = SD::substitute(symb_ds_dx, sub_vals);
@@ -250,7 +250,7 @@ test_tensor(const int n_runs, TimerOutput &timer)
 
 
     TimerOutput::Scope timer_scope(timer, "Optimised substitution");
-    for (unsigned int i = 0; i < n_runs; ++i)
+    for (int i = 0; i < n_runs; ++i)
       {
         optimizer.substitute(sub_vals);
 
