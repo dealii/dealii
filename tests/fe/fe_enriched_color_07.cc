@@ -98,7 +98,8 @@ public:
   gradient(const Point<dim> &p, const unsigned int component = 0) const;
   virtual void
   value_list(const std::vector<Point<dim>> &points,
-             std::vector<double>           &value_list) const;
+             std::vector<double>           &value_list,
+             const unsigned int             component = 0) const;
 };
 
 template <int dim>
@@ -152,14 +153,15 @@ SigmaFunction<dim>::gradient(const Point<dim>  &p,
 template <int dim>
 void
 SigmaFunction<dim>::value_list(const std::vector<Point<dim>> &points,
-                               std::vector<double>           &value_list) const
+                               std::vector<double>           &value_list,
+                               const unsigned int             component) const
 {
   const unsigned int n_points = points.size();
 
   AssertDimension(points.size(), value_list.size());
 
   for (unsigned int p = 0; p < n_points; ++p)
-    value_list[p] = value(points[p]);
+    value_list[p] = value(points[p], component);
 }
 
 
