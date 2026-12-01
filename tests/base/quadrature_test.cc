@@ -83,8 +83,10 @@ check_cells(std::vector<Quadrature<dim> *> &quadratures)
                 {
                   case 3:
                     f *= std::pow(static_cast<double>(points[x][2]), i * 1.0);
+                    [[fallthrough]];
                   case 2:
                     f *= std::pow(static_cast<double>(points[x][1]), i * 1.0);
+                    [[fallthrough]];
                   case 1:
                     f *= std::pow(static_cast<double>(points[x][0]), i * 1.0);
                 }
@@ -161,8 +163,10 @@ check_faces(const std::vector<Quadrature<dim - 1> *> &quadratures,
                 {
                   case 3:
                     f *= std::pow((long double)points[x][2], i * 1.0L);
+                    [[fallthrough]];
                   case 2:
                     f *= std::pow((long double)points[x][1], i * 1.0L);
+                    [[fallthrough]];
                   case 1:
                     f *= std::pow((long double)points[x][0], i * 1.0L);
                 }
