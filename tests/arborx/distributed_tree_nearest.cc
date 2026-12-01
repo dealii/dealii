@@ -324,7 +324,7 @@ main(int argc, char **argv)
                                             argv,
                                             testing_max_num_threads());
 
-  initlog();
+  mpi_initlog();
 
   // tests
   test_bounding_box_2d();

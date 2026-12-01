@@ -55,10 +55,10 @@ test()
 int
 main(int argc, char **argv)
 {
-  mpi_initlog();
   Utilities::MPI::MPI_InitFinalize mpi_init(argc,
                                             argv,
                                             testing_max_num_threads());
+  mpi_initlog();
 
   test<2>();
   test<3>();
