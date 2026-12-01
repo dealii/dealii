@@ -173,25 +173,45 @@ namespace PETScWrappers
              const BlockDynamicSparsityPattern &bdsp,
              const MPI_Comm                     com);
 
-      /**
-       * Same as above, but needed in case a BDDC preconditioner must be
-       * initialized.
-       */
-      void
-      reinit(const std::vector<IndexSet>       &local_rows,
-             const std::vector<IndexSet>       &active_rows,
-             const std::vector<IndexSet>       &local_cols,
-             const std::vector<IndexSet>       &active_cols,
-             const BlockDynamicSparsityPattern &bdsp,
-             const MPI_Comm                     com);
-
-
 
       /**
        * Same as above but for a symmetric structure only.
        */
       void
       reinit(const std::vector<IndexSet>       &sizes,
+             const BlockDynamicSparsityPattern &bdsp,
+             const MPI_Comm                     com);
+
+
+      /**
+       * Reinitialize the block matrix with a PETSc MATIS matrix in each block.
+       * The overloads taking only ownership sets create AIJ blocks, which store
+       * entries by row owner. A MATIS block stores a sequential matrix on each
+       * MPI process and represents the sum of those local matrices mapped into
+       * the global block.
+       *
+       * The @p locally_owned_rows and @p locally_owned_columns sets describe
+       * the distributed row and column layouts, as in the other overloads.
+       * Each layout must be a contiguous, ascending, one-to-one partition.
+       *
+       * The @p locally_active_rows and @p locally_active_columns sets specify
+       * the local-to-global mappings for the rows and columns of each process's
+       * local matrices. These sets can overlap across processes, allowing each
+       * process to contribute entries outside its owned rows or columns.
+       *
+       * Pass one IndexSet per block row or column in the corresponding vector.
+       * Indices are numbered within each block, and @p bdsp must describe the
+       * sparsity of the local contributions in that numbering.
+       *
+       * This function is collective on @p com and requires PETSc 3.10 or later.
+       * One use is to pass an individual block to
+       * @ref PETScWrappers::PreconditionBDDC.
+       */
+      void
+      reinit(const std::vector<IndexSet>       &locally_owned_rows,
+             const std::vector<IndexSet>       &locally_active_rows,
+             const std::vector<IndexSet>       &locally_owned_columns,
+             const std::vector<IndexSet>       &locally_active_columns,
              const BlockDynamicSparsityPattern &bdsp,
              const MPI_Comm                     com);
 
