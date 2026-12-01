@@ -66,7 +66,11 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
+#ifdef DEAL_II_WITH_MPI
   mpi_initlog();
+#else
+  initlog();
+#endif
 
   deallog.push("1d");
   test<1>();
