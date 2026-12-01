@@ -34,9 +34,6 @@
 #include <deal.II/grid/grid_tools.h>
 #include <deal.II/grid/tria.h>
 
-#include <deal.II/hp/mapping_collection.h>
-#include <deal.II/hp/q_collection.h>
-
 #include <deal.II/lac/affine_constraints.h>
 #include <deal.II/lac/vector.h>
 
@@ -156,12 +153,11 @@ test_smooth(const Triangulation<dim> &tria,
   Vector<double>         interpolated(dof_handler.n_dofs());
   VectorTools::interpolate(mapping, dof_handler, function, interpolated);
 
-  // the hp overload of VectorTools::project() always assembles a matrix
   Vector<double> projected(dof_handler.n_dofs());
-  VectorTools::project(hp::MappingCollection<dim>(mapping),
+  VectorTools::project(mapping,
                        dof_handler,
                        constraints,
-                       hp::QCollection<dim>(QGauss<dim>(fe.degree + 2)),
+                       QGauss<dim>(fe.degree + 2),
                        function,
                        projected);
 

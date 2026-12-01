@@ -785,6 +785,17 @@ protected:
   apply_hanging_node_constraints(const bool transpose) const;
 
   /**
+   * Change the sign of the degrees of freedom on the faces of
+   * FE_RaviartThomasNodal marked in
+   * internal::MatrixFreeFunctions::DoFInfo::face_dof_sign_change_masks. The
+   * operation is its own inverse and transpose, so it is applied after
+   * reading the degrees of freedom from a vector and before writing them
+   * into a vector.
+   */
+  void
+  apply_face_dof_sign_changes() const;
+
+  /**
    * For FE_RaviartThomasNodal on cells with a general (non-affine) mapping,
    * get_gradient() needs the values on the unit cell in addition to the
    * gradients. Since submit_value() overwrites the values in
@@ -3894,6 +3905,76 @@ template <int dim,
           typename VectorizedArrayType>
 inline void
 FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
+  apply_face_dof_sign_changes() const
+{
+  if (this->dof_info == nullptr ||
+      this->dof_info->face_dof_sign_change_masks.empty() ||
+      this->data->element_type !=
+        internal::MatrixFreeFunctions::ElementType::tensor_raviart_thomas)
+    return;
+
+  // signs of the degrees of freedom on each face in all lanes
+  std::array<VectorizedArrayType, 2 * dim> face_signs;
+  for (auto &sign : face_signs)
+    sign = Number(1.);
+  unsigned int faces_with_sign_change = 0;
+
+  const std::array<unsigned int, n_lanes> &cells = this->get_cell_ids();
+  for (unsigned int v = 0; v < n_lanes; ++v)
+    if (cells[v] != numbers::invalid_unsigned_int)
+      {
+        const unsigned char mask =
+          this->dof_info->face_dof_sign_change_masks[cells[v]];
+        faces_with_sign_change |= mask;
+        for (unsigned int f = 0; f < 2 * dim; ++f)
+          if (mask & (1u << f))
+            face_signs[f][v] = Number(-1.);
+      }
+
+  if (faces_with_sign_change == 0)
+    return;
+
+  // In values_dofs, the components are stored one after the other, each in
+  // lexicographic order with n_normal degrees of freedom in the direction of
+  // the component and n_tangential ones in the other directions. The degrees
+  // of freedom on face f are the ones of component f/2 with the first (f
+  // even) or last (f odd) index in direction f/2. Only these are visited.
+  const unsigned int n_normal        = this->data->data[0].fe_degree + 1;
+  const unsigned int n_tangential    = this->data->data[1].fe_degree + 1;
+  const unsigned int n_dofs_per_face = Utilities::pow(n_tangential, dim - 1);
+  for (unsigned int f = 0; f < 2 * dim; ++f)
+    if (faces_with_sign_change & (1u << f))
+      {
+        // the degrees of freedom on face f come in n_outer runs of n_inner
+        // consecutive entries
+        const unsigned int direction = f / 2;
+        const unsigned int n_inner   = Utilities::pow(n_tangential, direction);
+        const unsigned int n_outer =
+          Utilities::pow(n_tangential, dim - 1 - direction);
+        const unsigned int offset = direction * n_normal * n_dofs_per_face +
+                                    (f % 2) * (n_normal - 1) * n_inner;
+        for (unsigned int o = 0; o < n_outer; ++o)
+          for (unsigned int i = 0; i < n_inner; ++i)
+            {
+              const unsigned int index = offset + o * n_normal * n_inner + i;
+              Assert(this->data->lexicographic_numbering[index] /
+                         n_dofs_per_face ==
+                       f,
+                     ExcInternalError());
+              this->values_dofs[index] *= face_signs[f];
+            }
+      }
+}
+
+
+
+template <int dim,
+          int n_components_,
+          typename Number,
+          bool is_face,
+          typename VectorizedArrayType>
+inline void
+FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
   store_values_for_gradients(
     const EvaluationFlags::EvaluationFlags evaluation_flag)
 {
@@ -3932,6 +4013,8 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
   internal::VectorReader<Number, VectorizedArrayType> reader;
   read_write_operation(reader, src_data.first, src_data.second, mask, true);
 
+  apply_face_dof_sign_changes();
+
   apply_hanging_node_constraints(false);
 
   if constexpr (running_in_debug_mode())
@@ -3965,6 +4048,8 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
 
   internal::VectorReader<Number, VectorizedArrayType> reader;
   read_write_operation(reader, src_data.first, src_data.second, mask, false);
+
+  apply_face_dof_sign_changes();
 
   if constexpr (running_in_debug_mode())
     {
@@ -4005,6 +4090,7 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
 
   internal::VectorDistributorLocalToGlobal<Number, VectorizedArrayType>
     distributor;
+  apply_face_dof_sign_changes();
   read_write_operation(distributor, dst_data.first, dst_data.second, mask);
 }
 
@@ -4038,7 +4124,9 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
     this->dof_info);
 
   internal::VectorSetter<Number, VectorizedArrayType> setter;
+  apply_face_dof_sign_changes();
   read_write_operation(setter, dst_data.first, dst_data.second, mask);
+  apply_face_dof_sign_changes();
 }
 
 
@@ -4070,7 +4158,9 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
     this->dof_info);
 
   internal::VectorSetter<Number, VectorizedArrayType> setter;
+  apply_face_dof_sign_changes();
   read_write_operation(setter, dst_data.first, dst_data.second, mask, false);
+  apply_face_dof_sign_changes();
 }
 
 
