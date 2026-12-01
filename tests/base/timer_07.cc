@@ -28,7 +28,8 @@ main(int argc, char **argv)
   std::stringstream captured_cerr;
   std::streambuf   *old_cerr = std::cerr.rdbuf(captured_cerr.rdbuf());
 
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
   // Test printing from TimerOutput
   try
     {

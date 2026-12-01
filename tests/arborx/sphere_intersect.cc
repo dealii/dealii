@@ -209,7 +209,8 @@ main(int argc, char **argv)
   initlog();
 
   // Initialize ArborX
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
 
   // The 1D test hits a bug in clang:
   // https://github.com/llvm/llvm-project/issues/18060

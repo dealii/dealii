@@ -96,7 +96,7 @@ main(int argc, char **argv)
 #endif
 
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
-    argc, argv, numbers::invalid_unsigned_int);
+    argc, argv, testing_max_num_threads());
 
   const std::vector<unsigned int> sizes       = {{100, 200, 300}};
   const std::vector<unsigned int> block_sizes = {{16, 32}};

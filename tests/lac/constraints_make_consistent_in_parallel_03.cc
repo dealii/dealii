@@ -24,7 +24,9 @@
 int
 main(int argc, char **argv)
 {
-  Utilities::MPI::MPI_InitFinalize mpi_init(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_init(argc,
+                                            argv,
+                                            testing_max_num_threads());
   MPILogInitAll                    all;
 
   const unsigned int my_proc = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);

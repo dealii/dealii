@@ -351,7 +351,7 @@ main(int argc, char *argv[])
       using namespace Step40;
 
       Utilities::MPI::MPI_InitFinalize mpi_initialization(
-        argc, argv, numbers::invalid_unsigned_int);
+        argc, argv, testing_max_num_threads());
       MPILogInitAll all;
 
       LaplaceProblem<2> laplace_problem_2d;
