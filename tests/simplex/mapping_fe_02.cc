@@ -38,7 +38,7 @@ test(const unsigned int mapping_degree)
   const int dim = 2;
 
   Triangulation<dim> tria, tria_temp;
-  GridGenerator::hyper_ball(tria_temp, Point<dim>(), 1.0, 2.0);
+  GridGenerator::hyper_ball(tria_temp, Point<dim>(), 1.0, true);
   GridGenerator::convert_hypercube_to_simplex_mesh(tria_temp, tria);
   for (const auto i : tria_temp.get_manifold_ids())
     if (i != numbers::flat_manifold_id)
