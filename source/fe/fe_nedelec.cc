@@ -30,6 +30,7 @@
 #include <deal.II/lac/full_matrix.h>
 #include <deal.II/lac/vector.h>
 
+#include <array>
 #include <iostream>
 #include <memory>
 #include <sstream>
@@ -213,257 +214,19 @@ template <int dim>
 void
 FE_Nedelec<dim>::initialize_quad_dof_index_permutation_and_sign_change()
 {
-  // The order of the Nedelec elements equals the tensor degree minus one,
-  // k = n - 1. In the three-dimensional space the Nedelec elements of the
-  // lowermost order, k = 0, have only 12 line (edge) dofs. The Nedelec
-  // elements of the higher orders, k > 0, have 3*(k+1)*(k+2)^2 dofs in
-  // total if dim=3. The dofs in a cell are distributed between lines
-  // (edges), quads (faces), and the hex (the interior of the cell) as the
-  // following:
-  //
-  // 12*(k+1) line dofs; (k+1) dofs per line.
-  // 2*6*k*(k+1) quad dofs; 2*k*(k+1) dofs per quad.
-  // 3*(k+2)^2*(k+1) hex dofs;
-  //
-  // The dofs are indexed in the following order: first all line dofs,
-  // then all quad dofs, and then all hex dofs.
-  //
-  // The line dofs need only sign adjustments. No permutation of line
-  // dofs is needed. The line dofs are treated by
-  // internal::FE_PolyTensor::get_dof_sign_change_nedelec(...)
-  // in fe_poly_tensor.cc.
-  //
-  // The hex dofs need no adjustments: they are not shared between
-  // neighbouring mesh cells.
-  //
-  // The two-dimensional Nedelec finite elements share no quad dofs between
-  // neighbouring mesh cells. The zero-order three-dimensional Nedelec
-  // finite elements have no quad dofs. Consequently, here we treat only
-  // quad dofs of the three-dimensional Nedelec finite elements of the
-  // higher orders, k>0. The questions how the curl looks like in the
-  // higher-dimensional spaces and what does it mean to be curl-conforming
-  // if dim>3 we leave unanswered.
-  //
-  // In this function we need to change some entries in the following two
-  // vectors of tables:
-  // adjust_quad_dof_index_for_face_orientation_table
-  // and
-  // adjust_quad_dof_sign_for_face_orientation_table.
-  // These tables specify the permutations and sign adjustments of the quad
-  // dofs only. The tables are already filled with zeros meaning no
-  // permutations or sign change are required. We need to change some
-  // entries of the tables such that the shape functions that correspond to
-  // the quad dofs and are shared between neighbouring cells have consistent
-  // orientations.
-  //
-  // The swap tables below describe the dof permutations and sign changes
-  // that need to be done. The function
-  // FE_Nedelec<dim>::initialize_quad_dof_index_permutation_and_sign_change()
-  // simply reads the information in the swap tables below and puts it into
-  // tables
-  // adjust_quad_dof_index_for_face_orientation_table
-  // and
-  // adjust_quad_dof_sign_for_face_orientation_table.
-  // A good question is: why don't we put the information into the tables of
-  // deal.II right away? The answer is the following. The information on the
-  // necessary dof permutations and sign changes is derived by plotting the
-  // shape functions and observing them on faces of different orientations.
-  // It is convenient to put the observations first in the format of the
-  // swap tables below and then convert the swap tables into the format used
-  // by deal.II.
-  //
-  // The dofs on a quad are indexed as the following:
-  //
-  // | x0, x1, x2, x3, ..., xk  | y0, y1, y2, y3 ..., yk  |
-  // |                          |                         |
-  // |<------ k*(k+1) --------->|<------ k*(k+1) -------->|
-  // |                                                    |
-  // |<------------------- 2*k*(k+1) -------------------->|
-  //
-  // Only one type of dof permutation is needed: swap between two dofs; one
-  // dof being xi, another yj. That is, if x4 is replaced with y7,
-  // then y7 must be replaced with x4. Such swaps can be ordered as
-  // illustrated by the following example:
-  //
-  //                *
-  //        y0, y9, y1, y2, ..., yk
-  //      ---------------------------                     (swap)
-  //        x0, x1, x2, x3, ..., xk
-  //        *
-  //
-  // An x-dof below the line is swapped with the corresponding y-dof above
-  // the line. A dof marked by the asterisk must change its sign before the
-  // swap.
-  //
-  // The x-dofs are assumed to have the normal order. There is no need to
-  // encode it. Therefore, the swap tables need to encode the following
-  // information: indices of the y-dofs, the sign change of the x-dofs, and
-  // sign change of the y-dofs. The swap above is encoded as the following:
-  //
-  // swap = { 0, 9, 1, 2, ...., yk,  // indices of the y-dofs
-  //          1, 0, 0, 0, ...., 0,   // sign change of the x-dofs,
-  //          0, 1, 0, 0, ...., 0};  // sign change of the y-dofs.
-  //
-  // If no swap is needed, -1 is placed instead of the y-dof index.
-  //
-  // Such swaps are assembled into the swap table:
-  //
-  // swap_table = {swap_0, swap_1, ... swap_7};
-  //
-  // Each swap table contains eight swaps - one swap for each possible quad
-  // orientation. These are encoded in the standard way (i.e., orientation,
-  // rotation, flip). See the orientation module for more information.
-  //
-  // Nedelec elements of order k have their own swap table, swap_table_k.
-  // Recall, the swap_table_0 is empty as the Nedelec finite elements of the
-  // lowermost order have no quad dofs.
-
-  static const int c_swap_table_0 = 0;
-
-  static const int c_swap_table_1[8][3][2] = {           // 0   1
-                                              {{-1, -1}, // 0
-                                               {0, 0},
-                                               {0, 0}},
-                                              {{0, 1}, // 1
-                                               {0, 0},
-                                               {0, 0}},
-                                              {{0, 1}, // 2
-                                               {1, 0},
-                                               {0, 0}},
-                                              {{-1, -1}, // 3
-                                               {0, 0},
-                                               {1, 0}},
-                                              {{-1, -1}, // 4
-                                               {1, 0},
-                                               {1, 0}},
-                                              {{0, 1}, // 5
-                                               {1, 0},
-                                               {1, 0}},
-                                              {{0, 1}, // 6
-                                               {0, 0},
-                                               {1, 0}},
-                                              {{-1, -1}, // 7
-                                               {1, 0},
-                                               {0, 0}}};
-
-  static const int c_swap_table_2[8][3][6] = {// 0   1   2   3   4   5
-                                              {{-1, -1, -1, -1, -1, -1}, // 0
-                                               {0, 0, 0, 0, 0, 0},
-                                               {0, 0, 0, 0, 0, 0}},
-                                              {{0, 3, 1, 4, 2, 5}, // 1
-                                               {0, 0, 0, 0, 0, 0},
-                                               {0, 0, 0, 0, 0, 0}},
-                                              {{0, 3, 1, 4, 2, 5}, // 2
-                                               {1, 1, 0, 0, 1, 1},
-                                               {0, 0, 0, 1, 1, 1}},
-                                              {{-1, -1, -1, -1, -1, -1}, // 3
-                                               {0, 1, 0, 1, 0, 1},
-                                               {1, 0, 1, 1, 0, 1}},
-                                              {{-1, -1, -1, -1, -1, -1}, // 4
-                                               {1, 0, 0, 1, 1, 0},
-                                               {1, 0, 1, 0, 1, 0}},
-                                              {{0, 3, 1, 4, 2, 5}, // 5
-                                               {1, 0, 0, 1, 1, 0},
-                                               {1, 0, 1, 0, 1, 0}},
-                                              {{0, 3, 1, 4, 2, 5}, // 6
-                                               {0, 1, 0, 1, 0, 1},
-                                               {1, 0, 1, 1, 0, 1}},
-                                              {{-1, -1, -1, -1, -1, -1}, // 7
-                                               {1, 1, 0, 0, 1, 1},
-                                               {0, 0, 0, 1, 1, 1}}};
-
-  static const int c_swap_table_3[8][3][12] = {
-    // 0   1   2   3   4   5   6   7   8   9  10  11
-    {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, // 0
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
-    {{0, 4, 8, 1, 5, 9, 2, 6, 10, 3, 7, 11}, // 1
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
-    {{0, 4, 8, 1, 5, 9, 2, 6, 10, 3, 7, 11}, // 2
-     {1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0},
-     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0}},
-    {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, // 3
-     {0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0},
-     {1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0}},
-    {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, // 4
-     {1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0},
-     {1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0}},
-    {{0, 4, 8, 1, 5, 9, 2, 6, 10, 3, 7, 11}, // 5
-     {1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0},
-     {1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0}},
-    {{0, 4, 8, 1, 5, 9, 2, 6, 10, 3, 7, 11}, // 6
-     {0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0},
-     {1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0}},
-    {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, // 7
-     {1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0},
-     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0}}};
-
-  static const int c_swap_table_4[8][3][20] = {
-    // Swap sign_X and sign_Y rows if k=4. Why?...
-    // 0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18
-    // 19
-    {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-      -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, // 0
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
-    {{0,  5,  10, 15, 1,  6,  11, 16, 2,  7,
-      12, 17, 3,  8,  13, 18, 4,  9,  14, 19}, // 1
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
-    {{0,  5,  10, 15, 1,  6,  11, 16, 2,  7,
-      12, 17, 3,  8,  13, 18, 4,  9,  14, 19}, // 2
-     {0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1},
-     {1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1}},
-    {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-      -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, // 3
-     {1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1},
-     {0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1}},
-    {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-      -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, // 4
-     {1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0},
-     {1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0}},
-    {{0,  5,  10, 15, 1,  6,  11, 16, 2,  7,
-      12, 17, 3,  8,  13, 18, 4,  9,  14, 19}, // 5
-     {1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0},
-     {1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0}},
-    {{0,  5,  10, 15, 1,  6,  11, 16, 2,  7,
-      12, 17, 3,  8,  13, 18, 4,  9,  14, 19}, // 6
-     {1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1},
-     {0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1}},
-    {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-      -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, // 7
-     {0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1},
-     {1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1}}};
-
-  static const int *swap_table_array[5] = {&c_swap_table_0,
-                                           &c_swap_table_1[0][0][0],
-                                           &c_swap_table_2[0][0][0],
-                                           &c_swap_table_3[0][0][0],
-                                           &c_swap_table_4[0][0][0]};
-
-  static const int row_length[5] = {0, 2, 6, 12, 20};
-  static const int table_size[5] = {
-    0, 8 * 3 * 2, 8 * 3 * 6, 8 * 3 * 12, 8 * 3 * 20};
-
-  // Only three-dimensional Nedelec finite elements are treated. The
-  // two-dimensional Nedelec finite elements only need sign adjustments of the
-  // line dofs. These adjustments are done by
-  // internal::FE_PolyTensor::get_dof_sign_change_nedelec(...)
-  // in fe_poly_tensor.cc. The notions of curl and curl-conforming finite
-  // elements in higher-dimensional spaces, dim >3, are somewhat unclear as
-  // curl, strictly peaking, exists only in the three-dimensional space.
+  // Only three-dimensional Nedelec finite elements share quad (face) dofs
+  // between neighboring cells. Line dofs only need sign adjustments, which are
+  // handled by internal::FE_PolyTensor::get_dof_sign_change_nedelec() in
+  // fe_poly_tensor.cc. Hex (interior) dofs are not shared and need no
+  // adjustments.
   if (dim != 3)
     return;
 
   const unsigned int k = this->tensor_degree() - 1;
 
-  // The Nedelec finite elements of the lowermost order have no quad dofs.
+  // The lowest-order Nedelec element (k = 0) has no quad dofs.
   if (k == 0)
     return;
-
-  // The finite element orders > 4 are not implemented.
-  AssertThrow(k < 5, ExcNotImplemented());
 
   // TODO: the implementation makes the assumption that all quads have the
   // same number of dofs
@@ -482,70 +245,93 @@ FE_Nedelec<dim>::initialize_quad_dof_index_permutation_and_sign_change()
         this->n_dofs_per_quad(face_no),
     ExcInternalError());
 
-  // The 3D Nedelec finite elements have 2*k*(k+1) dofs per each quad.
-  Assert(2 * k * (k + 1) == this->n_dofs_per_quad(face_no), ExcInternalError());
+  // On a 3d quadrilateral face with local coordinates (u, v) in [0, 1]^2,
+  // FE_Nedelec<3>(k) has 2*k*(k+1) quad dofs arranged in two blocks of size
+  // half_dofs = k*(k+1):
+  //   - Block X (index_x = a*k + b, for a in [0, k], b in [0, k-1]):
+  //       phi^X_{a,b}(u, v) = P_a(u) * L_{b+2}(v) * e_u
+  //   - Block Y (index_y = half_dofs + b*(k+1) + a):
+  //       phi^Y_{b,a}(u, v) = L_{b+2}(u) * P_a(v) * e_v
+  // where P_a is the Legendre polynomial of degree a (parity (-1)^a under
+  // t -> 1-t) and L_{b+2} is the Lobatto polynomial of degree b+2 (parity
+  // (-1)^b under t -> 1-t).
+  //
+  // Under reflection u -> 1-u, e_u flips sign so phi^X_{a,b} picks up
+  // (-1)^{a+1} and phi^Y_{b,a} picks up (-1)^b. Under reflection v -> 1-v,
+  // e_v flips sign so phi^X_{a,b} picks up (-1)^b and phi^Y_{b,a} picks up
+  // (-1)^{a+1}. Under transpose (u, v) -> (v, u), Block X and Block Y swap
+  // via index_x = a*k + b <-> index_y = half_dofs + b*(k+1) + a.
+  const unsigned int half_dofs = k * (k + 1);
+  AssertDimension(2 * half_dofs, this->n_dofs_per_quad(face_no));
 
-  const int *swap_table = swap_table_array[k];
+  // For each combined_orientation in 0..7, record (swap, flip_u, flip_v) for
+  // the map from local face coordinates (u, v) to canonical face coordinates
+  // matching ReferenceCell::permute_according_to_orientation(), factored as
+  // Phi = T^swap o R_{flip_u, flip_v} so that orientations 2 and 6 are
+  // inverses:
+  //   0: (u, v)     -> (u, v)
+  //   1: (u, v)     -> (v, u)
+  //   2: (u, v)     -> (v, 1-u)
+  //   3: (u, v)     -> (u, 1-v)
+  //   4: (u, v)     -> (1-u, 1-v)
+  //   5: (u, v)     -> (1-v, 1-u)
+  //   6: (u, v)     -> (1-v, u)
+  //   7: (u, v)     -> (1-u, v)
+  struct QuadOrientationAction
+  {
+    bool swap;
+    bool flip_u;
+    bool flip_v;
+  };
 
-  const unsigned int half_dofs = k * (k + 1); // see below;
+  constexpr std::array<QuadOrientationAction, 8> actions = {{
+    {false, false, false}, // 0
+    {true, false, false},  // 1
+    {true, true, false},   // 2
+    {false, false, true},  // 3
+    {false, true, true},   // 4
+    {true, true, true},    // 5
+    {true, false, true},   // 6
+    {false, true, false},  // 7
+  }};
 
-  const int rl = row_length[k];
+  AssertDimension(this->reference_cell().n_face_orientations(face_no),
+                  actions.size());
+
   for (types::geometric_orientation combined_orientation = 0;
        combined_orientation <
        this->reference_cell().n_face_orientations(face_no);
        ++combined_orientation)
     {
-      // The dofs on a quad are indexed as the following:
-      //
-      // | x0, x1, x2, x3, ..., xk  | y0, y1, y2, y3 ..., yk  |
-      // |                          |                         |
-      // |-- half_ dofs = k*(k+1) --|-- half_dofs = k*(k+1) --|
-      // |                                                    |
-      // |-------------------- 2*k*(k+1) ---------------------|
+      const auto &[swap, flip_u, flip_v] = actions[combined_orientation];
 
-      for (unsigned int index_x = 0; index_x < half_dofs; index_x++)
-        {
-          int offset = 3 * rl * combined_orientation + 0 * rl + index_x;
-          Assert(offset < table_size[k], ExcInternalError());
-          int value = *(swap_table + offset);
-          Assert(value < table_size[k], ExcInternalError());
-          Assert(value > -2, ExcInternalError());
+      for (unsigned int a = 0; a <= k; ++a)
+        for (unsigned int b = 0; b < k; ++b)
+          {
+            const unsigned int index_x = a * k + b;
+            const unsigned int index_y = half_dofs + b * (k + 1) + a;
 
-          if (value != -1)
-            {
-              const unsigned int index_y =
-                half_dofs + static_cast<unsigned int>(value);
+            if (swap)
+              {
+                this->adjust_quad_dof_index_for_face_orientation_table[face_no](
+                  index_x, combined_orientation) =
+                  static_cast<int>(index_y) - static_cast<int>(index_x);
+                this->adjust_quad_dof_index_for_face_orientation_table[face_no](
+                  index_y, combined_orientation) =
+                  static_cast<int>(index_x) - static_cast<int>(index_y);
+              }
 
-              // dofs swap
-              this->adjust_quad_dof_index_for_face_orientation_table[face_no](
-                index_x, combined_orientation) = index_y - index_x;
+            const bool sign_x =
+              ((flip_u ? (a + 1) : 0u) + (flip_v ? b : 0u)) % 2 != 0;
+            const bool sign_y =
+              ((flip_u ? b : 0u) + (flip_v ? (a + 1) : 0u)) % 2 != 0;
 
-              this->adjust_quad_dof_index_for_face_orientation_table[face_no](
-                index_y, combined_orientation) = index_x - index_y;
-            }
-
-          // dof sign change
-          offset = 3 * rl * combined_orientation + 1 * rl + index_x;
-          Assert(offset < table_size[k], ExcInternalError());
-          value = *(swap_table + offset);
-          Assert((value == 0) || (value == 1), ExcInternalError());
-
-          this->adjust_quad_dof_sign_for_face_orientation_table[face_no](
-            index_x, combined_orientation) = static_cast<bool>(value);
-
-
-          offset = 3 * rl * combined_orientation + 2 * rl + index_x;
-          Assert(offset < table_size[k], ExcInternalError());
-          value = *(swap_table + offset);
-          Assert((value == 0) || (value == 1), ExcInternalError());
-
-          this->adjust_quad_dof_sign_for_face_orientation_table[face_no](
-            index_x + half_dofs, combined_orientation) =
-            static_cast<bool>(value);
-        }
+            this->adjust_quad_dof_sign_for_face_orientation_table[face_no](
+              index_x, combined_orientation) = sign_x;
+            this->adjust_quad_dof_sign_for_face_orientation_table[face_no](
+              index_y, combined_orientation) = sign_y;
+          }
     }
-
-  return;
 }
 
 

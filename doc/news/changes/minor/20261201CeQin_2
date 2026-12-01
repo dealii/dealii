@@ -1,0 +1,10 @@
+Fixed: Removed the 3d face-orientation polynomial-order cap (`k < 5`) in
+`FE_Nedelec<3>` by computing 3d quad DoF orientation permutations and sign
+changes analytically from Legendre and Lobatto polynomial parities instead of
+hardcoded lookup tables. Also fixed an indexing bug in
+`FE_PolyTensor::get_dof_sign_changes()` where the local quad DoF index omitted
+subtracting `first_quad_index` before taking the remainder modulo
+`n_dofs_per_quad`, which previously shifted quad DoF sign lookups for elements
+with line DoFs such as `FE_Nedelec<3>(k)` for `k >= 4`.
+<br>
+(Ce Qin, 2026/12/01)
