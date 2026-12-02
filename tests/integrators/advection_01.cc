@@ -23,6 +23,9 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated LocalIntegrators::Advection functions.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 #include "../test_grids.h"
 
 using namespace LocalIntegrators::Advection;

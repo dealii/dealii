@@ -26,6 +26,9 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated callbacks of PETScWrappers::TimeStepper.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 /**
  * Solves the equations of exponential decay:
  *

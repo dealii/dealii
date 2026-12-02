@@ -33,6 +33,10 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated MeshWorker::loop() framework (DoFInfo,
+// IntegrationInfo, assemblers).
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 
 
 // Local integrators fill every matrix entry with 10*block_row + block_col

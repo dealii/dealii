@@ -430,6 +430,20 @@ solver_steps_within_range(const unsigned int steps,
 
 
 /**
+ * Some tests exist to make sure that a deprecated interface keeps working
+ * until it is removed. Such a test uses this macro after its #include
+ * directives to silence the deprecation warnings for the rest of the file,
+ * without silencing any other warnings.
+ */
+#if defined(__GNUC__) || defined(__clang__)
+#  define DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS \
+    _Pragma("GCC diagnostic ignored \"-Wdeprecated-declarations\"")
+#else
+#  define DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+#endif
+
+
+/**
  * Allow a test program to define a number that is very small to a given
  * tolerance to be output as zero. This is used e.g. for the output of float
  * numbers where roundoff difference can make the error larger than what we

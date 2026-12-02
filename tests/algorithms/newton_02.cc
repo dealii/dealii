@@ -24,6 +24,10 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated Algorithms::Newton and
+// Algorithms::OutputOperator classes.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 
 // verify that all debug vectors have the correct size
 

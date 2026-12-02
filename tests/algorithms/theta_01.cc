@@ -23,6 +23,10 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated Algorithms::ThetaTimestepping and
+// Algorithms::OutputOperator classes.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 using namespace Algorithms;
 
 

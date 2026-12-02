@@ -33,6 +33,10 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated MeshWorker::loop() framework (DoFInfo,
+// IntegrationInfo, assemblers).
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 
 template <class DOFINFO, typename MatrixType>
 void
