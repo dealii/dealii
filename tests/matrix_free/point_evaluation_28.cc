@@ -50,7 +50,7 @@ test(const unsigned int degree)
   deallog << "Mapping of degree " << degree << std::endl;
 
   std::vector<Point<dim>> unit_points;
-  for (unsigned int i = 0; i < Utilities::pow(2, dim); ++i)
+  for (unsigned int i = 0; i < Utilities::pow(2u, dim); ++i)
     {
       Point<dim> p;
       for (unsigned int d = 0; d < dim; ++d)

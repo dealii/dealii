@@ -75,11 +75,11 @@ test_bounding_box_2d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -147,11 +147,11 @@ test_point_2d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -229,11 +229,11 @@ test_bounding_box_3d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -293,11 +293,11 @@ test_point_3d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {

@@ -179,7 +179,7 @@ main()
       LinearAlgebra::distributed::Vector<double, MemorySpace::Default>,
       n_q_points_1d_1>
       mf_1(mf_data_1,
-           n_dofs_1 * std::pow(n_q_points_1d_1, 2),
+           n_dofs_1 * Utilities::pow(n_q_points_1d_1, 2),
            constant_coefficient);
 
     // Create the second MatrixFree object
@@ -204,7 +204,7 @@ main()
       LinearAlgebra::distributed::Vector<double, MemorySpace::Default>,
       n_q_points_1d_2>
       mf_2(mf_data_2,
-           n_dofs_2 * std::pow(n_q_points_1d_2, 2),
+           n_dofs_2 * Utilities::pow(n_q_points_1d_2, 2),
            constant_coefficient);
 
     // Perform MV with the first object

@@ -91,7 +91,7 @@ main()
       deallog << i << " ";
     deallog << std::endl;
 
-    for (const auto i : dof_info.constraint_indicator)
+    for (const auto &i : dof_info.constraint_indicator)
       deallog << "(" << i.first << "," << i.second << ") ";
     deallog << std::endl;
 

@@ -90,10 +90,11 @@ test()
   QGauss<dim> quad(3); // Quadrature for coupling
 
 
-  TrilinosWrappers::SparsityPattern sparsity(space_locally_owned_dofs,
-                                             locally_owned_dofs,
-                                             comm,
-                                             std::pow(3, dim));
+  TrilinosWrappers::SparsityPattern sparsity(
+    space_locally_owned_dofs,
+    locally_owned_dofs,
+    comm,
+    Utilities::pow<types::global_dof_index>(3, dim));
   NonMatching::create_coupling_sparsity_pattern(space_dh, dh, quad, sparsity);
   sparsity.compress();
 
@@ -101,9 +102,8 @@ test()
   NonMatching::create_coupling_mass_matrix(space_dh, dh, quad, coupling);
   coupling.compress(VectorOperation::add);
 
-  TrilinosWrappers::SparsityPattern mass_sparsity(locally_owned_dofs,
-                                                  comm,
-                                                  std::pow(3, dim));
+  TrilinosWrappers::SparsityPattern mass_sparsity(
+    locally_owned_dofs, comm, Utilities::pow<types::global_dof_index>(3, dim));
   DoFTools::make_sparsity_pattern(dh, mass_sparsity);
   mass_sparsity.compress();
 

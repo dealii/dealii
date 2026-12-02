@@ -94,7 +94,7 @@ do_test(const DoFHandler<dim>           &dof,
   const unsigned int n_dofs = dof.n_dofs();
   MatrixFreeTest<dim, fe_degree, Number, VectorType, n_q_points_1d> mf(
     mf_data,
-    n_locally_owned_cells * std::pow(n_q_points_1d, dim),
+    n_locally_owned_cells * Utilities::pow<unsigned int>(n_q_points_1d, dim),
     constant_coefficient);
   Vector<Number>                         in_host(n_dofs), out_host(n_dofs);
   LinearAlgebra::ReadWriteVector<Number> in(n_dofs), out(n_dofs);

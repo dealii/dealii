@@ -18,6 +18,7 @@
 #define PERIODIC
 
 #include <deal.II/base/conditional_ostream.h>
+#include <deal.II/base/enable_observer_pointer.h>
 
 #include <deal.II/distributed/grid_refinement.h>
 
@@ -177,7 +178,7 @@ namespace Step22
 
 
   template <class Matrix, class Preconditioner>
-  class InverseMatrix : public Preconditioner
+  class InverseMatrix : public EnableObserverPointer
   {
   public:
     InverseMatrix(const Matrix         &m,
