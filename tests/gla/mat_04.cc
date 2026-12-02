@@ -134,7 +134,9 @@ test_trilinos_alternative()
   const IndexSet relevant =
     DoFTools::extract_locally_relevant_dofs(dof_handler);
 
-  TrilinosWrappers::SparsityPattern sp(owned, MPI_COMM_WORLD);
+  TrilinosWrappers::SparsityPattern sp(owned,
+                                       MPI_COMM_WORLD,
+                                       Utilities::pow(3u, dim));
   typename LA::MPI::SparseMatrix    matrix;
   DoFTools::make_sparsity_pattern(dof_handler,
                                   sp,

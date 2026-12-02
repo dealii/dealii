@@ -71,7 +71,8 @@ test()
 
   TrilinosWrappers::SparsityPattern sp(row_partitioning,
                                        col_partitioning,
-                                       MPI_COMM_WORLD);
+                                       MPI_COMM_WORLD,
+                                       /*n_entries_per_row=*/1);
   for (unsigned int i = 0; i < n_entries; ++i)
     if (row_partitioning.is_element(line[i]))
       sp.add(line[i], local_index[i]);

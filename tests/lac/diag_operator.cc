@@ -34,7 +34,8 @@ check_vmult()
   // Create identity matrix as the exemplar.
   TrilinosWrappers::SparsityPattern sparsity(local_indices,
                                              local_indices,
-                                             MPI_COMM_WORLD);
+                                             MPI_COMM_WORLD,
+                                             /*n_entries_per_row=*/1);
   for (unsigned int i = 0; i < size; ++i)
     sparsity.add(i, i);
   sparsity.compress();

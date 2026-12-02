@@ -65,7 +65,8 @@ main(int argc, char *argv[])
   affine_constraints.close();
 
   TrilinosWrappers::SparsityPattern dsp(dof_handler.locally_owned_dofs(),
-                                        dof_handler.get_mpi_communicator());
+                                        dof_handler.get_mpi_communicator(),
+                                        Utilities::pow(2 * fe_degree + 1, dim));
   DoFTools::make_sparsity_pattern(dof_handler, dsp, affine_constraints);
   dsp.compress();
 
