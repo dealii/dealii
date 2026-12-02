@@ -60,41 +60,49 @@ make_constraint_matrix(const DoFHandler<2> &dof_handler, int version)
           dof_handler, 0, 1, 0, periodicity_vectorDof);
         GridTools::collect_periodic_faces(
           dof_handler, 2, 3, 1, periodicity_vectorDof);
+        break;
       case 1:
         GridTools::collect_periodic_faces(
           dof_handler, 0, 1, 0, periodicity_vectorDof);
         GridTools::collect_periodic_faces(
           dof_handler, 3, 2, 1, periodicity_vectorDof);
+        break;
       case 2:
         GridTools::collect_periodic_faces(
           dof_handler, 1, 0, 0, periodicity_vectorDof);
         GridTools::collect_periodic_faces(
           dof_handler, 2, 3, 1, periodicity_vectorDof);
+        break;
       case 3:
         GridTools::collect_periodic_faces(
           dof_handler, 1, 0, 0, periodicity_vectorDof);
         GridTools::collect_periodic_faces(
           dof_handler, 3, 2, 1, periodicity_vectorDof);
+        break;
       case 4:
         GridTools::collect_periodic_faces(
           dof_handler, 2, 3, 1, periodicity_vectorDof);
         GridTools::collect_periodic_faces(
           dof_handler, 0, 1, 0, periodicity_vectorDof);
+        break;
       case 5:
         GridTools::collect_periodic_faces(
           dof_handler, 3, 2, 1, periodicity_vectorDof);
         GridTools::collect_periodic_faces(
           dof_handler, 0, 1, 0, periodicity_vectorDof);
+        break;
       case 6:
         GridTools::collect_periodic_faces(
           dof_handler, 2, 3, 1, periodicity_vectorDof);
         GridTools::collect_periodic_faces(
           dof_handler, 1, 0, 0, periodicity_vectorDof);
+        break;
       case 7:
         GridTools::collect_periodic_faces(
           dof_handler, 3, 2, 1, periodicity_vectorDof);
         GridTools::collect_periodic_faces(
           dof_handler, 1, 0, 0, periodicity_vectorDof);
+        break;
     }
 
   DoFTools::make_periodicity_constraints<dim, dim>(periodicity_vectorDof,

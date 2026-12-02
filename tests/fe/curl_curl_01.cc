@@ -162,8 +162,10 @@ ExactSolution<dim>::value(const Point<dim>  &p,
     {
       case 0:
         val = cos(numbers::PI * p[0]) * sin(numbers::PI * p[1]) + bc_constant;
+        break;
       case 1:
         val = -sin(numbers::PI * p[0]) * cos(numbers::PI * p[1]) + bc_constant;
+        break;
     }
   return val;
 }
@@ -193,9 +195,11 @@ ExactSolution<dim>::value_list(const std::vector<Point<dim>> &points,
           case 0:
             values[i] =
               cos(numbers::PI * p[0]) * sin(numbers::PI * p[1]) + bc_constant;
+            break;
           case 1:
             values[i] =
               -sin(numbers::PI * p[0]) * cos(numbers::PI * p[1]) + bc_constant;
+            break;
         }
     }
 }

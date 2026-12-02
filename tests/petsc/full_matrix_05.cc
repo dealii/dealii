@@ -41,7 +41,7 @@ test(PETScWrappers::FullMatrix &m)
   // check n_nonzero_elements then
   // output a dummy number.
   deallog << counter << std::endl;
-  Assert(m.m() * m.m(), ExcInternalError());
+  AssertThrow(m.n_nonzero_elements() == m.m() * m.n(), ExcInternalError());
 
   deallog << "OK" << std::endl;
 }
