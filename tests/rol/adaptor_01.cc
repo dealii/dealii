@@ -61,7 +61,7 @@ main(int argc, char **argv)
   deallog.depth_console(10);
 
   dealii::Utilities::MPI::MPI_InitFinalize mpi_initialization(
-    argc, argv, dealii::numbers::invalid_unsigned_int);
+    argc, argv, testing_max_num_threads());
 
   try
     {

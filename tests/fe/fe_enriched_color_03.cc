@@ -84,8 +84,9 @@ main(int argc, char **argv)
 {
   // Initialize MPI as required by Zoltan library used for graph coloring by
   // this test.
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
-  MPILogInitAll                    all;
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
+  MPILogInitAll all;
 
   // Make basic grid
   const unsigned int dim = 2;

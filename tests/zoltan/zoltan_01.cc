@@ -50,8 +50,9 @@ int
 main(int argc, char **argv)
 {
   // Initialize MPI and Zoltan
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
-  MPILogInitAll                    all;
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
+  MPILogInitAll all;
 
   // tests
   test<1>();

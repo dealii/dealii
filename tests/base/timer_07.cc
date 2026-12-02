@@ -22,13 +22,13 @@ DeclException0(Timer07Exception);
 int
 main(int argc, char **argv)
 {
-  initlog();
-
   // capture cerr for testing purposes
   std::stringstream captured_cerr;
   std::streambuf   *old_cerr = std::cerr.rdbuf(captured_cerr.rdbuf());
 
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
+  mpi_initlog();
   // Test printing from TimerOutput
   try
     {

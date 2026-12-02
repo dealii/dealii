@@ -448,8 +448,9 @@ test(const unsigned int refinement)
 int
 main(int argc, char **argv)
 {
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
-  initlog();
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
+  mpi_initlog();
   test<2, 1>(2);
   test<2, 1>(3);
   test<2, 1>(4);

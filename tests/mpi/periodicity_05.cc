@@ -27,7 +27,8 @@
 int
 main(int argc, char *argv[])
 {
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
   mpi_initlog();
   const double                            L = 7.6 / 2.0;
   parallel::distributed::Triangulation<3> triangulation(MPI_COMM_WORLD);

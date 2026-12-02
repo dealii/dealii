@@ -50,7 +50,8 @@ int
 main(int argc, char **argv)
 {
   // gmsh has global state, so set that up in the normal way:
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
   initlog();
 
   // Generate and print all hypercubes in all dimension combinations

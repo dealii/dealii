@@ -248,9 +248,11 @@ test_3d()
 int
 main(int argc, char **argv)
 {
-  Utilities::MPI::MPI_InitFinalize mpi_init(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_init(argc,
+                                            argv,
+                                            testing_max_num_threads());
 
-  initlog();
+  mpi_initlog();
 
   // tests
   test_1d();

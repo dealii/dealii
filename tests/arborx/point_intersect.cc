@@ -237,7 +237,8 @@ main(int argc, char **argv)
   initlog();
 
   // Initialize ArborX
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
 
   // tests
   test_1d();
