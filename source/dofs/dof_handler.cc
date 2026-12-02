@@ -1467,6 +1467,13 @@ namespace internal
          * On cells intended for p-refinement or p-coarsening, those
          * active FE indices will be determined by the corresponding flags that
          * have been set on the relevant cells.
+         *
+         * On a parallel::shared::Triangulation, the owner of a cell may change
+         * during refinement, and a coarsened parent may end up on a process
+         * that owned none of its children. Since the refinement flags as well
+         * as the active and future FE indices are known on all cells there,
+         * we collect the indices on all cells and let each new owner pick
+         * the ones it needs.
          */
         template <int dim, int spacedim>
         static void
@@ -1475,16 +1482,35 @@ namespace internal
         {
           const auto &fe_transfer = dof_handler.active_fe_index_transfer;
 
+          const bool is_shared_tria =
+            (dynamic_cast<
+               const dealii::parallel::shared::Triangulation<dim, spacedim> *>(
+               &dof_handler.get_triangulation()) != nullptr);
+
+          // The future FE index of a cell falls back to its active FE index.
+          // Make sure the latter is up to date on all cells, in case it has
+          // been changed on locally owned cells since the last call of
+          // distribute_dofs().
+          if (is_shared_tria)
+            communicate_active_fe_indices(dof_handler);
+
           for (const auto &cell : dof_handler.active_cell_iterators())
-            if (cell->is_locally_owned())
+            if (is_shared_tria || cell->is_locally_owned())
               {
+                // Use the internal functions, which do not insist on the
+                // cell being locally owned.
+                const types::fe_index future_fe_index =
+                  dealii::internal::DoFCellAccessorImplementation::
+                    Implementation::future_fe_index<dim, spacedim, false>(
+                      *cell);
+
                 if (cell->refine_flag_set())
                   {
                     // Store the active FE index of each cell that will be
                     // refined to and distribute it later on its children.
                     // Pick their future index if flagged for p-refinement.
                     fe_transfer->refined_cells_fe_index.emplace_back(
-                      cell, cell->future_fe_index());
+                      cell, future_fe_index);
                   }
                 else if (cell->coarsen_flag_set())
                   {
@@ -1528,9 +1554,11 @@ namespace internal
                     // No h-refinement is scheduled for this cell.
                     // However, it may have p-refinement indicators, so we
                     // choose a new active FE index based on its flags.
-                    if (cell->future_fe_index_set() == true)
+                    if (dealii::internal::DoFCellAccessorImplementation::
+                          Implementation::
+                            future_fe_index_set<dim, spacedim, false>(*cell))
                       fe_transfer->persisting_cells_fe_index.emplace_back(
-                        cell, cell->future_fe_index());
+                        cell, future_fe_index);
                   }
               }
         }
