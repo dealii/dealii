@@ -106,23 +106,7 @@ test()
     }
     const unsigned int n_q_points_1d = dof.get_fe().degree + 1;
     matrix.reinit(sparsity);
-    MeshWorker::IntegrationInfoBox<dim> info_box;
-    UpdateFlags                         update_flags =
-      update_values | update_gradients | update_jacobians;
-    info_box.add_update_flags_all(update_flags);
-    info_box.initialize_gauss_quadrature(n_q_points_1d,
-                                         n_q_points_1d,
-                                         n_q_points_1d);
-    info_box.initialize(dof.get_fe(), mapping);
-
-    MeshWorker::DoFInfo<dim> dof_info(dof);
-
-    MeshWorker::Assembler::MatrixSimple<SparseMatrix<double>> assembler;
-    assembler.initialize(matrix);
-
-    MatrixIntegrator<dim> integrator;
-    MeshWorker::integration_loop<dim, dim>(
-      dof.begin_active(), dof.end(), dof_info, info_box, integrator, assembler);
+    ReferenceMatrix::assemble(mapping, dof, n_q_points_1d, matrix);
 
     matrix.vmult(out, in);
   };
