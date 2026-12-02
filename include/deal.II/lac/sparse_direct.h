@@ -43,6 +43,11 @@
 #  include <deal.II/lac/petsc_vector.h>
 #endif
 
+#ifdef DEAL_II_WITH_PSBLAS
+#  include <deal.II/lac/psblas_sparse_matrix.h>
+#  include <deal.II/lac/psblas_vector.h>
+#endif
+
 #include <complex>
 
 DEAL_II_NAMESPACE_OPEN
@@ -471,8 +476,12 @@ private:
  * SparseMatrix<float>, BlockSparseMatrix<double>, and
  * BlockSparseMatrix<float>. This class supports several vector types for use
  * with vmult() and Tvmult(), including Vector<double>, BlockVector<double>,
- * TrilinosWrappers::MPI::Vector, PETScWrappers::MPI::Vector, and
- * LinearAlgebra::distributed::Vector<double>.
+ * TrilinosWrappers::MPI::Vector, PETScWrappers::MPI::Vector,
+ * PSCToolkitWrappers::Vector, and LinearAlgebra::distributed::Vector<double>.
+ *
+ * Distributed matrices of type TrilinosWrappers::SparseMatrix,
+ * PETScWrappers::MPI::SparseMatrix, and PSCToolkitWrappers::SparseMatrix are
+ * passed to MUMPS row by row from the processes that own them.
  *
  * @ingroup Solvers Preconditioners
  */
