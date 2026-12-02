@@ -1738,12 +1738,10 @@ namespace MatrixFreeTools
                         // Row owned by another process: buffer it.
                         const unsigned int slot =
                           Kokkos::atomic_fetch_add(&ghost_count(), 1u);
-                        if (slot < ghost_capacity)
-                          {
-                            ghost_rows(slot)    = to_global(row_index);
-                            ghost_columns(slot) = global_column;
-                            ghost_values(slot)  = value;
-                          }
+                        KOKKOS_ASSERT(slot < ghost_capacity);
+                        ghost_rows(slot)    = to_global(row_index);
+                        ghost_columns(slot) = global_column;
+                        ghost_values(slot)  = value;
                       }
                   }
               });
@@ -1799,7 +1797,7 @@ namespace MatrixFreeTools
     using DeviceSpace          = MemorySpace::Default::kokkos_space;
     const unsigned int n_owned = dst.locally_owned_size();
     const unsigned int n_local =
-      partitioner ? n_owned + partitioner->n_ghost_indices() : n_owned;
+      n_owned + (partitioner ? partitioner->n_ghost_indices() : 0);
     Kokkos::View<types::global_dof_index *, DeviceSpace> to_global(
       Kokkos::view_alloc("compute_matrix to_global",
                          Kokkos::WithoutInitializing),
