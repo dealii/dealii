@@ -222,12 +222,8 @@ EigenvalueProblem<dim>::solve()
   ArpackSolver                 eigensolver(solver_control, additional_data);
   arpack_vectors[0] = 1.;
   eigensolver.set_initial_vector(arpack_vectors[0]);
-  eigensolver.solve(stiffness_matrix,
-                    mass_matrix,
-                    inverse,
-                    eigenvalues,
-                    arpack_vectors,
-                    eigenvalues.size());
+  eigensolver.solve(
+    mass_matrix, inverse, eigenvalues, arpack_vectors, eigenvalues.size());
 
   // extract real and complex components of eigenvectors
   for (unsigned int i = 0; i < n_eigenvalues; ++i)
