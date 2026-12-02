@@ -35,8 +35,9 @@ namespace PSCToolkitWrappers
    * @note This class is only available if deal.II was configured with PSBLAS
    * and AMG4PSBLAS.
    *
+   * @ingroup PSCToolkitWrappers
+   * @ingroup Preconditioners
    */
-
   class PreconditionAMG : public EnableObserverPointer
   {
   public:
