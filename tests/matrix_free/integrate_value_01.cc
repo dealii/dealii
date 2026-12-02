@@ -222,7 +222,7 @@ test()
 
         for (const auto q : fe_eval.quadrature_point_indices())
           {
-            const auto point = fe_eval.real_point(q);
+            const auto point = fe_eval.quadrature_point(q);
 
             typename FEPointEvaluation<n_components, dim, dim, double>::
               value_type value;
@@ -268,7 +268,7 @@ test()
 
         for (const auto q : fe_eval.quadrature_point_indices())
           {
-            const auto point = fe_eval.real_point(q);
+            const auto point = fe_eval.quadrature_point(q);
 
             typename FEPointEvaluation<n_components,
                                        dim,

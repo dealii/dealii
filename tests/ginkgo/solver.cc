@@ -62,7 +62,8 @@ main(int argc, char **argv)
       gko::solver::Cg<>::build()
         .with_criteria(gko::stop::Iteration::build().with_max_iters(45u).on(
                          exec),
-                       gko::stop::ResidualNormReduction<>::build()
+                       gko::stop::ResidualNorm<>::build()
+                         .with_baseline(gko::stop::mode::initial_resnorm)
                          .with_reduction_factor(1e-5)
                          .on(exec))
         .on(exec);

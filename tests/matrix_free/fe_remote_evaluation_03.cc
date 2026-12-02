@@ -207,7 +207,7 @@ test_nitsche_type_mortaring(const MatrixFree<dim, Number> &matrix_free)
 
                   for (unsigned int q : phi.quadrature_point_indices())
                     {
-                      const auto             point = phi.real_point(q);
+                      const auto             point = phi.quadrature_point(q);
                       Tensor<1, dim, Number> temp;
                       for (unsigned int i = 0; i < dim; ++i)
                         temp[i] = point[i];

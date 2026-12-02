@@ -280,7 +280,10 @@ Laplace<dim>::setup_system()
                                              constraints);
   constraints.close();
 
-  TrilinosWrappers::SparsityPattern sp(locally_owned_dofs, mpi_communicator);
+  TrilinosWrappers::SparsityPattern sp(locally_owned_dofs,
+                                       mpi_communicator,
+                                       Utilities::pow(2 * fe.max_degree() + 1,
+                                                      dim));
   DoFTools::make_sparsity_pattern(
     dof_handler, sp, constraints, false, this_mpi_process);
   sp.compress();
