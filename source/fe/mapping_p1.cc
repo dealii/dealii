@@ -34,14 +34,17 @@ DEAL_II_NAMESPACE_OPEN
 namespace
 {
   template <int dim, int spacedim>
-  DerivativeForm<1, dim, spacedim>
+  std::pair<Tensor<1, spacedim>, DerivativeForm<1, dim, spacedim>>
   compute_linear_transformation(
     const typename Triangulation<dim, spacedim>::cell_iterator &cell)
   {
-    DerivativeForm<1, dim, spacedim> result;
+    AssertDimension(cell->n_vertices(), dim + 1);
+
+    std::pair<Tensor<1, spacedim>, DerivativeForm<1, dim, spacedim>> result;
+    result.first = cell->vertex(0);
     for (unsigned int j = 0; j < spacedim; ++j)
       for (unsigned int i = 1; i < dim + 1; ++i)
-        result[j][i - 1] = cell->vertex(i)[j] - cell->vertex(0)[j];
+        result.second[j][i - 1] = cell->vertex(i)[j] - result.first[j];
     return result;
   }
 } // namespace
@@ -201,10 +204,10 @@ MappingP1<dim, spacedim>::update_transformation(
   const typename Triangulation<dim, spacedim>::cell_iterator &cell,
   const InternalData                                         &data) const
 {
-  data.affine_component = cell->vertex(0);
-  data.contravariant    = compute_linear_transformation<dim, spacedim>(cell);
-  data.covariant        = data.contravariant.covariant_form();
-  data.volume_element   = data.contravariant.determinant();
+  std::tie(data.affine_component, data.contravariant) =
+    compute_linear_transformation<dim, spacedim>(cell);
+  data.covariant      = data.contravariant.covariant_form();
+  data.volume_element = data.contravariant.determinant();
 }
 
 
@@ -825,10 +828,9 @@ MappingP1<dim, spacedim>::transform_unit_to_real_cell(
   const typename Triangulation<dim, spacedim>::cell_iterator &cell,
   const Point<dim>                                           &p) const
 {
-  const DerivativeForm<1, dim, spacedim> contravariant =
-    compute_linear_transformation<dim, spacedim>(cell);
-  const Tensor<1, spacedim> sheared = apply_transformation(contravariant, p);
-  return cell->vertex(0) + sheared;
+  const auto pair = compute_linear_transformation<dim, spacedim>(cell);
+  const Tensor<1, spacedim> sheared = apply_transformation(pair.second, p);
+  return Point<spacedim>(pair.first + sheared);
 }
 
 
@@ -839,12 +841,10 @@ MappingP1<dim, spacedim>::transform_real_to_unit_cell(
   const typename Triangulation<dim, spacedim>::cell_iterator &cell,
   const Point<spacedim>                                      &p) const
 {
+  const auto pair = compute_linear_transformation<dim, spacedim>(cell);
   const DerivativeForm<1, spacedim, dim> contravariant =
-    compute_linear_transformation<dim, spacedim>(cell)
-      .covariant_form()
-      .transpose();
-  const Tensor<1, spacedim> offset = cell->vertex(0);
-  return Point<dim>(apply_transformation(contravariant, p - offset));
+    pair.second.covariant_form().transpose();
+  return Point<dim>(apply_transformation(contravariant, p - pair.first));
 }
 
 
@@ -856,14 +856,12 @@ MappingP1<dim, spacedim>::transform_points_real_to_unit_cell(
   const ArrayView<const Point<spacedim>>                     &real_points,
   const ArrayView<Point<dim>>                                &unit_points) const
 {
+  const auto pair = compute_linear_transformation<dim, spacedim>(cell);
   const DerivativeForm<1, spacedim, dim> contravariant =
-    compute_linear_transformation<dim, spacedim>(cell)
-      .covariant_form()
-      .transpose();
-  const Tensor<1, spacedim> offset = cell->vertex(0);
+    pair.second.covariant_form().transpose();
   for (unsigned int i = 0; i < real_points.size(); ++i)
-    unit_points[i] =
-      Point<dim>(apply_transformation(contravariant, real_points[i] - offset));
+    unit_points[i] = Point<dim>(
+      apply_transformation(contravariant, real_points[i] - pair.first));
 }
 
 
