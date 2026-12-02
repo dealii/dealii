@@ -24,7 +24,9 @@
 
 #include <psb_types.h>
 
+#include <algorithm>
 #include <utility>
+#include <vector>
 
 #ifdef DEAL_II_WITH_PSBLAS
 
@@ -327,6 +329,37 @@ namespace PSCToolkitWrappers
   {
     std::pair<size_type, size_type> local_range = this->local_range();
     return index >= local_range.first && index < local_range.second;
+  }
+
+
+
+  IndexSet
+  SparseMatrix::locally_owned_range_indices() const
+  {
+    IndexSet        owned_rows(m());
+    const size_type n_owned_rows = local_size();
+    if (n_owned_rows > 0)
+      {
+        std::vector<psb_l_t> global_indices(n_owned_rows);
+        const int err = psb_c_cd_get_global_indices(global_indices.data(),
+                                                    n_owned_rows,
+                                                    true /*only owned indices*/,
+                                                    psblas_descriptor.get());
+        Assert(err == 0,
+               ExcCallingPSBLASFunction(err, "psb_c_cd_get_global_indices"));
+        std::sort(global_indices.begin(), global_indices.end());
+        owned_rows.add_indices(global_indices.begin(), global_indices.end());
+      }
+    owned_rows.compress();
+    return owned_rows;
+  }
+
+
+
+  IndexSet
+  SparseMatrix::locally_owned_domain_indices() const
+  {
+    return locally_owned_range_indices();
   }
 
 
