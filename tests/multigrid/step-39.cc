@@ -54,6 +54,11 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated MeshWorker::integration_loop() and
+// MeshWorker assemblers on adaptive DG multigrid (the version of step-39
+// before it was ported to MeshWorker::mesh_loop()).
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 namespace Step39
 {
   Functions::SlitSingularityFunction<2> exact_solution;

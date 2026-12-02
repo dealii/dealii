@@ -61,6 +61,10 @@
 
 #include "../tests.h"
 
+// This test checks the level matrices of the deprecated
+// MeshWorker::Assembler::MGMatrixSimple against a hand-written assembly.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 using namespace LocalIntegrators;
 
 template <int dim>
