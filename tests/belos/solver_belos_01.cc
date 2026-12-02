@@ -29,6 +29,7 @@
 #include <deal.II/lac/trilinos_solver.h>
 #include <deal.II/lac/trilinos_sparse_matrix.h>
 #include <deal.II/lac/trilinos_sparsity_pattern.h>
+#include <deal.II/lac/trilinos_vector.h>
 
 #include <deal.II/numerics/matrix_tools.h>
 #include <deal.II/numerics/vector_tools.h>
@@ -109,15 +110,15 @@ main(int argc, char *argv[])
                      false);
       Teuchos::RCP<Epetra_MultiVector> B, X;
 
-      LinearAlgebra::EpetraWrappers::Vector x_(
-        dof_handler.locally_owned_dofs(), dof_handler.get_mpi_communicator());
+      TrilinosWrappers::MPI::Vector x_(dof_handler.locally_owned_dofs(),
+                                       dof_handler.get_mpi_communicator());
       LinearAlgebra::ReadWriteVector<Number> x_temp(
         dof_handler.locally_owned_dofs());
       x_temp.import_elements(x, VectorOperation::insert);
       x_.import_elements(x_temp, VectorOperation::insert);
 
-      LinearAlgebra::EpetraWrappers::Vector r_(
-        dof_handler.locally_owned_dofs(), dof_handler.get_mpi_communicator());
+      TrilinosWrappers::MPI::Vector r_(dof_handler.locally_owned_dofs(),
+                                       dof_handler.get_mpi_communicator());
       LinearAlgebra::ReadWriteVector<Number> r_temp(
         dof_handler.locally_owned_dofs());
       r_temp.import_elements(r, VectorOperation::insert);
