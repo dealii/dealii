@@ -40,10 +40,11 @@ test()
     csp.add(i, i);
   csp.add(1, 0);
 
-  PETScWrappers::MPI::SparseMatrix     mat;
-  std::vector<types::global_dof_index> local_rows(numprocs, 2);
+  PETScWrappers::MPI::SparseMatrix mat;
+  IndexSet                         local_rows(2 * numprocs);
+  local_rows.add_range(2 * myid, 2 * myid + 2);
 
-  mat.reinit(MPI_COMM_WORLD, csp, local_rows, local_rows, myid);
+  mat.reinit(local_rows, local_rows, csp, MPI_COMM_WORLD);
 
   mat.add(2 * myid, 2 * myid, 1.0);
   mat.add(2 * myid + 1, 2 * myid + 1, 1.0);

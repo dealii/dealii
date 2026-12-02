@@ -80,11 +80,14 @@ test()
   // now create a matrix with this sparsity
   // pattern
   PETScWrappers::MPI::SparseMatrix m;
-  m.reinit(MPI_COMM_WORLD,
-           csp,
-           local_rows_per_process,
-           local_rows_per_process,
-           Utilities::MPI::this_mpi_process(MPI_COMM_WORLD));
+  const unsigned int my_id = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
+  size_type          my_first_row = 0;
+  for (unsigned int i = 0; i < my_id; ++i)
+    my_first_row += local_rows_per_process[i];
+  IndexSet local_rows(N);
+  local_rows.add_range(my_first_row,
+                       my_first_row + local_rows_per_process[my_id]);
+  m.reinit(local_rows, local_rows, csp, MPI_COMM_WORLD);
 
   // no write into the exact same matrix
   // entries as have been created by the
