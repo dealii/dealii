@@ -196,7 +196,7 @@ Step4<dim>::solve()
   TrilinosWrappers::PreconditionAMGMueLu                 preconditioner;
   TrilinosWrappers::PreconditionAMGMueLu::AdditionalData data;
   data.constant_modes =
-    DoFTools::extract_constant_modes(dof_handler, std::vector<bool>(1, true));
+    DoFTools::extract_constant_modes(dof_handler, ComponentMask(1, true));
   data.smoother_sweeps = 2;
   {
     solution = 0;
