@@ -28,7 +28,7 @@
 #include "psb_base_cbind.h"
 
 int
-main(int argc, char **argv)
+main()
 {
   psb_i_t     iam, np;
   psb_c_ctxt *cctxt;

@@ -75,8 +75,8 @@ test(MPI_Comm mpi_communicator)
 
   IndexSet locally_owned_dofs = dof_handler.locally_owned_dofs();
 
-  IndexSet locally_relevant_dofs;
-  DoFTools::extract_locally_relevant_dofs(dof_handler, locally_relevant_dofs);
+  IndexSet locally_relevant_dofs =
+    DoFTools::extract_locally_relevant_dofs(dof_handler);
 
   AffineConstraints<double> constraints;
 

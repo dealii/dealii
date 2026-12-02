@@ -73,7 +73,7 @@ main(int argc, char **argv)
   // First, check we can extract locally owned indices
   const unsigned int                   n_indices_to_extract = 5;
   std::vector<types::global_dof_index> indices;
-  int                                  i = 0;
+  unsigned int                         i = 0;
   for (types::global_dof_index idx : locally_owned_dofs)
     if (i++ < n_indices_to_extract)
       indices.push_back(idx);

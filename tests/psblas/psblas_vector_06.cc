@@ -37,7 +37,7 @@ main(int argc, char **argv)
   AssertThrow(Utilities::MPI::n_mpi_processes(mpi_communicator) == 2,
               ExcMessage("This test needs to be run with 2 MPI processes."));
 
-  initlog();
+  mpi_initlog();
 
   int id;
   MPI_Comm_rank(mpi_communicator, &id);
@@ -46,14 +46,6 @@ main(int argc, char **argv)
     locally_owned_dofs.add_range(0, 15);
   else if (id == 1)
     locally_owned_dofs.add_range(15, 25);
-
-
-  IndexSet locally_relevant_dofs(25);
-  locally_relevant_dofs = locally_owned_dofs;
-  if (id == 0)
-    locally_relevant_dofs.add_range(15, 17);
-  else if (id == 1)
-    locally_relevant_dofs.add_range(12, 15);
 
   PSCToolkitWrappers::Vector psblas_vector(locally_owned_dofs,
                                            mpi_communicator);
