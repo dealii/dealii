@@ -186,7 +186,7 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  initlog();
+  mpi_initlog();
 
   deallog.precision(8);
 

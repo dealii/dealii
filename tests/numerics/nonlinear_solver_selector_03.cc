@@ -466,11 +466,10 @@ namespace MPI_nonlinear_solver_selector_test
 int
 main(int argc, char *argv[])
 {
-  initlog();
-
   using namespace MPI_nonlinear_solver_selector_test;
 
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
+  mpi_initlog();
 
   MinimalSurfaceProblem<2> laplace_problem_2d;
   laplace_problem_2d.run();

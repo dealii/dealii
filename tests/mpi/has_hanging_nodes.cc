@@ -140,10 +140,9 @@ test_int(const unsigned int n_global = 0, const unsigned int n_local = 0)
 int
 main(int argc, char *argv[])
 {
-  initlog();
-
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
     argc, argv, testing_max_num_threads());
+  mpi_initlog();
   test_int<2>(0, 0);
   test_int<2>(2, 0);
   test_int<2>(3, 1);

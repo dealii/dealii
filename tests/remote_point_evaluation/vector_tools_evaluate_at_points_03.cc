@@ -230,7 +230,7 @@ test()
     VectorTools::compute_global_error(tria_2, difference, VectorTools::L2_norm);
 
 
-  if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD))
+  if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)
     deallog << error << std::endl;
 }
 
@@ -238,7 +238,7 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
-  initlog();
+  mpi_initlog();
 
   test();
 }
