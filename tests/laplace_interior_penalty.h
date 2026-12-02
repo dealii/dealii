@@ -168,7 +168,9 @@ namespace LaplaceInteriorPenalty
   /**
    * The penalty parameter on the face between face @p face_no_1 of
    * @p cell_1 and face @p face_no_2 of @p cell_2 (which is the same cell and
-   * face on the boundary), for polynomial degrees @p deg1 and @p deg2.
+   * face on the boundary), for polynomial degrees @p deg1 and @p deg2. On
+   * multigrid levels, the penalty of the first cell is doubled on faces
+   * between a refined and an unrefined cell.
    */
   template <typename CellIterator>
   double
@@ -187,8 +189,10 @@ namespace LaplaceInteriorPenalty
     const unsigned int deg1sq = (deg1 == 0) ? 1 : deg1 * (deg1 + 1);
     const unsigned int deg2sq = (deg2 == 0) ? 1 : deg2 * (deg2 + 1);
 
-    const double penalty1 = deg1sq / cell_1->extent_in_direction(normal1);
+    double       penalty1 = deg1sq / cell_1->extent_in_direction(normal1);
     const double penalty2 = deg2sq / cell_2->extent_in_direction(normal2);
+    if (cell_1->has_children() != cell_2->has_children())
+      penalty1 *= 2;
     return 0.5 * (penalty1 + penalty2);
   }
 
