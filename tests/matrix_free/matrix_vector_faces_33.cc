@@ -61,7 +61,7 @@ test()
 
   constexpr unsigned int n_q_points_1d = fe_degree + 1;
 
-  // assemble sparse matrix with mesh_loop
+  // assemble sparse matrix with MeshWorker
   SparsityPattern      sparsity;
   SparseMatrix<double> matrix;
   {
@@ -70,10 +70,7 @@ test()
     sparsity.copy_from(d_sparsity);
   }
   matrix.reinit(sparsity);
-  assemble_reference_matrix<dim, double, VectorizedArray<double>>(dof,
-                                                                  mapping,
-                                                                  n_q_points_1d,
-                                                                  matrix);
+  ReferenceMatrix::assemble(mapping, dof, n_q_points_1d, matrix);
 
   matrix.vmult(out, in);
 
@@ -84,7 +81,7 @@ test()
 
   MatrixFree<dim, double> mf_data;
   const QGauss<1>         quad(n_q_points_1d > 0 ? n_q_points_1d :
-                                           dof.get_fe().degree + 1);
+                                                   dof.get_fe().degree + 1);
   typename MatrixFree<dim, double>::AdditionalData data;
   data.tasks_parallel_scheme = MatrixFree<dim, double>::AdditionalData::none;
   data.tasks_block_size      = 3;

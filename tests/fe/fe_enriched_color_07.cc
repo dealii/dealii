@@ -98,7 +98,8 @@ public:
   gradient(const Point<dim> &p, const unsigned int component = 0) const;
   virtual void
   value_list(const std::vector<Point<dim>> &points,
-             std::vector<double>           &value_list) const;
+             std::vector<double>           &value_list,
+             const unsigned int             component = 0) const;
 };
 
 template <int dim>
@@ -152,14 +153,15 @@ SigmaFunction<dim>::gradient(const Point<dim>  &p,
 template <int dim>
 void
 SigmaFunction<dim>::value_list(const std::vector<Point<dim>> &points,
-                               std::vector<double>           &value_list) const
+                               std::vector<double>           &value_list,
+                               const unsigned int             component) const
 {
   const unsigned int n_points = points.size();
 
   AssertDimension(points.size(), value_list.size());
 
   for (unsigned int p = 0; p < n_points; ++p)
-    value_list[p] = value(points[p]);
+    value_list[p] = value(points[p], component);
 }
 
 
@@ -736,9 +738,9 @@ EstimateEnrichmentFunction::assemble_system()
   SigmaFunction<1> rhs;
   rhs.initialize(center, sigma, rhs_expr);
   FEValues<1>        fe_values(fe,
-                        quadrature_formula,
-                        update_values | update_gradients |
-                          update_quadrature_points | update_JxW_values);
+                               quadrature_formula,
+                               update_values | update_gradients |
+                                 update_quadrature_points | update_JxW_values);
   const unsigned int dofs_per_cell = fe.dofs_per_cell;
   const unsigned int n_q_points    = quadrature_formula.size();
   FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);

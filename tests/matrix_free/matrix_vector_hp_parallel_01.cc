@@ -52,7 +52,7 @@ class MatrixFreeTestHP
 {
 public:
   MatrixFreeTestHP(const MatrixFree<dim, Number> &data_in)
-    : data(data_in){};
+    : data(data_in) {};
 
   void
   local_apply(const MatrixFree<dim, Number>                    &data,
@@ -127,17 +127,18 @@ test()
 
   // setup DoFs
   dof.distribute_dofs(fe_collection);
-  AffineConstraints<double> constraints;
-  DoFTools::make_hanging_node_constraints(dof, constraints);
+  AffineConstraints<double> constraints =
+    DoFTools::make_default_constraints(dof);
   VectorTools::interpolate_boundary_values(dof,
                                            0,
                                            Functions::ZeroFunction<dim>(),
                                            constraints);
   constraints.close();
 
-  TrilinosWrappers::SparsityPattern dsp(dof.locally_owned_dofs(),
-                                        MPI_COMM_WORLD,
-                                        std::pow(2 * max_degree + 1, dim));
+  TrilinosWrappers::SparsityPattern dsp(
+    dof.locally_owned_dofs(),
+    MPI_COMM_WORLD,
+    Utilities::pow<types::global_dof_index>(2 * max_degree + 1, dim));
   DoFTools::make_sparsity_pattern(dof, dsp, constraints, false);
   dsp.compress();
 
@@ -160,11 +161,11 @@ test()
   // assemble sparse matrix with (\nabla v,
   // \nabla u) + (v, 10 * u)
   {
-    hp::FEValues<dim>                    hp_fe_values(fe_collection,
-                                   quadrature_collection,
-                                   update_values | update_gradients |
-                                     update_JxW_values);
-    FullMatrix<double>                   cell_matrix;
+    hp::FEValues<dim>  hp_fe_values(fe_collection,
+                                    quadrature_collection,
+                                    update_values | update_gradients |
+                                      update_JxW_values);
+    FullMatrix<double> cell_matrix;
     std::vector<types::global_dof_index> local_dof_indices;
 
     for (const auto &cell : dof.active_cell_iterators())

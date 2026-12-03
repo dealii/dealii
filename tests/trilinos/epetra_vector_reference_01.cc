@@ -25,6 +25,9 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated LinearAlgebra::EpetraWrappers::Vector class.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 
 void
 test()

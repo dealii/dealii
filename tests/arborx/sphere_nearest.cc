@@ -108,7 +108,7 @@ test_2d()
 #if ARBORX_VERSION_MAJOR < 2
   ArborXWrappers::BVH bvh(points);
 #else
-  std::vector<BoundingBox<2, float>>         bounding_boxes;
+  std::vector<BoundingBox<2, float>> bounding_boxes;
   for (const auto &p : points)
     {
       bounding_boxes.emplace_back(std::pair(p, p));
@@ -176,7 +176,7 @@ test_3d()
 #if ARBORX_VERSION_MAJOR < 2
   ArborXWrappers::BVH bvh(points);
 #else
-  std::vector<BoundingBox<3, float>>         bounding_boxes;
+  std::vector<BoundingBox<3, float>> bounding_boxes;
   for (const auto &p : points)
     {
       bounding_boxes.emplace_back(std::pair(p, p));
@@ -221,7 +221,8 @@ main(int argc, char **argv)
   initlog();
 
   // Initialize ArborX
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
 
   // The 1D test hits a bug in clang:
   // https://github.com/llvm/llvm-project/issues/18060

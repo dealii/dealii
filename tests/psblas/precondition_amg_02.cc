@@ -193,7 +193,7 @@ LaplaceProblem<dim>::solve()
   PSCToolkitWrappers::Vector completely_distributed_solution(locally_owned_dofs,
                                                              mpi_communicator);
 
-  SolverControl                        solver_control(dof_handler.n_dofs(),
+  SolverControl solver_control(dof_handler.n_dofs(),
                                1e-8 * system_rhs.l2_norm(),
                                false,
                                false);
@@ -295,7 +295,7 @@ main(int argc, char **argv)
   AssertThrow(Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD) == 2,
               ExcMessage("This test needs to be run with 2 MPI processes."));
 
-  initlog();
+  mpi_initlog();
 
   LaplaceProblem<2> laplace_problem;
   laplace_problem.run();

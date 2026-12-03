@@ -48,6 +48,10 @@ list(APPEND DEAL_II_DEFINITIONS "NOMINMAX")
 # happening in debug mode with visual studio 2015
 enable_if_supported(DEAL_II_CXX_FLAGS "/bigobj")
 
+# Ensure that the __cplusplus macro has the correct value corresponding to the /std versions used.
+# If the flag is not used, the value of the __cplusplus macro defaults to a value of 199711L.
+enable_if_supported(DEAL_II_CXX_FLAGS "/Zc:__cplusplus")
+
 add_flags(DEAL_II_WARNING_FLAGS "/W3")
 
 #
@@ -113,6 +117,12 @@ endif()
 if (CMAKE_BUILD_TYPE MATCHES "Debug")
   list(APPEND DEAL_II_DEFINITIONS_DEBUG "DEBUG")
 
-  # generate some debug info:
-  enable_if_supported(DEAL_II_CXX_FLAGS_DEBUG "/Zi /MDd /Od")
+  #
+  # Generate debug info, but optimize for size: An unoptimized debug build
+  # of deal.II produces a static library that exceeds the 4GB size limit
+  # of the MSVC librarian (LNK1248). /Zo improves the debug information
+  # for optimized code, /Zc:inline removes unreferenced inline functions
+  # and data from object files.
+  #
+  enable_if_supported(DEAL_II_CXX_FLAGS_DEBUG "/Zi /MDd /O1 /Zo /Zc:inline")
 endif()

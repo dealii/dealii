@@ -873,11 +873,11 @@ namespace internal
             const std::uint64_t size_on_proc = src_data_variable.size();
             std::uint64_t       prefix_sum   = 0;
             ierr                             = MPI_Exscan(&size_on_proc,
-                              &prefix_sum,
-                              1,
-                              MPI_UINT64_T,
-                              MPI_SUM,
-                              mpi_communicator);
+                                                          &prefix_sum,
+                                                          1,
+                                                          MPI_UINT64_T,
+                                                          MPI_SUM,
+                                                          mpi_communicator);
             AssertThrowMPI(ierr);
 
             const MPI_Offset my_global_file_position =
@@ -1088,11 +1088,11 @@ namespace internal
 
             std::uint64_t prefix_sum = 0;
             ierr                     = MPI_Exscan(&size_on_proc,
-                              &prefix_sum,
-                              1,
-                              MPI_UINT64_T,
-                              MPI_SUM,
-                              mpi_communicator);
+                                                  &prefix_sum,
+                                                  1,
+                                                  MPI_UINT64_T,
+                                                  MPI_SUM,
+                                                  mpi_communicator);
             AssertThrowMPI(ierr);
 
             const MPI_Offset my_global_file_position =
@@ -1437,7 +1437,7 @@ namespace
                 return false;
               }
           } // if face will be refined
-      }     // if neighbor is flagged for refinement
+      } // if neighbor is flagged for refinement
 
     // no cases left, so the neighbor will not
     // refine the face
@@ -3668,8 +3668,8 @@ namespace internal
                                          offset] = cell;
                         }
                     } // if cell active and face refined
-                }     // else -> dim==3
-            }         // for all faces of all cells
+                } // else -> dim==3
+            } // for all faces of all cells
 
         // now loop again over all cells and set the corresponding neighbor
         // cell. Note, that we have to use the opposite of the
@@ -4018,7 +4018,14 @@ namespace internal
             // create key
             const ArrayView<const unsigned int> indices = crs[o];
             key.assign(indices.begin(), indices.end());
-            std::sort(key.begin(), key.end());
+            // Sort the (at most four) indices with an insertion sort.
+            // This is faster than std::sort() for such short ranges, and
+            // it avoids a -Warray-bounds false positive of GCC 16 about the
+            // code path std::sort() uses for long ranges.
+            for (auto it = key.begin(); it != key.end(); ++it)
+              std::rotate(std::upper_bound(key.begin(), it, *it),
+                          it,
+                          std::next(it));
 
             // is subcelldata provided? -> binary search
             const auto subcell_object =
@@ -5594,12 +5601,6 @@ namespace internal
             {
               lmin = 6;
               lmax = 9;
-              // For triangles, the innermost faces are always reversed for the
-              // first three children and are in the standard orientation for
-              // the last one.
-              std::fill(inherited_orientations.begin() + lmin,
-                        inherited_orientations.begin() + lmax,
-                        numbers::reverse_line_orientation);
             }
           else if (cell->reference_cell() == ReferenceCells::Quadrilateral)
             {
@@ -5646,18 +5647,38 @@ namespace internal
                 std::swap(new_lines[2 * face_no], new_lines[2 * face_no + 1]);
             }
 
+          // TODO: put the following tables assigning vertices to lines into
+          // new_isotropic_child_face_lines and rename function to
+          // new_isotropic_child_face_bounding_objects (this makes the function
+          // more like the 3D counterpart)
+
           // set up lines which do not have parents:
           if (cell->reference_cell() == ReferenceCells::Triangle)
             {
+              // This is different than in 3D (keep this and modify 3D version!)
+              //  2                *                *             .
+              //  |\               |\               |\            .
+              //  v  ^             4  3             |  \          .
+              //  |    \           |    \           | 2  \        .
+              //  5-->--4          *--7--*          *-----*       .
+              //  |\    |\         |\    |\         |\  3 |\      .
+              //  v  ^  v  ^       5  8  6  2       |  \  |  \    .
+              //  |    \|    \     |    \|    \     | 0  \| 1  \  .
+              //  0-->--3-->--1    *--0--*--1--*    *-----*-----* .
               new_lines[6]->set_bounding_object_indices(
-                {new_vertices[3], new_vertices[4]});
+                {new_vertices[4], new_vertices[3]});
               new_lines[7]->set_bounding_object_indices(
-                {new_vertices[4], new_vertices[5]});
+                {new_vertices[5], new_vertices[4]});
               new_lines[8]->set_bounding_object_indices(
-                {new_vertices[5], new_vertices[3]});
+                {new_vertices[3], new_vertices[5]});
             }
           else if (cell->reference_cell() == ReferenceCells::Quadrilateral)
             {
+              // 2---7---3   .-6-.-7-.   .---.---.
+              // |   |   |   1   9   3   | 2 | 3 |
+              // 4---8---5   .-10.11-.   .---.---.
+              // |   |   |   0   8   2   | 0 | 1 |
+              // 0---6---1   .-4-.-5-.   .---.---.
               new_lines[8]->set_bounding_object_indices(
                 {new_vertices[6], new_vertices[8]});
               new_lines[9]->set_bounding_object_indices(
@@ -5689,13 +5710,8 @@ namespace internal
           while (next_unused_cell->used() == true)
             ++next_unused_cell;
 
-          unsigned int n_children = 0;
-          if (cell->reference_cell() == ReferenceCells::Triangle)
-            n_children = 4;
-          else if (cell->reference_cell() == ReferenceCells::Quadrilateral)
-            n_children = 4;
-          else
-            AssertThrow(false, ExcNotImplemented());
+          const unsigned int n_children =
+            cell->reference_cell().n_isotropic_children();
 
           for (unsigned int i = 0; i < n_children; ++i)
             {
@@ -5713,7 +5729,7 @@ namespace internal
             {{{0, 8, 5, X}}, //
              {{1, 2, 6, X}}, //
              {{7, 3, 4, X}}, //
-             {{6, 7, 8, X}}}};
+             {{7, 8, 6, X}}}};
           constexpr dealii::ndarray<unsigned int, 4, 4> quad_child_lines = {
             {{{0, 8, 4, 10}},
              {{8, 2, 5, 11}},
@@ -5777,11 +5793,11 @@ namespace internal
             }
 
           // Unlike the same lines on other children, the innermost triangle's
-          // faces are all in the default orientation:
+          // faces are all in the reversed orientation:
           if (cell->reference_cell() == ReferenceCells::Triangle)
             for (unsigned int face_no : cell->face_indices())
               subcells[3]->set_combined_face_orientation(
-                face_no, numbers::default_geometric_orientation);
+                face_no, numbers::reverse_line_orientation);
 
           for (unsigned int i = 0; i < n_children / 2; ++i)
             cell->set_children(2 * i, subcells[2 * i]->index());
@@ -6668,8 +6684,8 @@ namespace internal
 
         { // LINES
           typename Triangulation<dim, spacedim>::active_line_iterator
-            line = triangulation.begin_active_line(),
-            endl = triangulation.end_line();
+                            line = triangulation.begin_active_line(),
+                            endl = triangulation.end_line();
           raw_line_iterator next_unused_line = triangulation.begin_raw_line();
 
           for (; line != endl; ++line)
@@ -6879,8 +6895,8 @@ namespace internal
                  {{4, 2}},
                  {{2, 5}},
                  {{5, 0}},
-                 {{3, 4}},
-                 {{4, 5}},
+                 {{3, 4}}, // TODO: make equal to 2D (4 -> 3)
+                 {{4, 5}}, //                        (5 -> 4)
                  {{3, 5}},
                  {{X, X}},
                  {{X, X}},
@@ -6890,7 +6906,7 @@ namespace internal
                 {{{0, 8, 5, X}},
                  {{1, 2, 6, X}},
                  {{7, 3, 4, X}},
-                 {{6, 7, 8, X}}}};
+                 {{7, 8, 6, X}}}};
 
               // The defined lines in `line_vertices_tri` do not satisfy the
               // expected orientations of all the children's reference cells.
@@ -6901,7 +6917,7 @@ namespace internal
                   {{{{{0, 3}}, {{3, 5}}, {{5, 0}}, {{X, X}}}},
                    {{{{3, 1}}, {{1, 4}}, {{4, 3}}, {{X, X}}}},
                    {{{{5, 4}}, {{4, 2}}, {{2, 5}}, {{X, X}}}},
-                   {{{{3, 4}}, {{4, 5}}, {{5, 3}}, {{X, X}}}}}};
+                   {{{{4, 5}}, {{5, 3}}, {{3, 4}}, {{X, X}}}}}};
 
               // Select lookup table according to reference cell of parent.
               const auto &line_vertices =
@@ -7268,58 +7284,31 @@ namespace internal
                     {
                       case ReferenceCells::Tetrahedron:
                         {
-                          // in the tetrahedron case, we have the three
-                          // possibilities (6,8), (5,7), (4,9) -> pick the
-                          // shortest line to guarantee the best possible aspect
-                          // ratios
                           constexpr dealii::ndarray<unsigned int, 3, 2>
-                            new_line_vertices = {{{{6, 8}}, //
-                                                  {{5, 7}}, //
-                                                  {{4, 9}}}};
+                            new_line_vertices = {
+                              {{{6, 8}}, {{5, 7}}, {{4, 9}}}};
 
-                          // choose line to cut either by refinement case or by
-                          // shortest distance between edge midpoints
-                          std::uint8_t refinement_choice =
+                          // If we are refining a tetrahedron, then the
+                          // refinement choice must be set by this point.
+                          const std::uint8_t refinement_choice =
                             cell->refine_choice();
                           if (refinement_choice ==
-                              static_cast<char>(IsotropicRefinementChoice::
-                                                  isotropic_refinement))
-                            {
-                              const auto &vertices =
-                                triangulation.get_vertices();
-                              double min_distance =
-                                std::numeric_limits<double>::infinity();
-                              for (unsigned int i = 0;
-                                   i < new_line_vertices.size();
-                                   ++i)
-                                {
-                                  const double current_distance =
-                                    vertices[vertex_indices
-                                               [new_line_vertices[i][0]]]
-                                      .distance(
-                                        vertices[vertex_indices
-                                                   [new_line_vertices[i][1]]]);
-                                  if (current_distance < min_distance)
-                                    {
-                                      chosen_line_tetrahedron = i;
-                                      min_distance = current_distance;
-                                    }
-                                }
-                            }
-                          else if (refinement_choice ==
-                                   static_cast<char>(
-                                     IsotropicRefinementChoice::cut_tet_68))
+                              static_cast<std::uint8_t>(
+                                IsotropicRefinementChoice::cut_tet_68))
                             chosen_line_tetrahedron = 0;
                           else if (refinement_choice ==
-                                   static_cast<char>(
+                                   static_cast<std::uint8_t>(
                                      IsotropicRefinementChoice::cut_tet_57))
                             chosen_line_tetrahedron = 1;
                           else if (refinement_choice ==
-                                   static_cast<char>(
+                                   static_cast<std::uint8_t>(
                                      IsotropicRefinementChoice::cut_tet_49))
                             chosen_line_tetrahedron = 2;
                           else
-                            DEAL_II_NOT_IMPLEMENTED();
+                            Assert(false,
+                                   ExcMessage(
+                                     "A tetrahedron was flagged for refinement "
+                                     "without a valid refinement choice."));
 
                           cell->set_refinement_case(
                             RefinementCase<dim>(chosen_line_tetrahedron + 1));
@@ -7541,12 +7530,12 @@ namespace internal
                               // the table below relating the lines of the
                               // oriented face to their counterparts on the
                               // reference cell face.
-                              tri_line_perm = {{{{0, 1, 2}}, // 0
-                                                {{1, 0, 2}},
-                                                {{2, 0, 1}}, // 2
+                              tri_line_perm = {{{{2, 0, 1}}, // 0
                                                 {{0, 2, 1}},
-                                                {{1, 2, 0}}, // 4
-                                                {{2, 1, 0}}}};
+                                                {{1, 2, 0}}, // 2
+                                                {{2, 1, 0}},
+                                                {{0, 1, 2}}, // 4
+                                                {{1, 0, 2}}}};
 
                             const auto combined_orientation =
                               cell->combined_face_orientation(f);
@@ -8784,10 +8773,10 @@ namespace internal
                             // for faces n+1 (switch_1) and n+2
                             // (switch_2).
                             const typename Triangulation<dim, spacedim>::
-                              quad_iterator switch_1 = quad->child(1),
-                                            switch_2 = quad->child(2);
-                            const int switch_1_index = switch_1->index();
-                            const int switch_2_index = switch_2->index();
+                              quad_iterator switch_1       = quad->child(1),
+                                            switch_2       = quad->child(2);
+                            const int       switch_1_index = switch_1->index();
+                            const int       switch_2_index = switch_2->index();
                             for (unsigned int l = 0;
                                  l < triangulation.levels.size();
                                  ++l)
@@ -8832,8 +8821,8 @@ namespace internal
                             const bool switch_1_user_flag =
                               switch_1->user_flag_set();
                             const RefinementCase<dim - 1>
-                              switch_1_refinement_case =
-                                switch_1->refinement_case();
+                                      switch_1_refinement_case =
+                                        switch_1->refinement_case();
                             const int switch_1_first_child_pair =
                               (switch_1_refinement_case ?
                                  switch_1->child_index(0) :
@@ -9288,8 +9277,8 @@ namespace internal
                     // refinement
                     quad->clear_user_flag();
                   } // if (isotropic refinement)
-              }     // for all quads
-          }         // looped two times over all quads, all quads refined now
+              } // for all quads
+          } // looped two times over all quads, all quads refined now
 
         //---------------------------------
         // Now, finally, set up the new
@@ -9625,7 +9614,7 @@ namespace internal
                                  RefinementCase<2>::cut_x) ?
                                   1 :
                                   3) // 3
-                            };
+                          };
 
                           int line_indices[4];
                           for (unsigned int i = 0; i < 4; ++i)
@@ -9853,7 +9842,7 @@ namespace internal
                                  RefinementCase<2>::cut_x) ?
                                   1 :
                                   3) // 3
-                            };
+                          };
 
                           int line_indices[4];
                           for (unsigned int i = 0; i < 4; ++i)
@@ -10083,7 +10072,7 @@ namespace internal
                                  RefinementCase<2>::cut_x) ?
                                   1 :
                                   3) // 3
-                            };
+                          };
 
                           int line_indices[4];
                           for (unsigned int i = 0; i < 4; ++i)
@@ -12429,8 +12418,8 @@ namespace internal
                         if (dist > allowed)
                           cell->flag_for_face_refinement(face_no);
                       } // if flagged for anistropic refinement
-                  }     // if (cell->face(face)->at_boundary())
-            }           // for all cells
+                  } // if (cell->face(face)->at_boundary())
+            } // for all cells
       }
 
 
@@ -13568,34 +13557,9 @@ void Triangulation<dim, spacedim>::create_triangulation(
                        construction_data.coarse_cells,
                        SubCellData());
 
-  // create a copy of cell_infos such that we can sort them
-  auto cell_infos = construction_data.cell_infos;
-
-  // sort cell_infos on each level separately
-  for (auto &cell_info : cell_infos)
-    std::sort(
-      cell_info.begin(),
-      cell_info.end(),
-      [&](const TriangulationDescription::CellData<dim> &a,
-          const TriangulationDescription::CellData<dim> &b) {
-        const CellId a_id(a.id);
-        const CellId b_id(b.id);
-
-        const auto a_coarse_cell_index =
-          this->coarse_cell_id_to_coarse_cell_index(a_id.get_coarse_cell_id());
-        const auto b_coarse_cell_index =
-          this->coarse_cell_id_to_coarse_cell_index(b_id.get_coarse_cell_id());
-
-        // according to their coarse-cell index and if that is
-        // same according to their cell id (the result is that
-        // cells on each level are sorted according to their
-        // index on that level - what we need in the following
-        // operations)
-        if (a_coarse_cell_index != b_coarse_cell_index)
-          return a_coarse_cell_index < b_coarse_cell_index;
-        else
-          return a_id < b_id;
-      });
+  // sort cell_infos on each level separately by coarse-cell index and
+  // CellId
+  const auto cell_infos = get_sorted_cell_infos(construction_data.cell_infos);
 
   // 2) create all levels via a sequence of refinements. note that
   //    we must make sure that we actually have cells on this level,
@@ -13731,9 +13695,9 @@ void Triangulation<dim, spacedim>::compute_line_to_adjacent_cells_map()
           this->n_active_cells(),
           (is_mixed_mesh() ?
              GeometryInfo<dim>::lines_per_cell : // err on the safe side: choose
-                                                 // the largest number of lines
-                                                 // per cell
-                                                 get_reference_cells()[0]
+                                                   // the largest number of lines
+                                                   // per cell
+             get_reference_cells()[0]
                .n_lines()) // choose the right number of  lines per cell for the
                            // mesh type used
         );
@@ -13791,7 +13755,6 @@ void Triangulation<dim, spacedim>::set_all_refine_flags()
     {
       cell->clear_coarsen_flag();
       cell->set_refine_flag();
-      cell->set_refine_choice();
     }
 }
 
@@ -15884,6 +15847,13 @@ DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
 unsigned int Triangulation<dim, spacedim>::n_active_cells() const
 {
   return internal::TriangulationImplementation::n_active_cells(number_cache);
+}
+
+template <int dim, int spacedim>
+DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+unsigned int Triangulation<dim, spacedim>::n_locally_owned_active_cells() const
+{
+  return n_active_cells();
 }
 
 template <int dim, int spacedim>
@@ -18310,12 +18280,12 @@ bool Triangulation<dim, spacedim>::prepare_coarsening_and_refinement()
                                     //   /               /
 
                                     std::pair<unsigned int, unsigned int>
-                                      nb_indices =
-                                        has_periodic_neighbor ?
-                                          cell
-                                            ->periodic_neighbor_of_coarser_periodic_neighbor(
-                                              i) :
-                                          cell->neighbor_of_coarser_neighbor(i);
+                                                 nb_indices =
+                                                   has_periodic_neighbor ?
+                                                     cell
+                                                       ->periodic_neighbor_of_coarser_periodic_neighbor(
+                                                         i) :
+                                                     cell->neighbor_of_coarser_neighbor(i);
                                     unsigned int refined_along_x       = 0,
                                                  refined_along_y       = 0,
                                                  to_be_refined_along_x = 0,
@@ -18456,7 +18426,7 @@ bool Triangulation<dim, spacedim>::prepare_coarsening_and_refinement()
                                         i,
                                         RefinementCase<dim - 1>::cut_axis(1));
                                   }
-                              }  // if neighbor is coarser
+                              } // if neighbor is coarser
                             else // -> now the neighbor is not coarser
                               {
                                 cell->neighbor_or_periodic_neighbor(i)
@@ -18596,6 +18566,65 @@ bool Triangulation<dim, spacedim>::prepare_coarsening_and_refinement()
   // after the last loop, i.e., the present state
   return ((coarsen_flags_before != coarsen_flags_before_loop) ||
           (refine_flags_before != refine_flags_before_loop));
+}
+
+
+
+template <int dim, int spacedim>
+DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+std::vector<std::vector<
+  TriangulationDescription::CellData<dim>>> Triangulation<dim, spacedim>::
+  get_sorted_cell_infos(
+    const std::vector<std::vector<TriangulationDescription::CellData<dim>>>
+      &cell_infos) const
+{
+  std::vector<std::vector<TriangulationDescription::CellData<dim>>>
+    sorted_cell_infos(cell_infos.size());
+
+  // compute sort keys once per cell rather than for each comparison
+  std::vector<std::pair<CellId::binary_type, unsigned int>> keys;
+  for (unsigned int level = 0; level < cell_infos.size(); ++level)
+    {
+      const std::vector<TriangulationDescription::CellData<dim>> &level_infos =
+        cell_infos[level];
+      keys.resize(level_infos.size());
+
+      // consecutive cells typically share the same coarse cell, so
+      // cache the result of the last lookup
+      types::coarse_cell_id last_coarse_cell_id =
+        numbers::invalid_coarse_cell_id;
+      unsigned int last_coarse_cell_index = numbers::invalid_unsigned_int;
+      bool         is_sorted              = true;
+      for (unsigned int i = 0; i < level_infos.size(); ++i)
+        {
+          const CellId::binary_type &id = level_infos[i].id;
+          if (id[0] != last_coarse_cell_id || i == 0)
+            {
+              last_coarse_cell_id    = id[0];
+              last_coarse_cell_index = coarse_cell_id_to_coarse_cell_index(
+                static_cast<types::coarse_cell_id>(id[0]));
+            }
+          keys[i].first    = id;
+          keys[i].first[0] = last_coarse_cell_index;
+          keys[i].second   = i;
+          if (i > 0 && keys[i].first < keys[i - 1].first)
+            is_sorted = false;
+        }
+
+      if (is_sorted)
+        sorted_cell_infos[level] = level_infos;
+      else
+        {
+          std::sort(keys.begin(), keys.end(), [](const auto &a, const auto &b) {
+            return a.first < b.first;
+          });
+          sorted_cell_infos[level].reserve(level_infos.size());
+          for (const auto &key : keys)
+            sorted_cell_infos[level].push_back(level_infos[key.second]);
+        }
+    }
+
+  return sorted_cell_infos;
 }
 
 

@@ -298,7 +298,7 @@ protected:
   TriaAccessorBase(const Triangulation<dim, spacedim> *parent = nullptr,
                    const int                           level  = -1,
                    const int                           index  = -1,
-                   const AccessorData                       * = nullptr);
+                   const AccessorData *                       = nullptr);
 
   /**
    * Copy constructor. Creates an object with exactly the same data.
@@ -1908,7 +1908,7 @@ public:
   TriaAccessor(const Triangulation<dim, spacedim> *tria  = nullptr,
                const int                           level = 0,
                const int                           index = 0,
-               const AccessorData                      * = nullptr);
+               const AccessorData *                      = nullptr);
 
   /**
    * Constructor. Should never be called and thus produces an error.
@@ -2347,7 +2347,7 @@ public:
   TriaAccessor(const Triangulation<1, spacedim> *tria = nullptr,
                const int                              = 0,
                const int                              = 0,
-               const AccessorData                   * = nullptr);
+               const AccessorData *                   = nullptr);
 
   /**
    * Constructor. Should never be called and thus produces an error.
@@ -3638,15 +3638,24 @@ public:
   refine_choice() const;
 
   /**
-   * Set the @p IsotropicRefinementChoices this cell is flagged to be refined
+   * Set the @p IsotropicRefinementChoice with which this cell shall be refined.
    * with.
+   *
+   * @note IsotropicRefinementChoice values are only stored for tetrahedra: for
+   * all other ReferenceCell kinds this function does nothing.
    */
   void
-  set_refine_choice(const std::uint8_t refinement_choice = static_cast<char>(
-                      IsotropicRefinementChoice::isotropic_refinement)) const;
+  set_refine_choice(const std::uint8_t refinement_choice) const;
 
   /**
-   * Clear the @p IsotropicRefinementChoices flag.
+   * Set the IsotropicRefinementChoice of a cell to the one with the best aspect
+   * ratio.
+   */
+  void
+  set_refine_choice() const;
+
+  /**
+   * Clear the @p IsotropicRefinementChoice.
    */
   void
   clear_refine_choice() const;
@@ -4222,6 +4231,14 @@ private:
    */
   void
   set_direction_flag(const bool new_direction_flag) const;
+
+  /**
+   * For tetrahedral cells, return the IsotropicRefinementChoice which creates
+   * children with the best aspect ratios, i.e., the one whose new interior
+   * line is shortest.
+   */
+  std::uint8_t
+  best_tetrahedral_refine_choice() const;
 
   friend class Triangulation<dim, spacedim>;
 
@@ -6251,20 +6268,29 @@ template <int structdim, int dim, int spacedim>
 double
 TriaAccessor<structdim, dim, spacedim>::diameter() const
 {
-  std_cxx26::inplace_vector<Point<spacedim>,
+  // A line always has exactly two vertices. Return their distance directly
+  // rather than going through the general code path below, for which some
+  // compilers (GCC 10 and 11) cannot see that both vertices have been set
+  // and warn about the use of uninitialized values.
+  if constexpr (structdim == 1)
+    return (this->vertex(1) - this->vertex(0)).norm();
+  else
+    {
+      std_cxx26::inplace_vector<Point<spacedim>,
 #  ifndef _MSC_VER
-                            ReferenceCells::max_n_vertices<structdim>()
+                                ReferenceCells::max_n_vertices<structdim>()
 #  else
-                            GeometryInfo<structdim>::vertices_per_cell
+                                GeometryInfo<structdim>::vertices_per_cell
 #  endif
-                            >
-    vertices(this->n_vertices());
+                                >
+        vertices(this->n_vertices());
 
-  for (unsigned int v = 0; v < vertices.size(); ++v)
-    vertices[v] = this->vertex(v);
+      for (unsigned int v = 0; v < vertices.size(); ++v)
+        vertices[v] = this->vertex(v);
 
-  return internal::TriaAccessorImplementation::diameter<structdim, spacedim>(
-    vertices);
+      return internal::TriaAccessorImplementation::diameter<structdim,
+                                                            spacedim>(vertices);
+    }
 }
 
 
@@ -7674,6 +7700,20 @@ CellAccessor<dim, spacedim>::set_refine_flag(
 
   this->tria->levels[this->level()]->refine_flags[this->present_index] =
     refinement_case;
+
+  // For Tetrahedra, also pick the IsotropicRefinementChoice:
+  if (refinement_case != RefinementCase<dim>::no_refinement &&
+      this->tria->levels[this->level()]->refine_choice.size() != 0)
+    {
+      const std::uint8_t choice = refine_choice();
+      if (choice !=
+            static_cast<std::uint8_t>(IsotropicRefinementChoice::cut_tet_68) &&
+          choice !=
+            static_cast<std::uint8_t>(IsotropicRefinementChoice::cut_tet_57) &&
+          choice !=
+            static_cast<std::uint8_t>(IsotropicRefinementChoice::cut_tet_49))
+        set_refine_choice();
+    }
 }
 
 
@@ -7694,7 +7734,7 @@ CellAccessor<dim, spacedim>::refine_choice() const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
   if (this->tria->levels[this->level()]->refine_choice.size() == 0)
-    return 0U;
+    return std::numeric_limits<std::uint8_t>::max();
   return this->tria->levels[this->level()]->refine_choice[this->present_index];
 }
 
@@ -7713,12 +7753,24 @@ CellAccessor<dim, spacedim>::set_refine_choice(
 
 template <int dim, int spacedim>
 inline void
+CellAccessor<dim, spacedim>::set_refine_choice() const
+{
+  Assert(this->used() && this->is_active(), ExcRefineCellNotActive());
+  if (this->tria->levels[this->level()]->refine_choice.size() != 0 &&
+      this->reference_cell() == ReferenceCells::Tetrahedron)
+    this->tria->levels[this->level()]->refine_choice[this->present_index] =
+      best_tetrahedral_refine_choice();
+}
+
+
+template <int dim, int spacedim>
+inline void
 CellAccessor<dim, spacedim>::clear_refine_choice() const
 {
   Assert(this->used() && this->is_active(), ExcRefineCellNotActive());
   if (this->tria->levels[this->level()]->refine_choice.size() != 0)
     this->tria->levels[this->level()]->refine_choice[this->present_index] =
-      static_cast<char>(IsotropicRefinementChoice::isotropic_refinement);
+      std::numeric_limits<std::uint8_t>::max();
 }
 
 

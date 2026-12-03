@@ -851,7 +851,7 @@ namespace Step44
             cell = dof_handler_ref.begin_active(),
             endc = dof_handler_ref.end();
           for (; cell != endc; ++cell)
-            for (const unsigned int v : GeometryInfo<dim>::vertex_indices())
+            for (const unsigned int v : cell->vertex_indices())
               if (cell->vertex(v).distance(soln_pt) < 1e-6 * parameters.scale)
                 {
                   Tensor<1, dim> soln;
@@ -1099,7 +1099,7 @@ namespace Step44
                                                       endc =
                                                         triangulation.end();
     for (; cell != endc; ++cell)
-      for (const unsigned int face : GeometryInfo<dim>::face_indices())
+      for (const unsigned int face : cell->face_indices())
         {
           if (cell->face(face)->at_boundary() == true &&
               cell->face(face)->center()[1] == 1.0 * parameters.scale)
@@ -1381,15 +1381,15 @@ namespace Step44
         // Invoke line search
         const bool use_ptrb           = parameters.use_line_search_ptrb;
         auto       perform_linesearch = [&ls_minimization_function,
-                                   &ls_minimization_function_ptrb,
-                                   &use_ptrb]() {
+                                         &ls_minimization_function_ptrb,
+                                         &use_ptrb]() {
           const auto res_0 = (use_ptrb ? ls_minimization_function_ptrb(0.0) :
-                                               ls_minimization_function(0.0));
+                                         ls_minimization_function(0.0));
           Assert(res_0.second < 0.0,
                  ExcMessage("Gradient should be negative. Current value: " +
                             std::to_string(res_0.second)));
           const auto res_1 = (use_ptrb ? ls_minimization_function_ptrb(1.0) :
-                                               ls_minimization_function(1.0));
+                                         ls_minimization_function(1.0));
 
           // Wriggers discussion after 5.14
           if (res_0.second * res_1.second > 0.0)
@@ -1414,7 +1414,7 @@ namespace Step44
                                          a_max,
                                          max_evals,
                                          debug_linesearch) :
-                                             LineMinimization::line_search<double>(
+                                       LineMinimization::line_search<double>(
                                          ls_minimization_function,
                                          res_0.first,
                                          res_0.second,
@@ -1798,7 +1798,7 @@ namespace Step44
               Assert(i_group <= J_dof, ExcInternalError());
           }
       }
-    for (const unsigned int face : GeometryInfo<dim>::face_indices())
+    for (const unsigned int face : cell->face_indices())
       if (cell->face(face)->at_boundary() == true &&
           cell->face(face)->boundary_id() == 6)
         {

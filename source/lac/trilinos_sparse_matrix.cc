@@ -403,9 +403,9 @@ namespace TrilinosWrappers
             TrilinosScalar *value_ptr, *rhs_value_ptr;
             int            *index_ptr, *rhs_index_ptr;
             int             ierr = rhs.matrix->ExtractMyRowView(row_local,
-                                                    rhs_n_entries,
-                                                    rhs_value_ptr,
-                                                    rhs_index_ptr);
+                                                                rhs_n_entries,
+                                                                rhs_value_ptr,
+                                                                rhs_index_ptr);
             Assert(ierr == 0, ExcTrilinosError(ierr));
 
             ierr = matrix->ExtractMyRowView(row_local,
@@ -502,7 +502,7 @@ namespace TrilinosWrappers
                                     last_row = TrilinosWrappers::max_my_gid(
                                                  row_space_map) +
                                                1;
-      std::vector<int> n_entries_per_row(last_row - first_row);
+      std::vector<int>              n_entries_per_row(last_row - first_row);
 
       for (SparseMatrix::size_type row = first_row; row < last_row; ++row)
         n_entries_per_row[row - first_row] = sparsity_pattern.row_length(row);
@@ -1168,10 +1168,10 @@ namespace TrilinosWrappers
   {
     // Extract local indices in
     // the matrix.
-    int trilinos_i =
-          matrix->LRID(static_cast<TrilinosWrappers::types::int_type>(i)),
-        trilinos_j =
-          matrix->LCID(static_cast<TrilinosWrappers::types::int_type>(j));
+    int            trilinos_i =
+                     matrix->LRID(static_cast<TrilinosWrappers::types::int_type>(i)),
+                   trilinos_j =
+                     matrix->LCID(static_cast<TrilinosWrappers::types::int_type>(j));
     TrilinosScalar value = 0.;
 
     // If the data is not on the
@@ -1246,10 +1246,10 @@ namespace TrilinosWrappers
   {
     // Extract local indices in
     // the matrix.
-    int trilinos_i =
-          matrix->LRID(static_cast<TrilinosWrappers::types::int_type>(i)),
-        trilinos_j =
-          matrix->LCID(static_cast<TrilinosWrappers::types::int_type>(j));
+    int            trilinos_i =
+                     matrix->LRID(static_cast<TrilinosWrappers::types::int_type>(i)),
+                   trilinos_j =
+                     matrix->LCID(static_cast<TrilinosWrappers::types::int_type>(j));
     TrilinosScalar value = 0.;
 
     // If the data is not on the
@@ -1747,8 +1747,8 @@ namespace TrilinosWrappers
                matrix->RowMap().MyGID(
                  static_cast<TrilinosWrappers::types::int_type>(row)) ==
                  false) ?
-                                        &nonlocal_matrix->Graph() :
-                                        &matrix->Graph();
+                &nonlocal_matrix->Graph() :
+                &matrix->Graph();
 
             indices.resize(graph->NumGlobalIndices(row));
             int n_indices = 0;
@@ -1824,9 +1824,9 @@ namespace TrilinosWrappers
         TrilinosScalar *value_ptr, *rhs_value_ptr;
         int            *index_ptr, *rhs_index_ptr;
         int             ierr = rhs.matrix->ExtractMyRowView(row_local,
-                                                rhs_n_entries,
-                                                rhs_value_ptr,
-                                                rhs_index_ptr);
+                                                            rhs_n_entries,
+                                                            rhs_value_ptr,
+                                                            rhs_index_ptr);
         Assert(ierr == 0, ExcTrilinosError(ierr));
 
         ierr =
@@ -1982,7 +1982,7 @@ namespace TrilinosWrappers
                           "ghost elements?"));
       }
     } // namespace SparseMatrixImplementation
-  }   // namespace internal
+  } // namespace internal
 
 
   template <typename VectorType>
@@ -2677,8 +2677,9 @@ namespace TrilinosWrappers
           GrowingVectorMemory<GVMVectorType>   vector_memory;
           VectorMemory<GVMVectorType>::Pointer i(vector_memory);
 
-          // Initialize intermediate vector
-          const Epetra_Map &first_op_init_map = first_op.OperatorDomainMap();
+          // The second summand writes its output to tril_int. Both summands
+          // have the same range map, which also describes tril_dst.
+          const Epetra_Map &first_op_init_map = first_op.OperatorRangeMap();
           i->reinit(IndexSet(first_op_init_map),
                     first_op.get_mpi_communicator(),
                     /*bool omit_zeroing_entries =*/true);
@@ -2686,7 +2687,7 @@ namespace TrilinosWrappers
           // Duplicated from TrilinosWrappers::SparseMatrix::vmult
           const size_type i_local_size = i->end() - i->begin();
           AssertDimension(i_local_size, first_op_init_map.NumMyPoints());
-          const Epetra_Map &second_op_init_map = second_op.OperatorDomainMap();
+          const Epetra_Map &second_op_init_map = second_op.OperatorRangeMap();
           AssertDimension(i_local_size, second_op_init_map.NumMyPoints());
           Intermediate tril_int(View,
                                 first_op_init_map,
@@ -2716,7 +2717,9 @@ namespace TrilinosWrappers
           const_cast<TrilinosPayload &>(first_op).transpose();
           const_cast<TrilinosPayload &>(second_op).transpose();
 
-          // Initialize intermediate vector
+          // After transposing, both summands output vectors in the current
+          // range maps (the original domain maps). tril_int holds the second
+          // summand's output.
           const Epetra_Map &first_op_init_map = first_op.OperatorRangeMap();
           i->reinit(IndexSet(first_op_init_map),
                     first_op.get_mpi_communicator(),
@@ -2752,8 +2755,9 @@ namespace TrilinosWrappers
           GrowingVectorMemory<GVMVectorType>   vector_memory;
           VectorMemory<GVMVectorType>::Pointer i(vector_memory);
 
-          // Initialize intermediate vector
-          const Epetra_Map &first_op_init_map = first_op.OperatorRangeMap();
+          // Add the supplied inverse actions; this is not an inverse of the
+          // sum. Both actions output vectors in their operators' domain maps.
+          const Epetra_Map &first_op_init_map = first_op.OperatorDomainMap();
           i->reinit(IndexSet(first_op_init_map),
                     first_op.get_mpi_communicator(),
                     /*bool omit_zeroing_entries =*/true);
@@ -2761,7 +2765,7 @@ namespace TrilinosWrappers
           // Duplicated from TrilinosWrappers::SparseMatrix::vmult
           const size_type i_local_size = i->end() - i->begin();
           AssertDimension(i_local_size, first_op_init_map.NumMyPoints());
-          const Epetra_Map &second_op_init_map = second_op.OperatorRangeMap();
+          const Epetra_Map &second_op_init_map = second_op.OperatorDomainMap();
           AssertDimension(i_local_size, second_op_init_map.NumMyPoints());
           Intermediate tril_int(View,
                                 first_op_init_map,
@@ -2791,7 +2795,8 @@ namespace TrilinosWrappers
           const_cast<TrilinosPayload &>(first_op).transpose();
           const_cast<TrilinosPayload &>(second_op).transpose();
 
-          // Initialize intermediate vector
+          // Add the transposed inverse actions. Their outputs use the current
+          // domain maps, which are the original range maps.
           const Epetra_Map &first_op_init_map = first_op.OperatorDomainMap();
           i->reinit(IndexSet(first_op_init_map),
                     first_op.get_mpi_communicator(),
@@ -2849,7 +2854,9 @@ namespace TrilinosWrappers
           GrowingVectorMemory<GVMVectorType>   vector_memory;
           VectorMemory<GVMVectorType>::Pointer i(vector_memory);
 
-          // Initialize intermediate vector
+          // Compute first_op * (second_op * tril_src). The intermediate is
+          // an output of second_op and an input of first_op, so its map is
+          // both second_op's range map and first_op's domain map.
           const Epetra_Map &first_op_init_map = first_op.OperatorDomainMap();
           i->reinit(IndexSet(first_op_init_map),
                     first_op.get_mpi_communicator(),
@@ -2886,7 +2893,9 @@ namespace TrilinosWrappers
           const_cast<TrilinosPayload &>(first_op).transpose();
           const_cast<TrilinosPayload &>(second_op).transpose();
 
-          // Initialize intermediate vector
+          // Compute second_op^T * (first_op^T * tril_src). After transposing,
+          // the intermediate uses first_op's range map and second_op's domain
+          // map, which describe the same space.
           const Epetra_Map &first_op_init_map = first_op.OperatorRangeMap();
           i->reinit(IndexSet(first_op_init_map),
                     first_op.get_mpi_communicator(),
@@ -2919,8 +2928,9 @@ namespace TrilinosWrappers
           GrowingVectorMemory<GVMVectorType>   vector_memory;
           VectorMemory<GVMVectorType>::Pointer i(vector_memory);
 
-          // Initialize intermediate vector
-          const Epetra_Map &first_op_init_map = first_op.OperatorRangeMap();
+          // Apply first_op's inverse action, then second_op's inverse action.
+          // The intermediate is in first_op's domain and second_op's range.
+          const Epetra_Map &first_op_init_map = first_op.OperatorDomainMap();
           i->reinit(IndexSet(first_op_init_map),
                     first_op.get_mpi_communicator(),
                     /*bool omit_zeroing_entries =*/true);
@@ -2928,7 +2938,7 @@ namespace TrilinosWrappers
           // Duplicated from TrilinosWrappers::SparseMatrix::vmult
           const size_type i_local_size = i->end() - i->begin();
           AssertDimension(i_local_size, first_op_init_map.NumMyPoints());
-          const Epetra_Map &second_op_init_map = second_op.OperatorDomainMap();
+          const Epetra_Map &second_op_init_map = second_op.OperatorRangeMap();
           AssertDimension(i_local_size, second_op_init_map.NumMyPoints());
           Intermediate tril_int(View,
                                 first_op_init_map,
@@ -2956,8 +2966,10 @@ namespace TrilinosWrappers
           const_cast<TrilinosPayload &>(first_op).transpose();
           const_cast<TrilinosPayload &>(second_op).transpose();
 
-          // Initialize intermediate vector
-          const Epetra_Map &first_op_init_map = first_op.OperatorDomainMap();
+          // Apply second_op's transposed inverse action, then first_op's.
+          // After transposing, the intermediate is in second_op's domain and
+          // first_op's range.
+          const Epetra_Map &first_op_init_map = first_op.OperatorRangeMap();
           i->reinit(IndexSet(first_op_init_map),
                     first_op.get_mpi_communicator(),
                     /*bool omit_zeroing_entries =*/true);
@@ -2965,7 +2977,7 @@ namespace TrilinosWrappers
           // Duplicated from TrilinosWrappers::SparseMatrix::vmult
           const size_type i_local_size = i->end() - i->begin();
           AssertDimension(i_local_size, first_op_init_map.NumMyPoints());
-          const Epetra_Map &second_op_init_map = second_op.OperatorRangeMap();
+          const Epetra_Map &second_op_init_map = second_op.OperatorDomainMap();
           AssertDimension(i_local_size, second_op_init_map.NumMyPoints());
           Intermediate tril_int(View,
                                 first_op_init_map,
@@ -2989,7 +3001,7 @@ namespace TrilinosWrappers
       }
 
     } // namespace LinearOperatorImplementation
-  }   /* namespace internal */
+  } /* namespace internal */
 } /* namespace TrilinosWrappers */
 
 

@@ -259,7 +259,7 @@ test_convergence(
   deallog << "convergence rate" << std::endl;
   for (unsigned int cycle = 0; cycle < 8; ++cycle)
     {
-      unsigned int n_time_steps = std::pow(2., static_cast<double>(cycle));
+      unsigned int n_time_steps = Utilities::pow(2u, cycle);
       double       time_step =
         (final_time - initial_time) / static_cast<double>(n_time_steps);
       double time = initial_time;

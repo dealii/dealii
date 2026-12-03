@@ -24,7 +24,7 @@ main(int argc, char *argv[])
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
 
-  initlog();
+  mpi_initlog();
 
   const unsigned int root_process = 0;
   const auto         n_procs = Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);

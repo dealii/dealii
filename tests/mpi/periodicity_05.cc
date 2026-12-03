@@ -27,7 +27,8 @@
 int
 main(int argc, char *argv[])
 {
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
   mpi_initlog();
   const double                            L = 7.6 / 2.0;
   parallel::distributed::Triangulation<3> triangulation(MPI_COMM_WORLD);
@@ -41,7 +42,7 @@ main(int argc, char *argv[])
     endc = triangulation.end();
   for (; cell != endc; ++cell)
     {
-      for (const unsigned int f : GeometryInfo<3>::face_indices())
+      for (const unsigned int f : cell->face_indices())
         {
           const Point<3> face_center = cell->face(f)->center();
           if (cell->face(f)->at_boundary())

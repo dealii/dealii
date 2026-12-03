@@ -124,7 +124,7 @@ namespace Step12
                 const FiniteElement<dim>  &fe,
                 const Quadrature<dim>     &quad,
                 const Quadrature<dim - 1> &quad_face,
-                const UpdateFlags          update_flags = update_values |
+                const UpdateFlags update_flags = update_values |
                                                  update_gradients |
                                                  update_quadrature_points |
                                                  update_JxW_values,
@@ -215,7 +215,7 @@ namespace Step12
 #ifdef HEX
     FE_DGQ<dim> fe;
 #else
-    FE_SimplexDGP<dim>   fe;
+    FE_SimplexDGP<dim> fe;
 #endif
     DoFHandler<dim> dof_handler;
 
@@ -483,12 +483,17 @@ namespace Step12
 
     {
       Vector<float> values(triangulation.n_active_cells());
+#ifdef HEX
+      const QGauss<dim> quadrature(fe.degree + 1);
+#else
+      const QGaussSimplex<dim> quadrature(fe.degree + 1);
+#endif
       VectorTools::integrate_difference(mapping,
                                         dof_handler,
                                         solution,
                                         Functions::ZeroFunction<dim>(),
                                         values,
-                                        QGauss<dim>(fe.degree + 1),
+                                        quadrature,
                                         VectorTools::Linfty_norm);
       const double l_infty =
         VectorTools::compute_global_error(triangulation,

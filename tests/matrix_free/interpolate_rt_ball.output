@@ -1,197 +1,197 @@
 
 DEAL:2d:L1::Testing FE_RaviartThomasNodal<2>(0)
-DEAL:2d:L1::Error cell   values:     0.76600 0.72535 
-DEAL:2d:L1::Error cell   gradients:  8.4251 6.3721 
-DEAL:2d:L1::Error cell   divergence: 4.0337 
-DEAL:2d:L1::Error face-  values:     4.2318 3.8392 
-DEAL:2d:L1::Error face-  gradients:  39.111 37.373 
-DEAL:2d:L1::Error face-  divergence: 26.921 
-DEAL:2d:L1::Error face+  values:     3.9437 3.6201 
-DEAL:2d:L1::Error face+  gradients:  40.083 33.783 
-DEAL:2d:L1::Error face+  divergence: 20.281 
-DEAL:2d:L1::Error face b values:     3.2781 2.1558 
-DEAL:2d:L1::Error face b gradients:  24.408 13.913 
-DEAL:2d:L1::Error face b divergence: 7.4894 
+DEAL:2d:L1::Error cell   values:     0.73064 0.54688 
+DEAL:2d:L1::Error cell   gradients:  7.3537 4.5411 
+DEAL:2d:L1::Error cell   divergence: 2.0094 
+DEAL:2d:L1::Error face-  values:     3.4556 2.2367 
+DEAL:2d:L1::Error face-  gradients:  31.661 20.666 
+DEAL:2d:L1::Error face-  divergence: 11.760 
+DEAL:2d:L1::Error face+  values:     3.6948 2.4942 
+DEAL:2d:L1::Error face+  gradients:  30.735 22.486 
+DEAL:2d:L1::Error face+  divergence: 13.381 
+DEAL:2d:L1::Error face b values:     3.2559 2.3444 
+DEAL:2d:L1::Error face b gradients:  24.574 14.795 
+DEAL:2d:L1::Error face b divergence: 6.5638 
 DEAL:2d:L1::
 DEAL:2d:L2::Testing FE_RaviartThomasNodal<2>(0)
-DEAL:2d:L2::Error cell   values:     0.48352 0.39872 
-DEAL:2d:L2::Error cell   gradients:  9.2757 6.6556 
-DEAL:2d:L2::Error cell   divergence: 4.3348 
-DEAL:2d:L2::Error face-  values:     5.6172 4.5792 
-DEAL:2d:L2::Error face-  gradients:  90.179 77.171 
-DEAL:2d:L2::Error face-  divergence: 59.588 
-DEAL:2d:L2::Error face+  values:     5.3538 4.5029 
-DEAL:2d:L2::Error face+  gradients:  86.410 65.332 
-DEAL:2d:L2::Error face+  divergence: 45.670 
-DEAL:2d:L2::Error face b values:     1.8273 1.0202 
-DEAL:2d:L2::Error face b gradients:  23.810 14.039 
-DEAL:2d:L2::Error face b divergence: 5.7176 
+DEAL:2d:L2::Error cell   values:     0.39758 0.24273 
+DEAL:2d:L2::Error cell   gradients:  7.9202 4.6912 
+DEAL:2d:L2::Error cell   divergence: 1.1433 
+DEAL:2d:L2::Error face-  values:     4.2237 2.4433 
+DEAL:2d:L2::Error face-  gradients:  69.475 40.805 
+DEAL:2d:L2::Error face-  divergence: 13.693 
+DEAL:2d:L2::Error face+  values:     4.3989 2.5942 
+DEAL:2d:L2::Error face+  gradients:  67.462 44.556 
+DEAL:2d:L2::Error face+  divergence: 15.227 
+DEAL:2d:L2::Error face b values:     1.7840 1.0378 
+DEAL:2d:L2::Error face b gradients:  24.290 14.437 
+DEAL:2d:L2::Error face b divergence: 3.7819 
 DEAL:2d:L2::
 DEAL:2d:L1::Testing FE_RaviartThomasNodal<2>(1)
-DEAL:2d:L1::Error cell   values:     0.35581 0.39956 
-DEAL:2d:L1::Error cell   gradients:  5.1255 5.8943 
-DEAL:2d:L1::Error cell   divergence: 5.9794 
-DEAL:2d:L1::Error face-  values:     1.7388 2.2056 
-DEAL:2d:L1::Error face-  gradients:  38.435 44.170 
-DEAL:2d:L1::Error face-  divergence: 37.888 
-DEAL:2d:L1::Error face+  values:     1.5105 1.9910 
-DEAL:2d:L1::Error face+  gradients:  29.229 32.776 
-DEAL:2d:L1::Error face+  divergence: 32.188 
-DEAL:2d:L1::Error face b values:     1.1896 1.3149 
-DEAL:2d:L1::Error face b gradients:  11.750 11.262 
-DEAL:2d:L1::Error face b divergence: 10.617 
+DEAL:2d:L1::Error cell   values:     0.24727 0.23678 
+DEAL:2d:L1::Error cell   gradients:  2.7259 2.4186 
+DEAL:2d:L1::Error cell   divergence: 2.0583 
+DEAL:2d:L1::Error face-  values:     0.38645 0.18906 
+DEAL:2d:L1::Error face-  gradients:  12.152 7.4213 
+DEAL:2d:L1::Error face-  divergence: 5.6558 
+DEAL:2d:L1::Error face+  values:     0.41022 0.20446 
+DEAL:2d:L1::Error face+  gradients:  12.161 8.8719 
+DEAL:2d:L1::Error face+  divergence: 6.5694 
+DEAL:2d:L1::Error face b values:     1.1123 1.2947 
+DEAL:2d:L1::Error face b gradients:  10.373 9.8059 
+DEAL:2d:L1::Error face b divergence: 8.0135 
 DEAL:2d:L1::
 DEAL:2d:L2::Testing FE_RaviartThomasNodal<2>(1)
-DEAL:2d:L2::Error cell   values:     0.14354 0.14722 
-DEAL:2d:L2::Error cell   gradients:  4.1713 4.8369 
-DEAL:2d:L2::Error cell   divergence: 5.0393 
-DEAL:2d:L2::Error face-  values:     1.8280 2.2410 
-DEAL:2d:L2::Error face-  gradients:  69.298 82.221 
-DEAL:2d:L2::Error face-  divergence: 79.684 
-DEAL:2d:L2::Error face+  values:     1.5687 2.0843 
-DEAL:2d:L2::Error face+  gradients:  53.012 62.748 
-DEAL:2d:L2::Error face+  divergence: 66.862 
-DEAL:2d:L2::Error face b values:     0.45449 0.44056 
-DEAL:2d:L2::Error face b gradients:  7.7589 7.2442 
-DEAL:2d:L2::Error face b divergence: 6.1239 
+DEAL:2d:L2::Error cell   values:     0.066122 0.043858 
+DEAL:2d:L2::Error cell   gradients:  1.1196 0.77761 
+DEAL:2d:L2::Error cell   divergence: 0.55319 
+DEAL:2d:L2::Error face-  values:     0.25538 0.12552 
+DEAL:2d:L2::Error face-  gradients:  12.392 6.3489 
+DEAL:2d:L2::Error face-  divergence: 3.0747 
+DEAL:2d:L2::Error face+  values:     0.26704 0.13394 
+DEAL:2d:L2::Error face+  gradients:  12.774 7.7701 
+DEAL:2d:L2::Error face+  divergence: 4.2854 
+DEAL:2d:L2::Error face b values:     0.31765 0.30746 
+DEAL:2d:L2::Error face b gradients:  5.0650 4.3427 
+DEAL:2d:L2::Error face b divergence: 3.0940 
 DEAL:2d:L2::
 DEAL:2d:L1::Testing FE_RaviartThomasNodal<2>(2)
-DEAL:2d:L1::Error cell   values:     0.13980 0.17077 
-DEAL:2d:L1::Error cell   gradients:  3.7272 4.8648 
-DEAL:2d:L1::Error cell   divergence: 4.9444 
-DEAL:2d:L1::Error face-  values:     1.3674 1.8556 
-DEAL:2d:L1::Error face-  gradients:  43.476 58.212 
-DEAL:2d:L1::Error face-  divergence: 56.234 
-DEAL:2d:L1::Error face+  values:     1.0984 1.6891 
-DEAL:2d:L1::Error face+  gradients:  29.783 42.660 
-DEAL:2d:L1::Error face+  divergence: 46.665 
-DEAL:2d:L1::Error face b values:     0.41366 0.37645 
-DEAL:2d:L1::Error face b gradients:  5.5217 5.4703 
-DEAL:2d:L1::Error face b divergence: 4.2204 
+DEAL:2d:L1::Error cell   values:     0.032343 0.027262 
+DEAL:2d:L1::Error cell   gradients:  0.46416 0.40714 
+DEAL:2d:L1::Error cell   divergence: 0.26243 
+DEAL:2d:L1::Error face-  values:     1.5789e-14 1.5702e-14 
+DEAL:2d:L1::Error face-  gradients:  1.1845 0.97126 
+DEAL:2d:L1::Error face-  divergence: 0.66663 
+DEAL:2d:L1::Error face+  values:     0.0034880 0.0057802 
+DEAL:2d:L1::Error face+  gradients:  1.5754 1.3322 
+DEAL:2d:L1::Error face+  divergence: 0.97862 
+DEAL:2d:L1::Error face b values:     0.23115 0.19932 
+DEAL:2d:L1::Error face b gradients:  2.6268 2.3460 
+DEAL:2d:L1::Error face b divergence: 1.3216 
 DEAL:2d:L1::
 DEAL:2d:L2::Testing FE_RaviartThomasNodal<2>(2)
-DEAL:2d:L2::Error cell   values:     0.060321 0.077774 
-DEAL:2d:L2::Error cell   gradients:  3.5424 4.6692 
-DEAL:2d:L2::Error cell   divergence: 5.0762 
-DEAL:2d:L2::Error face-  values:     1.4779 1.9132 
-DEAL:2d:L2::Error face-  gradients:  85.256 112.58 
-DEAL:2d:L2::Error face-  divergence: 116.99 
-DEAL:2d:L2::Error face+  values:     1.1908 1.7800 
-DEAL:2d:L2::Error face+  gradients:  61.373 87.594 
-DEAL:2d:L2::Error face+  divergence: 99.172 
-DEAL:2d:L2::Error face b values:     0.13182 0.13272 
-DEAL:2d:L2::Error face b gradients:  4.2877 4.3459 
-DEAL:2d:L2::Error face b divergence: 3.9350 
+DEAL:2d:L2::Error cell   values:     0.0022045 0.0020938 
+DEAL:2d:L2::Error cell   gradients:  0.062462 0.061601 
+DEAL:2d:L2::Error cell   divergence: 0.033583 
+DEAL:2d:L2::Error face-  values:     7.3026e-14 8.2103e-14 
+DEAL:2d:L2::Error face-  gradients:  0.31932 0.30044 
+DEAL:2d:L2::Error face-  divergence: 0.18012 
+DEAL:2d:L2::Error face+  values:     0.00099398 0.0014577 
+DEAL:2d:L2::Error face+  gradients:  0.45938 0.43555 
+DEAL:2d:L2::Error face+  divergence: 0.28985 
+DEAL:2d:L2::Error face b values:     0.027116 0.027497 
+DEAL:2d:L2::Error face b gradients:  0.63559 0.65813 
+DEAL:2d:L2::Error face b divergence: 0.28079 
 DEAL:2d:L2::
 DEAL:2d:L1::Testing FE_RaviartThomasNodal<2>(3)
-DEAL:2d:L1::Error cell   values:     0.083187 0.10755 
-DEAL:2d:L1::Error cell   gradients:  3.5511 4.7393 
-DEAL:2d:L1::Error cell   divergence: 5.1233 
-DEAL:2d:L1::Error face-  values:     1.3081 1.7200 
-DEAL:2d:L1::Error face-  gradients:  60.495 78.271 
-DEAL:2d:L1::Error face-  divergence: 78.129 
-DEAL:2d:L1::Error face+  values:     1.0234 1.5766 
-DEAL:2d:L1::Error face+  gradients:  40.871 60.436 
-DEAL:2d:L1::Error face+  divergence: 68.428 
-DEAL:2d:L1::Error face b values:     0.17779 0.18097 
-DEAL:2d:L1::Error face b gradients:  4.1181 4.1715 
-DEAL:2d:L1::Error face b divergence: 4.0317 
+DEAL:2d:L1::Error cell   values:     0.0032238 0.0034869 
+DEAL:2d:L1::Error cell   gradients:  0.068759 0.076485 
+DEAL:2d:L1::Error cell   divergence: 0.030012 
+DEAL:2d:L1::Error face-  values:     1.2246e-14 1.6432e-14 
+DEAL:2d:L1::Error face-  gradients:  0.20573 0.22252 
+DEAL:2d:L1::Error face-  divergence: 0.13414 
+DEAL:2d:L1::Error face+  values:     0.00023481 0.00036389 
+DEAL:2d:L1::Error face+  gradients:  0.23809 0.24964 
+DEAL:2d:L1::Error face+  divergence: 0.15227 
+DEAL:2d:L1::Error face b values:     0.025752 0.029053 
+DEAL:2d:L1::Error face b gradients:  0.46002 0.54305 
+DEAL:2d:L1::Error face b divergence: 0.18448 
 DEAL:2d:L1::
 DEAL:2d:L2::Testing FE_RaviartThomasNodal<2>(3)
-DEAL:2d:L2::Error cell   values:     0.041058 0.052901 
-DEAL:2d:L2::Error cell   gradients:  3.6350 4.7911 
-DEAL:2d:L2::Error cell   divergence: 5.2997 
-DEAL:2d:L2::Error face-  values:     1.3816 1.7638 
-DEAL:2d:L2::Error face-  gradients:  120.15 153.92 
-DEAL:2d:L2::Error face-  divergence: 162.33 
-DEAL:2d:L2::Error face+  values:     1.0875 1.6414 
-DEAL:2d:L2::Error face+  gradients:  85.185 124.79 
-DEAL:2d:L2::Error face+  divergence: 143.62 
-DEAL:2d:L2::Error face b values:     0.081640 0.081532 
-DEAL:2d:L2::Error face b gradients:  4.1275 4.1225 
-DEAL:2d:L2::Error face b divergence: 4.0589 
+DEAL:2d:L2::Error cell   values:     0.00012711 0.00011415 
+DEAL:2d:L2::Error cell   gradients:  0.0051273 0.0047832 
+DEAL:2d:L2::Error cell   divergence: 0.0019333 
+DEAL:2d:L2::Error face-  values:     6.1250e-14 6.6258e-14 
+DEAL:2d:L2::Error face-  gradients:  0.031067 0.028890 
+DEAL:2d:L2::Error face-  divergence: 0.015097 
+DEAL:2d:L2::Error face+  values:     2.4597e-05 3.9084e-05 
+DEAL:2d:L2::Error face+  gradients:  0.036413 0.033584 
+DEAL:2d:L2::Error face+  divergence: 0.018151 
+DEAL:2d:L2::Error face b values:     0.0017595 0.0016790 
+DEAL:2d:L2::Error face b gradients:  0.061861 0.061997 
+DEAL:2d:L2::Error face b divergence: 0.019714 
 DEAL:2d:L2::
 DEAL:3d:L1::Testing FE_RaviartThomasNodal<3>(0)
-DEAL:3d:L1::Error cell   values:     1.8429 1.3769 1.2562 
-DEAL:3d:L1::Error cell   gradients:  25.242 18.035 15.467 
-DEAL:3d:L1::Error cell   divergence: 8.4549 
-DEAL:3d:L1::Error face-  values:     12.971 9.8571 10.337 
-DEAL:3d:L1::Error face-  gradients:  157.73 126.65 135.62 
-DEAL:3d:L1::Error face-  divergence: 65.605 
-DEAL:3d:L1::Error face+  values:     12.925 10.240 8.7290 
-DEAL:3d:L1::Error face+  gradients:  174.07 131.18 131.32 
-DEAL:3d:L1::Error face+  divergence: 71.384 
-DEAL:3d:L1::Error face b values:     11.921 7.4509 4.5886 
-DEAL:3d:L1::Error face b gradients:  99.045 69.112 41.259 
-DEAL:3d:L1::Error face b divergence: 26.234 
+DEAL:3d:L1::Error cell   values:     1.6035 1.1919 1.0044 
+DEAL:3d:L1::Error cell   gradients:  23.306 16.468 14.145 
+DEAL:3d:L1::Error cell   divergence: 4.3737 
+DEAL:3d:L1::Error face-  values:     10.966 8.1649 7.9812 
+DEAL:3d:L1::Error face-  gradients:  137.73 106.74 112.70 
+DEAL:3d:L1::Error face-  divergence: 33.989 
+DEAL:3d:L1::Error face+  values:     11.606 8.6278 7.6137 
+DEAL:3d:L1::Error face+  gradients:  146.58 110.99 111.34 
+DEAL:3d:L1::Error face+  divergence: 36.158 
+DEAL:3d:L1::Error face b values:     10.147 6.6642 4.2580 
+DEAL:3d:L1::Error face b gradients:  99.908 69.003 41.390 
+DEAL:3d:L1::Error face b divergence: 20.796 
 DEAL:3d:L1::
 DEAL:3d:L2::Testing FE_RaviartThomasNodal<3>(0)
-DEAL:3d:L2::Error cell   values:     1.3891 1.0210 0.95375 
-DEAL:3d:L2::Error cell   gradients:  33.030 22.592 19.619 
-DEAL:3d:L2::Error cell   divergence: 10.132 
-DEAL:3d:L2::Error face-  values:     19.343 14.320 14.446 
-DEAL:3d:L2::Error face-  gradients:  392.29 286.46 283.01 
-DEAL:3d:L2::Error face-  divergence: 156.90 
-DEAL:3d:L2::Error face+  values:     19.734 15.160 13.949 
-DEAL:3d:L2::Error face+  gradients:  418.42 302.38 297.37 
-DEAL:3d:L2::Error face+  divergence: 168.21 
-DEAL:3d:L2::Error face b values:     8.2201 5.3245 3.6886 
-DEAL:3d:L2::Error face b gradients:  119.61 81.596 53.200 
-DEAL:3d:L2::Error face b divergence: 24.468 
+DEAL:3d:L2::Error cell   values:     1.1976 0.85566 0.64344 
+DEAL:3d:L2::Error cell   gradients:  29.918 20.330 17.564 
+DEAL:3d:L2::Error cell   divergence: 3.0063 
+DEAL:3d:L2::Error face-  values:     15.433 11.435 9.4803 
+DEAL:3d:L2::Error face-  gradients:  335.33 239.99 228.78 
+DEAL:3d:L2::Error face-  divergence: 43.521 
+DEAL:3d:L2::Error face+  values:     17.013 12.310 10.103 
+DEAL:3d:L2::Error face+  gradients:  353.56 252.61 255.17 
+DEAL:3d:L2::Error face+  divergence: 48.951 
+DEAL:3d:L2::Error face b values:     7.3755 4.7665 2.9084 
+DEAL:3d:L2::Error face b gradients:  118.33 80.080 50.339 
+DEAL:3d:L2::Error face b divergence: 13.941 
 DEAL:3d:L2::
 DEAL:3d:L1::Testing FE_RaviartThomasNodal<3>(1)
-DEAL:3d:L1::Error cell   values:     1.1615 1.0843 1.2103 
-DEAL:3d:L1::Error cell   gradients:  18.490 15.134 15.206 
-DEAL:3d:L1::Error cell   divergence: 14.588 
-DEAL:3d:L1::Error face-  values:     6.8276 4.7251 6.8680 
-DEAL:3d:L1::Error face-  gradients:  141.86 108.58 131.14 
-DEAL:3d:L1::Error face-  divergence: 101.48 
-DEAL:3d:L1::Error face+  values:     5.9713 6.0931 6.7026 
-DEAL:3d:L1::Error face+  gradients:  131.50 119.62 118.85 
-DEAL:3d:L1::Error face+  divergence: 112.83 
-DEAL:3d:L1::Error face b values:     3.8486 4.4996 4.0159 
-DEAL:3d:L1::Error face b gradients:  70.612 56.268 48.614 
-DEAL:3d:L1::Error face b divergence: 39.209 
+DEAL:3d:L1::Error cell   values:     0.93501 0.90721 0.90303 
+DEAL:3d:L1::Error cell   gradients:  12.730 10.630 8.9455 
+DEAL:3d:L1::Error cell   divergence: 6.2355 
+DEAL:3d:L1::Error face-  values:     3.6485 2.7189 2.5814 
+DEAL:3d:L1::Error face-  gradients:  75.328 59.506 50.684 
+DEAL:3d:L1::Error face-  divergence: 31.181 
+DEAL:3d:L1::Error face+  values:     3.5280 3.1453 2.9757 
+DEAL:3d:L1::Error face+  gradients:  80.438 60.664 56.504 
+DEAL:3d:L1::Error face+  divergence: 29.924 
+DEAL:3d:L1::Error face b values:     3.0942 4.0893 3.3493 
+DEAL:3d:L1::Error face b gradients:  61.707 50.032 37.305 
+DEAL:3d:L1::Error face b divergence: 24.856 
 DEAL:3d:L1::
 DEAL:3d:L2::Testing FE_RaviartThomasNodal<3>(1)
-DEAL:3d:L2::Error cell   values:     0.46499 0.38144 0.43855 
-DEAL:3d:L2::Error cell   gradients:  13.575 11.045 12.602 
-DEAL:3d:L2::Error cell   divergence: 12.129 
-DEAL:3d:L2::Error face-  values:     6.5588 4.4357 6.5926 
-DEAL:3d:L2::Error face-  gradients:  238.60 175.06 237.70 
-DEAL:3d:L2::Error face-  divergence: 214.00 
-DEAL:3d:L2::Error face+  values:     5.7699 5.6976 6.2465 
-DEAL:3d:L2::Error face+  gradients:  215.48 204.34 213.10 
-DEAL:3d:L2::Error face+  divergence: 226.34 
-DEAL:3d:L2::Error face b values:     1.9464 1.6908 1.5795 
-DEAL:3d:L2::Error face b gradients:  49.010 39.276 37.868 
-DEAL:3d:L2::Error face b divergence: 28.000 
+DEAL:3d:L2::Error cell   values:     0.28301 0.23492 0.22439 
+DEAL:3d:L2::Error cell   gradients:  6.3523 4.9532 4.0632 
+DEAL:3d:L2::Error cell   divergence: 1.7607 
+DEAL:3d:L2::Error face-  values:     2.3794 1.6578 1.3970 
+DEAL:3d:L2::Error face-  gradients:  84.711 61.991 49.168 
+DEAL:3d:L2::Error face-  divergence: 15.323 
+DEAL:3d:L2::Error face+  values:     2.3475 1.8803 1.7948 
+DEAL:3d:L2::Error face+  gradients:  90.453 67.798 56.876 
+DEAL:3d:L2::Error face+  divergence: 17.256 
+DEAL:3d:L2::Error face b values:     1.3753 1.2076 0.87811 
+DEAL:3d:L2::Error face b gradients:  36.313 28.265 20.258 
+DEAL:3d:L2::Error face b divergence: 10.387 
 DEAL:3d:L2::
 DEAL:3d:L1::Testing FE_RaviartThomasNodal<3>(2)
-DEAL:3d:L1::Error cell   values:     0.37828 0.32881 0.38922 
-DEAL:3d:L1::Error cell   gradients:  10.134 8.9301 11.299 
-DEAL:3d:L1::Error cell   divergence: 11.491 
-DEAL:3d:L1::Error face-  values:     3.8008 2.5231 4.4875 
-DEAL:3d:L1::Error face-  gradients:  122.69 87.225 147.32 
-DEAL:3d:L1::Error face-  divergence: 132.72 
-DEAL:3d:L1::Error face+  values:     3.1532 3.5726 3.9086 
-DEAL:3d:L1::Error face+  gradients:  94.017 115.09 119.21 
-DEAL:3d:L1::Error face+  divergence: 145.70 
-DEAL:3d:L1::Error face b values:     1.5283 1.3653 1.4527 
-DEAL:3d:L1::Error face b gradients:  28.290 24.217 27.985 
-DEAL:3d:L1::Error face b divergence: 22.873 
+DEAL:3d:L1::Error cell   values:     0.13774 0.13935 0.083387 
+DEAL:3d:L1::Error cell   gradients:  2.6177 2.4100 1.5472 
+DEAL:3d:L1::Error cell   divergence: 0.77530 
+DEAL:3d:L1::Error face-  values:     0.33652 0.29311 0.18733 
+DEAL:3d:L1::Error face-  gradients:  16.569 15.008 8.8003 
+DEAL:3d:L1::Error face-  divergence: 4.1988 
+DEAL:3d:L1::Error face+  values:     0.35015 0.36210 0.19791 
+DEAL:3d:L1::Error face+  gradients:  14.691 13.812 8.7965 
+DEAL:3d:L1::Error face+  divergence: 3.8897 
+DEAL:3d:L1::Error face b values:     0.80618 0.81509 0.54260 
+DEAL:3d:L1::Error face b gradients:  13.500 12.461 8.3701 
+DEAL:3d:L1::Error face b divergence: 4.1834 
 DEAL:3d:L1::
 DEAL:3d:L2::Testing FE_RaviartThomasNodal<3>(2)
-DEAL:3d:L2::Error cell   values:     0.15947 0.13646 0.18046 
-DEAL:3d:L2::Error cell   gradients:  9.1649 7.9294 10.660 
-DEAL:3d:L2::Error cell   divergence: 12.366 
-DEAL:3d:L2::Error face-  values:     4.0172 2.6015 4.7501 
-DEAL:3d:L2::Error face-  gradients:  237.82 163.03 286.37 
-DEAL:3d:L2::Error face-  divergence: 299.49 
-DEAL:3d:L2::Error face+  values:     3.2666 3.7201 4.0280 
-DEAL:3d:L2::Error face+  gradients:  188.38 218.02 236.01 
-DEAL:3d:L2::Error face+  divergence: 311.63 
-DEAL:3d:L2::Error face b values:     0.58416 0.51535 0.64034 
-DEAL:3d:L2::Error face b gradients:  22.761 20.071 25.067 
-DEAL:3d:L2::Error face b divergence: 25.294 
+DEAL:3d:L2::Error cell   values:     0.015993 0.018587 0.010512 
+DEAL:3d:L2::Error cell   gradients:  0.55699 0.56924 0.35626 
+DEAL:3d:L2::Error cell   divergence: 0.11065 
+DEAL:3d:L2::Error face-  values:     0.088936 0.081740 0.051353 
+DEAL:3d:L2::Error face-  gradients:  7.6520 7.0756 4.3076 
+DEAL:3d:L2::Error face-  divergence: 1.1487 
+DEAL:3d:L2::Error face+  values:     0.10464 0.11723 0.063801 
+DEAL:3d:L2::Error face+  gradients:  7.5047 7.6731 4.7035 
+DEAL:3d:L2::Error face+  divergence: 1.3218 
+DEAL:3d:L2::Error face b values:     0.11612 0.13595 0.089508 
+DEAL:3d:L2::Error face b gradients:  3.5132 3.7409 2.6446 
+DEAL:3d:L2::Error face b divergence: 0.87042 
 DEAL:3d:L2::

@@ -50,7 +50,7 @@ class MatrixFreeTest
 {
 public:
   MatrixFreeTest(const MatrixFree<dim, Number> &data_in)
-    : data(data_in){};
+    : data(data_in) {};
 
   // make function virtual to allow derived
   // classes to define a different function
@@ -168,8 +168,8 @@ test()
   DoFHandler<dim> dof(tria);
   dof.distribute_dofs(fe);
 
-  AffineConstraints<double> constraints;
-  DoFTools::make_hanging_node_constraints(dof, constraints);
+  AffineConstraints<double> constraints =
+    DoFTools::make_default_constraints(dof);
   VectorTools::interpolate_boundary_values(dof,
                                            1,
                                            Functions::ZeroFunction<dim>(),

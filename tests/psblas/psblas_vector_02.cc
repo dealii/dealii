@@ -42,7 +42,7 @@ main(int argc, char **argv)
   AssertThrow(Utilities::MPI::n_mpi_processes(mpi_communicator) == 2,
               ExcMessage("This test needs to be run with 2 MPI processes."));
 
-  initlog();
+  mpi_initlog();
   int id;
   MPI_Comm_rank(mpi_communicator, &id);
   IndexSet locally_owned_dofs(25);
@@ -78,8 +78,8 @@ main(int argc, char **argv)
   for (const double val : test_ghosted)
     {
       if (locally_owned_dofs.is_element(idx))
-        Assert(val - psblas_vector(idx) < 1e-15,
-               ExcMessage("Entries do not match!"));
+        AssertThrow(std::abs(val - psblas_vector(idx)) < 1e-15,
+                    ExcMessage("Entries do not match!"));
       ++idx;
     }
 
@@ -88,11 +88,14 @@ main(int argc, char **argv)
   AssertThrow(test_ghosted.size() == 0, ExcInternalError());
   test_ghosted = psblas_vector;
 
-  AssertThrow(test_ghosted.l1_norm() - psblas_vector.l1_norm() < 1e-15,
+  AssertThrow(std::abs(test_ghosted.l1_norm() - psblas_vector.l1_norm()) <
+                1e-15,
               ExcMessage("Norms do not match!"));
-  AssertThrow(test_ghosted.l2_norm() - psblas_vector.l2_norm() < 1e-15,
+  AssertThrow(std::abs(test_ghosted.l2_norm() - psblas_vector.l2_norm()) <
+                1e-15,
               ExcMessage("Norms do not match!"));
-  AssertThrow(test_ghosted.linfty_norm() - psblas_vector.linfty_norm() < 1e-15,
+  AssertThrow(std::abs(test_ghosted.linfty_norm() -
+                       psblas_vector.linfty_norm()) < 1e-15,
               ExcMessage("Norms do not match!"));
 
   // Test size()

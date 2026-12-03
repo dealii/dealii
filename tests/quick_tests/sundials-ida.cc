@@ -136,8 +136,7 @@ private:
 int
 main(int argc, char **argv)
 {
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(
-    argc, argv, numbers::invalid_unsigned_int);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
 
   HarmonicOscillator ode(2 * numbers::PI);
   ode.run();

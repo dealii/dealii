@@ -327,14 +327,9 @@ namespace Step17
     DoFRenumbering::subdomain_wise(dof_handler);
 
     // We need to initialize the objects denoting hanging node constraints for
-    // the present grid. As with the triangulation and DoFHandler objects, we
-    // will simply store <i>all</i> constraints on each process; again, this
-    // will not scale, but we show in step-40 how one can work around this by
-    // only storing on each MPI process the constraints for degrees of freedom
-    // that actually matter on this particular process.
-    hanging_node_constraints.clear();
-    DoFTools::make_hanging_node_constraints(dof_handler,
-                                            hanging_node_constraints);
+    // the present grid. The helper initializes the constraints using the
+    // locally owned and relevant degrees of freedom.
+    hanging_node_constraints = DoFTools::make_default_constraints(dof_handler);
     hanging_node_constraints.close();
 
     // Now we create the sparsity pattern for the system matrix. Note that we
@@ -430,9 +425,9 @@ namespace Step17
   {
     const QGauss<dim> quadrature_formula(fe.degree + 1);
     FEValues<dim>     fe_values(fe,
-                            quadrature_formula,
-                            update_values | update_gradients |
-                              update_quadrature_points | update_JxW_values);
+                                quadrature_formula,
+                                update_values | update_gradients |
+                                  update_quadrature_points | update_JxW_values);
 
     const unsigned int dofs_per_cell = fe.n_dofs_per_cell();
     const unsigned int n_q_points    = quadrature_formula.size();

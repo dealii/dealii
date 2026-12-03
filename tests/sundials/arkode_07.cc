@@ -156,7 +156,11 @@ main()
   // after 5.2.0 a special interpolation mode should be used for stiff problems
 #if DEAL_II_SUNDIALS_VERSION_GTE(5, 2, 0)
   ode.custom_setup = [&](void *arkode_mem) {
+#  if DEAL_II_SUNDIALS_VERSION_GTE(7, 1, 0)
+    ARKodeSetInterpolantType(arkode_mem, ARK_INTERP_LAGRANGE);
+#  else
     ARKStepSetInterpolantType(arkode_mem, ARK_INTERP_LAGRANGE);
+#  endif
   };
 #endif
 

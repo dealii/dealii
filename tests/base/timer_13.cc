@@ -51,8 +51,7 @@ test()
 
   std::string s = ss.str();
   std::replace_if(s.begin(), s.end(), ::isdigit, ' ');
-  std::replace_if(
-    s.begin(), s.end(), [](char x) { return x == '.'; }, ' ');
+  std::replace_if(s.begin(), s.end(), [](char x) { return x == '.'; }, ' ');
 
   deallog << s << std::endl << std::endl;
 }
@@ -60,7 +59,7 @@ test()
 int
 main(int argc, char **argv)
 {
-  Utilities::MPI::MPI_InitFinalize mpi(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi(argc, argv, testing_max_num_threads());
 
   mpi_initlog();
 

@@ -93,8 +93,7 @@ module;
 
 export module dealii.external.std;
 
-export
-{
+export {
   namespace std
   {
     // Some types
@@ -443,7 +442,7 @@ export
         using std::literals::string_view_literals::operator""sv;
 
       } // namespace string_view_literals
-    }   // namespace literals
+    } // namespace literals
 
     // Algorithms
     using std::accumulate;
@@ -473,6 +472,7 @@ export
     using std::make_heap;
     using std::max_element;
     using std::memcpy;
+    using std::memmove;
     using std::min_element;
     using std::minmax_element;
     using std::mismatch;
@@ -614,6 +614,7 @@ export
       using std::filesystem::exists;
       using std::filesystem::file_size;
       using std::filesystem::is_directory;
+      using std::filesystem::is_regular_file;
       using std::filesystem::path;
       using std::filesystem::recursive_directory_iterator;
       using std::filesystem::remove;

@@ -52,7 +52,7 @@ public:
     , fe_val(data.get_dof_handler().get_fe(),
              Quadrature<dim>(data.get_quadrature(0)),
              update_values | update_gradients | update_hessians |
-               update_JxW_values){};
+               update_JxW_values) {};
 
   void
   operator()(const MatrixFree<dim, Number>               &data,
@@ -200,8 +200,8 @@ test()
   // std::cout << "Number of cells: " << tria.n_active_cells() << std::endl;
   // std::cout << "Number of degrees of freedom: " << dof.n_dofs() << std::endl;
 
-  AffineConstraints<double> constraints;
-  DoFTools::make_hanging_node_constraints(dof, constraints);
+  AffineConstraints<double> constraints =
+    DoFTools::make_default_constraints(dof);
   constraints.close();
 
   MatrixFree<dim, number> mf_data;

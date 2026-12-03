@@ -162,8 +162,10 @@ ExactSolution<dim>::value(const Point<dim>  &p,
     {
       case 0:
         val = cos(numbers::PI * p[0]) * sin(numbers::PI * p[1]) + bc_constant;
+        break;
       case 1:
         val = -sin(numbers::PI * p[0]) * cos(numbers::PI * p[1]) + bc_constant;
+        break;
     }
   return val;
 }
@@ -193,9 +195,11 @@ ExactSolution<dim>::value_list(const std::vector<Point<dim>> &points,
           case 0:
             values[i] =
               cos(numbers::PI * p[0]) * sin(numbers::PI * p[1]) + bc_constant;
+            break;
           case 1:
             values[i] =
               -sin(numbers::PI * p[0]) * cos(numbers::PI * p[1]) + bc_constant;
+            break;
         }
     }
 }
@@ -325,11 +329,11 @@ template <int dim>
 void
 MaxwellProblem<dim>::assemble_system()
 {
-  const QGauss<dim>          quadrature_formula(quad_order);
-  FEValues<dim>              fe_values(fe,
-                          quadrature_formula,
-                          update_values | update_gradients |
-                            update_quadrature_points | update_JxW_values);
+  const QGauss<dim> quadrature_formula(quad_order);
+  FEValues<dim>     fe_values(fe,
+                              quadrature_formula,
+                              update_values | update_gradients |
+                                update_quadrature_points | update_JxW_values);
   FEValuesViews::Vector<dim> fe_views(fe_values, 0);
   const unsigned int         dofs_per_cell = fe.dofs_per_cell;
   const unsigned int         n_q_points    = quadrature_formula.size();

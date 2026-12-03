@@ -73,14 +73,11 @@ test()
   dof_handler.distribute_dofs(fe);
 
   IndexSet locally_owned_dofs = dof_handler.locally_owned_dofs();
-  IndexSet locally_relevant_dofs;
-  DoFTools::extract_locally_relevant_dofs(dof_handler, locally_relevant_dofs);
-
 
   PSCToolkitWrappers::SparsityPattern sparsity_pattern(locally_owned_dofs,
                                                        mpi_communicator);
   PSCToolkitWrappers::SparseMatrix    psblas_matrix(sparsity_pattern,
-                                                 mpi_communicator);
+                                                    mpi_communicator);
 
   // Assemble system
   QGauss<dim>   quadrature_formula(fe.degree + 1);
@@ -133,35 +130,7 @@ main(int argc, char **argv)
 
   MPILogInitAll log;
 
-  try
-    {
-      test<2>();
-    }
-  catch (const std::exception &exc)
-    {
-      deallog << std::endl
-              << std::endl
-              << "----------------------------------------------------"
-              << std::endl;
-      deallog << "Exception on processing: " << std::endl
-              << exc.what() << std::endl
-              << "Aborting!" << std::endl
-              << "----------------------------------------------------"
-              << std::endl;
-      return 1;
-    }
-  catch (...)
-    {
-      deallog << std::endl
-              << std::endl
-              << "----------------------------------------------------"
-              << std::endl;
-      deallog << "Unknown exception!" << std::endl
-              << "Aborting!" << std::endl
-              << "----------------------------------------------------"
-              << std::endl;
-      return 1;
-    }
+  test<2>();
 
   return 0;
 }

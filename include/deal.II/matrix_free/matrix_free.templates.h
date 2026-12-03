@@ -31,6 +31,7 @@
 #include <deal.II/fe/fe_dgp.h>
 #include <deal.II/fe/fe_dgq.h>
 #include <deal.II/fe/fe_poly.h>
+#include <deal.II/fe/fe_poly_tensor.h>
 #include <deal.II/fe/fe_q_dg0.h>
 
 #include <deal.II/hp/q_collection.h>
@@ -1144,6 +1145,39 @@ namespace internal
 
 #endif
 
+  /**
+   * Return a bit mask of the faces of @p cell on which
+   * FE_PolyTensor::get_dof_sign_changes() changes the sign of the degrees of
+   * freedom of the Raviart-Thomas element @p fe, with bit @p f for face @p f.
+   * The signs are computed into @p dof_signs. For FE_RaviartThomasNodal,
+   * either all or none of the degrees of freedom on a face change their sign.
+   */
+  template <int dim>
+  unsigned char
+  compute_face_dof_sign_change_mask(
+    const FiniteElement<dim>                         &fe,
+    const typename Triangulation<dim>::cell_iterator &cell,
+    std::vector<double>                              &dof_signs)
+  {
+    const auto *fe_poly_tensor = dynamic_cast<const FE_PolyTensor<dim> *>(&fe);
+    Assert(fe_poly_tensor != nullptr, ExcInternalError());
+    fe_poly_tensor->get_dof_sign_changes(cell, dof_signs);
+
+    unsigned char mask = 0;
+    for (const unsigned int f : cell->face_indices())
+      {
+        const double sign = dof_signs[fe.face_to_cell_index(0, f)];
+        for (unsigned int j = 1; j < fe.n_dofs_per_face(f); ++j)
+          Assert(dof_signs[fe.face_to_cell_index(j, f)] == sign,
+                 ExcNotImplemented());
+        if (sign < 0)
+          mask |= 1u << f;
+      }
+    return mask;
+  }
+
+
+
   template <int dim, typename number>
   std::vector<bool>
   compute_dof_info(
@@ -1185,6 +1219,12 @@ namespace internal
     std::vector<types::global_dof_index> local_dof_indices;
     std::vector<std::vector<std::vector<unsigned int>>> lexicographic(
       n_dof_handlers);
+
+    // the Raviart-Thomas base element of each finite element (nullptr if
+    // there is none) and the signs of its degrees of freedom on a cell
+    std::vector<std::vector<const FiniteElement<dim> *>>
+                        raviart_thomas_elements(n_dof_handlers);
+    std::vector<double> dof_signs;
 
     std::vector<bool> is_fe_dg(n_dof_handlers, false);
 
@@ -1330,6 +1370,23 @@ namespace internal
           if (dof_info[no].vector_partitioner->in_local_range(line.index))
             dof_info[no].constrained_dofs.push_back(
               dof_info[no].vector_partitioner->global_to_local(line.index));
+
+        // store the Raviart-Thomas base element of each finite element and, if
+        // there is one, initialize the face sign change masks of all cells
+        dof_info[no].face_dof_sign_change_masks.clear();
+        raviart_thomas_elements[no].assign(fes.size(), nullptr);
+        for (unsigned int fe_index = 0; fe_index < fes.size(); ++fe_index)
+          for (unsigned int c = 0; c < dof_info[no].n_base_elements; ++c)
+            if (shape_infos(dof_info[no].global_base_element_offset + c,
+                            fe_index)
+                  .element_type ==
+                MatrixFreeFunctions::ElementType::tensor_raviart_thomas)
+              {
+                raviart_thomas_elements[no][fe_index] =
+                  &fes[fe_index].base_element(c);
+                dof_info[no].face_dof_sign_change_masks.assign(n_active_cells,
+                                                               0);
+              }
       }
 
     // extract all the global indices associated with the computation, and form
@@ -1401,6 +1458,13 @@ namespace internal
                 local_dof_indices_resolved.resize(dofs_per_cell);
                 cell_it->get_dof_indices(local_dof_indices_resolved);
 
+                if (raviart_thomas_elements[no][fe_index] != nullptr)
+                  dof_info[no].face_dof_sign_change_masks[counter] =
+                    compute_face_dof_sign_change_mask<dim>(
+                      *raviart_thomas_elements[no][fe_index],
+                      cell_it,
+                      dof_signs);
+
                 local_dof_indices.resize(dofs_per_cell);
                 for (unsigned int i = 0; i < dofs_per_cell; ++i)
                   local_dof_indices[i] =
@@ -1433,6 +1497,11 @@ namespace internal
                 local_dof_indices_resolved.resize(dofs_per_cell);
                 cell_it->get_mg_dof_indices(local_dof_indices_resolved);
 
+                if (raviart_thomas_elements[no][0] != nullptr)
+                  dof_info[no].face_dof_sign_change_masks[counter] =
+                    compute_face_dof_sign_change_mask<dim>(
+                      *raviart_thomas_elements[no][0], cell_it, dof_signs);
+
                 if (cell_categorization_enabled)
                   {
                     AssertIndexRange(cell_it->index(),
@@ -1464,6 +1533,16 @@ namespace internal
         if (cell_at_subdomain_boundary == true &&
             counter < cell_level_index_end_local)
           subdomain_boundary_cells.push_back(counter);
+      }
+
+    // clear face_dof_sign_change_masks if no cell needs a sign change
+    for (unsigned int no = 0; no < n_dof_handlers; ++no)
+      {
+        auto &vec = dof_info[no].face_dof_sign_change_masks;
+        if (std::all_of(vec.begin(), vec.end(), [](const auto i) {
+              return i == 0;
+            }))
+          vec.clear();
       }
 
     // clear hanging_node_constraint_masks if there are no hanging nodes
@@ -2167,6 +2246,29 @@ MatrixFree<dim, Number, VectorizedArrayType>::initialize_indices(
             (v == internal::MatrixFreeFunctions::DoFInfo::IndexStorageVariants::
                     contiguous);
       }
+
+    // Furthermore, the shared-memory indices set up below identify a cell by
+    // the first index of its contiguous range in dof_info[0] divided by the
+    // number of unknowns per cell, and multiply this cell index by the number
+    // of unknowns per cell of each dof_info object. This requires that the
+    // cells own disjoint blocks of unknowns, numbered in the same order of
+    // cells for all dof_info objects, as is the case for DG elements. It is
+    // not the case for continuous elements in 1d, whose neighboring cells
+    // share an unknown although the unknowns of each cell are contiguous.
+    if (is_non_buffering_sm_supported)
+      for (const auto &di : dof_info)
+        for (unsigned int cell = 0;
+             cell < n_cell_batches() + n_ghost_cell_batches();
+             ++cell)
+          for (unsigned int v = 0; v < n_active_entries_per_cell_batch(cell);
+               ++v)
+            {
+              const unsigned int index = cell * n_lanes + v;
+              is_non_buffering_sm_supported &=
+                (di.dof_indices_contiguous[2][index] ==
+                 dof_info[0].dof_indices_contiguous[2][index] /
+                   dof_info[0].dofs_per_cell[0] * di.dofs_per_cell[0]);
+            }
 
     is_non_buffering_sm_supported =
       Utilities::MPI::logical_and(is_non_buffering_sm_supported,

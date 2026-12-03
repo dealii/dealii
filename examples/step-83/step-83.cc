@@ -272,8 +272,7 @@ namespace Step83
     solution.reinit(dof_handler.n_dofs());
     system_rhs.reinit(dof_handler.n_dofs());
 
-    constraints.clear();
-    DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+    constraints = DoFTools::make_default_constraints(dof_handler);
 
     VectorTools::interpolate_boundary_values(dof_handler,
                                              BoundaryIds::cathode,
@@ -718,13 +717,13 @@ namespace Step83
   void CathodeRaySimulator<dim>::serialize(Archive &ar,
                                            const unsigned int /* version */)
   {
-    ar &solution;
-    ar &particle_handler;
-    ar &next_unused_particle_id;
-    ar &n_recently_lost_particles;
-    ar &n_total_lost_particles;
-    ar &n_particles_lost_through_anode;
-    ar &time;
+    ar & solution;
+    ar & particle_handler;
+    ar & next_unused_particle_id;
+    ar & n_recently_lost_particles;
+    ar & n_total_lost_particles;
+    ar & n_particles_lost_through_anode;
+    ar & time;
   }
 
 

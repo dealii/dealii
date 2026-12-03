@@ -664,26 +664,21 @@ namespace Step43
       DoFRenumbering::Cuthill_McKee(darcy_dof_handler);
       DoFRenumbering::component_wise(darcy_dof_handler, darcy_block_component);
 
-      darcy_constraints.clear();
-      DoFTools::make_hanging_node_constraints(darcy_dof_handler,
-                                              darcy_constraints);
+      darcy_constraints = DoFTools::make_default_constraints(darcy_dof_handler);
       darcy_constraints.close();
     }
     {
       saturation_dof_handler.distribute_dofs(saturation_fe);
 
-      saturation_constraints.clear();
-      DoFTools::make_hanging_node_constraints(saturation_dof_handler,
-                                              saturation_constraints);
+      saturation_constraints =
+        DoFTools::make_default_constraints(saturation_dof_handler);
       saturation_constraints.close();
     }
     {
-      darcy_preconditioner_constraints.clear();
-
       const FEValuesExtractors::Scalar pressure(dim);
 
-      DoFTools::make_hanging_node_constraints(darcy_dof_handler,
-                                              darcy_preconditioner_constraints);
+      darcy_preconditioner_constraints =
+        DoFTools::make_default_constraints(darcy_dof_handler);
       DoFTools::make_zero_boundary_constraints(darcy_dof_handler,
                                                darcy_preconditioner_constraints,
                                                darcy_fe.component_mask(
@@ -839,13 +834,13 @@ namespace Step43
 
     const QGauss<dim> quadrature_formula(darcy_degree + 2);
     FEValues<dim>     darcy_fe_values(darcy_fe,
-                                  quadrature_formula,
-                                  update_JxW_values | update_values |
-                                    update_gradients |
-                                    update_quadrature_points);
+                                      quadrature_formula,
+                                      update_JxW_values | update_values |
+                                        update_gradients |
+                                        update_quadrature_points);
     FEValues<dim>     saturation_fe_values(saturation_fe,
-                                       quadrature_formula,
-                                       update_values);
+                                           quadrature_formula,
+                                           update_values);
 
     const unsigned int dofs_per_cell = darcy_fe.n_dofs_per_cell();
     const unsigned int n_q_points    = quadrature_formula.size();
@@ -939,7 +934,7 @@ namespace Step43
 #ifdef DEAL_II_TRILINOS_WITH_EPETRA
     top_left_preconditioner = std::make_shared<PreconditionType>();
 #else
-    top_left_preconditioner     = std::make_shared<PreconditionType>("FAST_IC");
+    top_left_preconditioner = std::make_shared<PreconditionType>("FAST_IC");
 #endif
     top_left_preconditioner->initialize(
       darcy_preconditioner_matrix.block(0, 0));
@@ -1640,8 +1635,8 @@ namespace Step43
     {
       const QMidpoint<dim>        quadrature_formula;
       FEValues<dim>               fe_values(saturation_fe,
-                              quadrature_formula,
-                              update_gradients);
+                                            quadrature_formula,
+                                            update_gradients);
       std::vector<Tensor<1, dim>> grad_saturation(1);
 
       TrilinosWrappers::MPI::Vector extrapolated_saturation_solution(

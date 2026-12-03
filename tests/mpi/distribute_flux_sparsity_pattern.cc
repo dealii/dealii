@@ -236,7 +236,7 @@ namespace LinearAdvectionTest
       {
         if (current_cell->is_locally_owned())
           {
-            for (const unsigned int face_n : GeometryInfo<dim>::face_indices())
+            for (const unsigned int face_n : current_cell->face_indices())
               {
                 const int neighbor_index = current_cell->neighbor_index(face_n);
                 if (neighbor_index != -1) // interior face
@@ -331,9 +331,8 @@ namespace LinearAdvectionTest
 int
 main(int argc, char **argv)
 {
-  initlog();
-
-  Utilities::MPI::MPI_InitFinalize         mpi_initialization(argc, argv, 1);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
+  mpi_initlog();
   LinearAdvectionTest::AdvectionProblem<2> advection_problem;
   advection_problem.run();
   deallog << "OK" << std::endl;

@@ -103,12 +103,21 @@ main()
   // which varies between environments much more than the other ARKODE
   // tests. Work around it by setting a fairly stringent maximum time step.
   ode.custom_setup = [&](void *arkode_mem) {
+#if DEAL_II_SUNDIALS_VERSION_GTE(7, 1, 0)
+    int ierr = ARKodeSetMinStep(arkode_mem, 1e-8);
+    AssertThrow(ierr == 0, ExcInternalError());
+    ierr = ARKodeSetMaxStep(arkode_mem, 1e-4);
+    AssertThrow(ierr == 0, ExcInternalError());
+    ierr = ARKodeSetMaxNumSteps(arkode_mem, 5000);
+    AssertThrow(ierr == 0, ExcInternalError());
+#else
     int ierr = ARKStepSetMinStep(arkode_mem, 1e-8);
     AssertThrow(ierr == 0, ExcInternalError());
     ierr = ARKStepSetMaxStep(arkode_mem, 1e-4);
     AssertThrow(ierr == 0, ExcInternalError());
     ierr = ARKStepSetMaxNumSteps(arkode_mem, 5000);
     AssertThrow(ierr == 0, ExcInternalError());
+#endif
   };
 
   VectorType y(3);

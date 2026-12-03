@@ -24,8 +24,10 @@
 
 #include "../tests.h"
 
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wextra-semi"
+#ifdef __clang__
+#  pragma clang diagnostic push
+#  pragma clang diagnostic ignored "-Wextra-semi"
+#endif
 #include <symengine/complex_double.h>
 #include <symengine/derivative.h>
 #include <symengine/eval_double.h>
@@ -35,7 +37,9 @@
 #include <symengine/symbol.h>
 #include <symengine/symengine_casts.h>
 #include <symengine/visitor.h>
-#pragma clang diagnostic pop
+#ifdef __clang__
+#  pragma clang diagnostic pop
+#endif
 
 #include <fstream>
 #include <iomanip>

@@ -18,6 +18,7 @@
 //
 
 #include <deal.II/base/conditional_ostream.h>
+#include <deal.II/base/enable_observer_pointer.h>
 
 #include <deal.II/distributed/grid_refinement.h>
 
@@ -102,7 +103,7 @@ namespace Step22
 
 
   template <class Matrix, class Preconditioner>
-  class InverseMatrix : public Preconditioner
+  class InverseMatrix : public EnableObserverPointer
   {
   public:
     InverseMatrix(const Matrix         &m,
@@ -142,9 +143,9 @@ namespace Step22
     const TrilinosWrappers::MPI::Vector &src) const
   {
     SolverControl                           solver_control(src.size(),
-                                 1e-6 * src.l2_norm(),
-                                 false,
-                                 false);
+                                                           1e-6 * src.l2_norm(),
+                                                           false,
+                                                           false);
     SolverCG<TrilinosWrappers::MPI::Vector> cg(solver_control);
 
     tmp = 0.;
@@ -557,7 +558,7 @@ namespace Step22
     // first collect all points locally
     for (; cell != endc; ++cell)
       if (cell->is_locally_owned() && cell->at_boundary())
-        for (const unsigned int face_no : GeometryInfo<dim>::face_indices())
+        for (const unsigned int face_no : cell->face_indices())
           {
             const typename DoFHandler<dim>::face_iterator face =
               cell->face(face_no);

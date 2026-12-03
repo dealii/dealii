@@ -1,0 +1,9 @@
+Fixed: FEEvaluation and FEFaceEvaluation did not change the sign of the
+degrees of freedom of FE_RaviartThomasNodal on certain faces: in 2d on faces
+between cells rotated against each other, in 3d on some faces not in standard
+orientation. On such meshes, e.g., the ones of GridGenerator::hyper_ball() and
+GridGenerator::hyper_ball_balanced(), the results were wrong, also in
+VectorTools::project(), which uses MatrixFree for this element. This is now
+fixed.
+<br>
+(Richard Schussnig, 2026/11/29)

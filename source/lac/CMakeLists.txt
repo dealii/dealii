@@ -29,6 +29,7 @@ set(_unity_include_src
   relaxation_block.cc
   read_write_vector.cc
   solver.cc
+  solver_cg.cc
   solver_control.cc
   solver_gmres.cc
   sparse_decomposition.cc
@@ -71,6 +72,7 @@ set(_inst
   relaxation_block.inst.in
   read_write_vector.inst.in
   solver.inst.in
+  solver_cg.inst.in
   solver_gmres.inst.in
   sparse_matrix_ez.inst.in
   sparse_matrix.inst.in
@@ -116,10 +118,24 @@ if(DEAL_II_WITH_SLEPC)
 endif()
 
 if(DEAL_II_WITH_GINKGO)
-  set(_unity_include_src
-    ${_unity_include_src}
+  set(_separate_src
+    ${_separate_src}
     ginkgo_solver.cc
   )
+
+  #
+  # Ginkgo's solver classes call self()->get_executor() in the constructor
+  # of a base class (EnableSolverBase), i.e., they access a sibling base
+  # class subobject of the derived class that has already been constructed.
+  # gcc-16 cannot see this when compiling the base class constructor out of
+  # line and issues false positive -Wuninitialized warnings. Compile the
+  # file without this warning (and separately from the unity build files
+  # so that the flag applies).
+  #
+  enable_if_supported(_flag_uninitialized "-Wno-uninitialized")
+  set_property(SOURCE "ginkgo_solver.cc"
+    APPEND PROPERTY COMPILE_OPTIONS "${_flag_uninitialized}"
+    )
 endif()
 
 # Also add Trilinos wrapper files
@@ -167,6 +183,7 @@ if(DEAL_II_TRILINOS_WITH_TPETRA)
 
   set(_inst
     ${_inst}
+    trilinos_tpetra_block_sparse_matrix.inst.in
     trilinos_tpetra_sparse_matrix.inst.in
   )
 

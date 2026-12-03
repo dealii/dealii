@@ -53,7 +53,7 @@ main(int argc, char **argv)
   AssertThrow(Utilities::MPI::n_mpi_processes(mpi_communicator) == 2,
               ExcMessage("This test needs to be run with 2 MPI processes."));
 
-  initlog();
+  mpi_initlog();
 
   static constexpr const unsigned int dim = 2;
   using VectorType                        = PSCToolkitWrappers::Vector;
@@ -87,8 +87,8 @@ main(int argc, char **argv)
 
   IndexSet locally_owned_dofs = dof_handler.locally_owned_dofs();
 
-  IndexSet locally_relevant_dofs;
-  DoFTools::extract_locally_relevant_dofs(dof_handler, locally_relevant_dofs);
+  IndexSet locally_relevant_dofs =
+    DoFTools::extract_locally_relevant_dofs(dof_handler);
 
   AffineConstraints<double> constraints;
   constraints.clear();
@@ -159,9 +159,9 @@ main(int argc, char **argv)
   psblas_rhs_vector.compress(VectorOperation::add);
 
   SolverControl        solver_control(1000,
-                               1e-6 * psblas_rhs_vector.l2_norm(),
-                               false,
-                               false);
+                                      1e-6 * psblas_rhs_vector.l2_norm(),
+                                      false,
+                                      false);
   SolverCG<VectorType> solver(solver_control);
 
   //  Use AMG preconditioner from PSBLAS

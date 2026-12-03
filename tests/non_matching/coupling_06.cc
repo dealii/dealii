@@ -92,10 +92,11 @@ test()
 
   GridTools::Cache<spacedim, spacedim> cache(space_tria);
 
-  TrilinosWrappers::SparsityPattern sparsity(space_locally_owned_dofs,
-                                             locally_owned_dofs,
-                                             comm,
-                                             std::pow(2 * fe.degree + 1, dim));
+  TrilinosWrappers::SparsityPattern sparsity(
+    space_locally_owned_dofs,
+    locally_owned_dofs,
+    comm,
+    Utilities::pow<types::global_dof_index>(2 * fe.degree + 1, dim));
   NonMatching::create_coupling_sparsity_pattern(
     cache, space_dh, dh, quad, sparsity);
   sparsity.compress();
@@ -105,7 +106,9 @@ test()
   coupling.compress(VectorOperation::add);
 
   TrilinosWrappers::SparsityPattern mass_sparsity(
-    locally_owned_dofs, comm, std::pow(2 * fe.degree + 1, dim));
+    locally_owned_dofs,
+    comm,
+    Utilities::pow<types::global_dof_index>(2 * fe.degree + 1, dim));
   DoFTools::make_sparsity_pattern(dh, mass_sparsity);
   mass_sparsity.compress();
 

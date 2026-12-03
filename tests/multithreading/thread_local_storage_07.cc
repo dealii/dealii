@@ -30,6 +30,9 @@ struct X
   {
     deallog << "Copying" << std::endl;
   };
+  X &
+  operator=(const X &) = default;
+
   int i;
 };
 

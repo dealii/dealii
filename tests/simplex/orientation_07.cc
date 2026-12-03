@@ -105,10 +105,12 @@ create_triangulation(const std::vector<Point<3>>    &vertices_,
                 auto ncell = tria.begin();
                 ncell++;
 
-                unsigned int nf;
+                unsigned int nf = numbers::invalid_unsigned_int;
                 for (unsigned int i = 0; i < ref_cell.n_faces(); ++i)
                   if (ncell->face(i) == face)
                     nf = i;
+                AssertThrow(nf != numbers::invalid_unsigned_int,
+                            ExcInternalError());
 
                 const auto current_orientation =
                   ncell->combined_face_orientation(nf);
@@ -118,7 +120,6 @@ create_triangulation(const std::vector<Point<3>>    &vertices_,
                     found_config = true;
                   }
               }
-            ++o;
           }
     }
 }

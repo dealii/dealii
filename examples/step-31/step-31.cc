@@ -857,9 +857,8 @@ namespace Step31
       stokes_dof_handler.distribute_dofs(stokes_fe);
       DoFRenumbering::component_wise(stokes_dof_handler, stokes_sub_blocks);
 
-      stokes_constraints.clear();
-      DoFTools::make_hanging_node_constraints(stokes_dof_handler,
-                                              stokes_constraints);
+      stokes_constraints =
+        DoFTools::make_default_constraints(stokes_dof_handler);
       const std::set<types::boundary_id> no_normal_flux_boundaries = {0};
       VectorTools::compute_no_normal_flux_constraints(stokes_dof_handler,
                                                       0,
@@ -870,9 +869,8 @@ namespace Step31
     {
       temperature_dof_handler.distribute_dofs(temperature_fe);
 
-      temperature_constraints.clear();
-      DoFTools::make_hanging_node_constraints(temperature_dof_handler,
-                                              temperature_constraints);
+      temperature_constraints =
+        DoFTools::make_default_constraints(temperature_dof_handler);
       temperature_constraints.close();
     }
 
@@ -1039,9 +1037,9 @@ namespace Step31
 
     const QGauss<dim> quadrature_formula(stokes_degree + 2);
     FEValues<dim>     stokes_fe_values(stokes_fe,
-                                   quadrature_formula,
-                                   update_JxW_values | update_values |
-                                     update_gradients);
+                                       quadrature_formula,
+                                       update_JxW_values | update_values |
+                                         update_gradients);
 
     const unsigned int dofs_per_cell = stokes_fe.n_dofs_per_cell();
     const unsigned int n_q_points    = quadrature_formula.size();
@@ -1413,9 +1411,9 @@ namespace Step31
 
     const QGauss<dim> quadrature_formula(temperature_degree + 2);
     FEValues<dim>     temperature_fe_values(temperature_fe,
-                                        quadrature_formula,
-                                        update_values | update_gradients |
-                                          update_JxW_values);
+                                            quadrature_formula,
+                                            update_values | update_gradients |
+                                              update_JxW_values);
 
     const unsigned int dofs_per_cell = temperature_fe.n_dofs_per_cell();
     const unsigned int n_q_points    = quadrature_formula.size();
@@ -1518,14 +1516,14 @@ namespace Step31
 
     const QGauss<dim> quadrature_formula(temperature_degree + 2);
     FEValues<dim>     temperature_fe_values(temperature_fe,
-                                        quadrature_formula,
-                                        update_values | update_gradients |
-                                          update_hessians |
-                                          update_quadrature_points |
-                                          update_JxW_values);
+                                            quadrature_formula,
+                                            update_values | update_gradients |
+                                              update_hessians |
+                                              update_quadrature_points |
+                                              update_JxW_values);
     FEValues<dim>     stokes_fe_values(stokes_fe,
-                                   quadrature_formula,
-                                   update_values);
+                                       quadrature_formula,
+                                       update_values);
 
     const unsigned int dofs_per_cell = temperature_fe.n_dofs_per_cell();
     const unsigned int n_q_points    = quadrature_formula.size();

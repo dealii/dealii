@@ -91,9 +91,8 @@ test()
   DoFHandler<dim> dof(tria);
   dof.distribute_dofs(fe);
 
-  IndexSet owned_set = dof.locally_owned_dofs();
-  IndexSet relevant_set;
-  DoFTools::extract_locally_relevant_dofs(dof, relevant_set);
+  IndexSet       owned_set    = dof.locally_owned_dofs();
+  const IndexSet relevant_set = DoFTools::extract_locally_relevant_dofs(dof);
 
   AffineConstraints<double> constraints(owned_set, relevant_set);
   DoFTools::make_hanging_node_constraints(dof, constraints);
@@ -145,7 +144,10 @@ test()
   TrilinosWrappers::SparseMatrix sparse_matrix;
   {
     TrilinosWrappers::SparsityPattern csp(
-      owned_set, MPI_COMM_WORLD, std::pow(2 * dof.get_fe().degree + 1, dim));
+      owned_set,
+      MPI_COMM_WORLD,
+      Utilities::pow<types::global_dof_index>(2 * dof.get_fe().degree + 1,
+                                              dim));
     DoFTools::make_sparsity_pattern(dof,
                                     csp,
                                     constraints,

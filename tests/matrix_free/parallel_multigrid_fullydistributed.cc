@@ -60,7 +60,7 @@ class LaplaceOperator : public EnableObserverPointer
 public:
   using value_type = number;
 
-  LaplaceOperator(){};
+  LaplaceOperator() {};
 
   void
   initialize(const Mapping<dim>                 &mapping,
@@ -101,7 +101,7 @@ public:
             const FiniteElement<dim> &fe = cell->get_fe();
             local_dofs.resize(fe.dofs_per_face);
 
-            for (const unsigned int face_no : GeometryInfo<dim>::face_indices())
+            for (const unsigned int face_no : cell->face_indices())
               if (cell->at_boundary(face_no) == true)
                 {
                   const typename DoFHandler<dim>::face_iterator face =

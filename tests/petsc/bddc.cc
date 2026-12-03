@@ -58,7 +58,7 @@ main(int argc, char *argv[])
 
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
 
-  initlog();
+  mpi_initlog();
   deallog << std::setprecision(10);
   parallel::distributed::Triangulation<2> triangulation(MPI_COMM_WORLD);
   FE_Q<2>                                 fe(1);
@@ -99,9 +99,9 @@ main(int argc, char *argv[])
 
   const QGauss<2> quadrature_formula(2);
   FEValues<2>     fe_values(fe,
-                        quadrature_formula,
-                        update_values | update_gradients |
-                          update_quadrature_points | update_JxW_values);
+                            quadrature_formula,
+                            update_values | update_gradients |
+                              update_quadrature_points | update_JxW_values);
 
   const unsigned int dofs_per_cell = fe.n_dofs_per_cell();
   const unsigned int n_q_points    = quadrature_formula.size();

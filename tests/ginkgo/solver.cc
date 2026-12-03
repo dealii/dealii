@@ -62,7 +62,8 @@ main(int argc, char **argv)
       gko::solver::Cg<>::build()
         .with_criteria(gko::stop::Iteration::build().with_max_iters(45u).on(
                          exec),
-                       gko::stop::ResidualNormReduction<>::build()
+                       gko::stop::ResidualNorm<>::build()
+                         .with_baseline(gko::stop::mode::initial_resnorm)
                          .with_reduction_factor(1e-5)
                          .on(exec))
         .on(exec);
@@ -73,8 +74,8 @@ main(int argc, char **argv)
     GinkgoWrappers::SolverGMRES<>    gmres_solver(control, executor);
     GinkgoWrappers::SolverIR<>       ir_solver_cg(control, executor, inner_cg);
     GinkgoWrappers::SolverCG<>       cg_solver_with_jacobi_precond(control,
-                                                             executor,
-                                                             jacobi);
+                                                                   executor,
+                                                                   jacobi);
 
     check_solver_within_range(cg_solver.solve(A, u, f),
                               control.last_step(),

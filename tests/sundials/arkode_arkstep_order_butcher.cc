@@ -161,7 +161,11 @@ run(const SUNDIALS::ARKStepper<VectorType>::AdditionalData &stepper_data,
   ode.custom_setup = [&](void *arkode_mem_ptr) {
     arkode_mem = arkode_mem_ptr;
 
+#if DEAL_II_SUNDIALS_VERSION_GTE(7, 1, 0)
+    int status = ARKodeSetMaxNumSteps(arkode_mem_ptr, 100000);
+#else
     int status = ARKStepSetMaxNumSteps(arkode_mem_ptr, 100000);
+#endif
     AssertARKode(status);
 
     if (extra_setup)
@@ -178,10 +182,43 @@ run(const SUNDIALS::ARKStepper<VectorType>::AdditionalData &stepper_data,
 
   result.final_state = {{y[0], y[1]}};
 
+#if DEAL_II_SUNDIALS_VERSION_GTE(7, 1, 0)
+  int ierr = ARKodeGetNumSteps(arkode_mem, &result.n_steps);
+  AssertThrow(ierr == 0, ExcInternalError());
+
+  ierr = ARKodeGetNumStepAttempts(arkode_mem, &result.n_step_attempts);
+  AssertThrow(ierr == 0, ExcInternalError());
+
+  ierr = ARKodeGetNumErrTestFails(arkode_mem, &result.n_error_test_failures);
+  AssertThrow(ierr == 0, ExcInternalError());
+
+#  if DEAL_II_SUNDIALS_VERSION_GTE(7, 2, 0)
+  // For ARKStep, partition 0 is the explicit and 1 the implicit part.
+  ierr =
+    ARKodeGetNumRhsEvals(arkode_mem, 0, &result.n_explicit_rhs_evaluations);
+  AssertThrow(ierr == 0, ExcInternalError());
+  ierr =
+    ARKodeGetNumRhsEvals(arkode_mem, 1, &result.n_implicit_rhs_evaluations);
+  AssertThrow(ierr == 0, ExcInternalError());
+#  else
+  ierr = ARKStepGetNumRhsEvals(arkode_mem,
+                               &result.n_explicit_rhs_evaluations,
+                               &result.n_implicit_rhs_evaluations);
+  AssertThrow(ierr == 0, ExcInternalError());
+#  endif
+
+  ierr =
+    ARKodeGetNumNonlinSolvIters(arkode_mem, &result.n_nonlinear_iterations);
+  AssertThrow(ierr == 0, ExcInternalError());
+
+  ierr = ARKodeGetNumNonlinSolvConvFails(arkode_mem,
+                                         &result.n_nonlinear_conv_failures);
+  AssertThrow(ierr == 0, ExcInternalError());
+#else
   int ierr = ARKStepGetNumSteps(arkode_mem, &result.n_steps);
   AssertThrow(ierr == 0, ExcInternalError());
 
-#if DEAL_II_SUNDIALS_VERSION_GTE(5, 2, 0)
+#  if DEAL_II_SUNDIALS_VERSION_GTE(5, 2, 0)
   ierr = ARKStepGetNumStepAttempts(arkode_mem, &result.n_step_attempts);
   AssertThrow(ierr == 0, ExcInternalError());
 
@@ -200,6 +237,7 @@ run(const SUNDIALS::ARKStepper<VectorType>::AdditionalData &stepper_data,
   ierr = ARKStepGetNumNonlinSolvConvFails(arkode_mem,
                                           &result.n_nonlinear_conv_failures);
   AssertThrow(ierr == 0, ExcInternalError());
+#  endif
 #endif
 
   return result;

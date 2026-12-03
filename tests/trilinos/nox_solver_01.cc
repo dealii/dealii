@@ -159,7 +159,9 @@ main(int argc, char **argv)
     TrilinosWrappers::MPI::Vector solution(is, MPI_COMM_WORLD);
     solution[0] = 2.0;
 
-    TrilinosWrappers::SparsityPattern dsp(is, MPI_COMM_WORLD);
+    TrilinosWrappers::SparsityPattern dsp(is,
+                                          MPI_COMM_WORLD,
+                                          /*n_entries_per_row=*/1);
     dsp.add(0, 0);
     dsp.compress();
 

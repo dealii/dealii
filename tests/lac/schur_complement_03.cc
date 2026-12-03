@@ -212,9 +212,9 @@ namespace Step22
     system_rhs    = 0;
     QGauss<dim>        quadrature_formula(degree + 2);
     FEValues<dim>      fe_values(fe,
-                            quadrature_formula,
-                            update_values | update_quadrature_points |
-                              update_JxW_values | update_gradients);
+                                 quadrature_formula,
+                                 update_values | update_quadrature_points |
+                                   update_JxW_values | update_gradients);
     const unsigned int dofs_per_cell = fe.dofs_per_cell;
     const unsigned int n_q_points    = quadrature_formula.size();
     FullMatrix<double> local_matrix(dofs_per_cell, dofs_per_cell);
@@ -371,7 +371,7 @@ namespace Step22
            triangulation.begin_active();
          cell != triangulation.end();
          ++cell)
-      for (const unsigned int f : GeometryInfo<dim>::face_indices())
+      for (const unsigned int f : cell->face_indices())
         if (cell->face(f)->center()[dim - 1] == 0)
           cell->face(f)->set_all_boundary_ids(1);
     triangulation.refine_global(4 - dim);

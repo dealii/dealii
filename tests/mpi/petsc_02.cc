@@ -38,11 +38,13 @@ test()
   csp.add(0, 0);
   csp.add(1, 1);
 
-  PETScWrappers::MPI::SparseMatrix     mat;
-  std::vector<types::global_dof_index> local_rows(numprocs, 0);
-  local_rows[0] = 2;
+  PETScWrappers::MPI::SparseMatrix mat;
+  // all rows are owned by the first process
+  IndexSet local_rows(2);
+  if (myid == 0)
+    local_rows.add_range(0, 2);
 
-  mat.reinit(MPI_COMM_WORLD, csp, local_rows, local_rows, myid);
+  mat.reinit(local_rows, local_rows, csp, MPI_COMM_WORLD);
 
   if (myid == 0)
     mat.add(0, 0, 1.0);

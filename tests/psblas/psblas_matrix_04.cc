@@ -85,15 +85,15 @@ test()
 
   IndexSet locally_owned_dofs = dof_handler.locally_owned_dofs();
 
-  IndexSet locally_relevant_dofs;
-  DoFTools::extract_locally_relevant_dofs(dof_handler, locally_relevant_dofs);
+  IndexSet locally_relevant_dofs =
+    DoFTools::extract_locally_relevant_dofs(dof_handler);
 
   AffineConstraints<double> constraints;
 
   // PSBLAS matrix and vectors
   PSCToolkitWrappers::SparseMatrix psblas_matrix;
   DynamicSparsityPattern           dsp_psblas(locally_relevant_dofs);
-
+  DoFTools::make_sparsity_pattern(dof_handler, dsp_psblas, constraints, false);
   SparsityTools::distribute_sparsity_pattern(dsp_psblas,
                                              locally_owned_dofs,
                                              mpi_communicator,
@@ -245,36 +245,8 @@ main(int argc, char **argv)
 
   MPILogInitAll log;
 
-  try
-    {
-      test<2>();
-      test<3>();
-    }
-  catch (const std::exception &exc)
-    {
-      deallog << std::endl
-              << std::endl
-              << "----------------------------------------------------"
-              << std::endl;
-      deallog << "Exception on processing: " << std::endl
-              << exc.what() << std::endl
-              << "Aborting!" << std::endl
-              << "----------------------------------------------------"
-              << std::endl;
-      return 1;
-    }
-  catch (...)
-    {
-      deallog << std::endl
-              << std::endl
-              << "----------------------------------------------------"
-              << std::endl;
-      deallog << "Unknown exception!" << std::endl
-              << "Aborting!" << std::endl
-              << "----------------------------------------------------"
-              << std::endl;
-      return 1;
-    }
+  test<2>();
+  test<3>();
 
   return 0;
 }

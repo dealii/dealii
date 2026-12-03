@@ -57,8 +57,8 @@ test()
   // std::cout << "Number of cells: " << tria.n_active_cells() << std::endl;
   // std::cout << "Number of degrees of freedom: " << dof.n_dofs() << std::endl;
 
-  AffineConstraints<double> constraints;
-  DoFTools::make_hanging_node_constraints(dof, constraints);
+  AffineConstraints<double> constraints =
+    DoFTools::make_default_constraints(dof);
   constraints.close();
 
   MatrixFree<dim, number> mf_data;
@@ -74,9 +74,9 @@ test()
   const unsigned int           n_cells = mf_data.n_cell_batches();
   FEEvaluation<dim, fe_degree> fe_eval(mf_data);
   FEValues<dim>                fe_values(mapping,
-                          fe,
-                          mf_data.get_quadrature(),
-                          update_quadrature_points);
+                                         fe,
+                                         mf_data.get_quadrature(),
+                                         update_quadrature_points);
 
   using vector_t = VectorizedArray<double>;
   for (unsigned int cell = 0; cell < n_cells; ++cell)

@@ -61,7 +61,7 @@ enum class LibraryBuildMode
  * library you are trying to compile against is a debug or a release
  * mode build.
  */
-constexpr LibraryBuildMode library_build_mode
+inline constexpr LibraryBuildMode library_build_mode
 #ifdef DEBUG
  = LibraryBuildMode::debug;
 #else
@@ -734,4 +734,12 @@ static_assert(
   "that you have set up your application with the same version of boost as "
   "deal.II.");
 
+#endif
+
+/*
+ * Ensure /Zc:__cplusplus flag is used when building with MSVC. If the flag is
+ * not used, the value of the __cplusplus macro defaults to a value of 199711L.
+ */
+#if defined(_MSC_VER) && (__cplusplus == 199711L)
+#error "Deal.II requires the /Zc:__cplusplus flag when building with MSVC."
 #endif

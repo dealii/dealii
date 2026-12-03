@@ -39,10 +39,10 @@
 
 // declare these global in order to reduce time needed upon construction of
 // these objects which is considerable
-FE_DGQ<3>          fe(1);
-QGauss<2>          quadrature(3);
-MappingQ<3>        mapping(2);
-FEFaceValues<3>    fe_face_values1(mapping,
+FE_DGQ<3>       fe(1);
+QGauss<2>       quadrature(3);
+MappingQ<3>     mapping(2);
+FEFaceValues<3> fe_face_values1(mapping,
                                 fe,
                                 quadrature,
                                 update_quadrature_points | update_JxW_values |
@@ -61,7 +61,7 @@ check_this(Triangulation<3> &tria)
 
   DoFHandler<3>::active_cell_iterator cell = dof_handler.begin_active();
   for (; cell != dof_handler.end(); ++cell)
-    for (const unsigned int face_no : GeometryInfo<3>::face_indices())
+    for (const unsigned int face_no : cell->face_indices())
       if (!cell->at_boundary(face_no) && cell->face(face_no)->has_children())
         for (unsigned int subface_no = 0;
              subface_no < cell->face(face_no)->n_active_descendants();

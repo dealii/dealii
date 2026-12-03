@@ -96,7 +96,7 @@ test()
     }
 
   auto create_reference_result = [&]() {
-    // assemble sparse matrix with mesh_loop
+    // assemble sparse matrix with MeshWorker
     SparsityPattern      sparsity;
     SparseMatrix<double> matrix;
     {
@@ -106,8 +106,7 @@ test()
     }
     const unsigned int n_q_points_1d = dof.get_fe().degree + 1;
     matrix.reinit(sparsity);
-    assemble_reference_matrix<dim, double, VectorizedArray<double>>(
-      dof, mapping, n_q_points_1d, matrix);
+    ReferenceMatrix::assemble(mapping, dof, n_q_points_1d, matrix);
 
     matrix.vmult(out, in);
   };

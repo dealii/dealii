@@ -15,6 +15,10 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated overload of ArpackSolver::solve() that takes
+// the system matrix, among others.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 // A diagonal generalized eigenproblem has known eigenvalues, independently
 // of the solver interface and the shift-and-invert implementation.
 struct DiagonalOperator

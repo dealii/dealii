@@ -322,9 +322,9 @@ namespace MPI_nonlinear_solver_selector_test
 
     const QGauss<dim> quadrature_formula(fe.degree + 1);
     FEValues<dim>     fe_values(fe,
-                            quadrature_formula,
-                            update_gradients | update_quadrature_points |
-                              update_JxW_values);
+                                quadrature_formula,
+                                update_gradients | update_quadrature_points |
+                                  update_JxW_values);
 
     const unsigned int dofs_per_cell = fe.n_dofs_per_cell();
     const unsigned int n_q_points    = quadrature_formula.size();
@@ -466,11 +466,10 @@ namespace MPI_nonlinear_solver_selector_test
 int
 main(int argc, char *argv[])
 {
-  initlog();
-
   using namespace MPI_nonlinear_solver_selector_test;
 
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
+  mpi_initlog();
 
   MinimalSurfaceProblem<2> laplace_problem_2d;
   laplace_problem_2d.run();

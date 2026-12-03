@@ -91,7 +91,8 @@ test(std::string solver_name, std::string preconditioner_name)
         const dealii::Point<dim> &center = cell->center();
         const double              x      = center[0];
 
-        const unsigned int id = std::floor((x - x0) / dL);
+        const unsigned int id =
+          static_cast<unsigned int>(std::floor((x - x0) / dL));
         cell->set_subdomain_id(id);
       }
   }
@@ -240,9 +241,9 @@ test(std::string solver_name, std::string preconditioner_name)
       }
 
     dealii::SolverControl   linear_solver_control(dof_handler.n_dofs(),
-                                                1e-15,
-                                                /*log_history*/ false,
-                                                /*log_results*/ false);
+                                                  1e-15,
+                                                  /*log_history*/ false,
+                                                  /*log_results*/ false);
     PETScWrappers::SolverCG linear_solver(linear_solver_control);
     linear_solver.initialize(*preconditioner);
 

@@ -142,11 +142,11 @@ namespace Step40
 
       const QGauss<dim - 1> face_quadrature_formula(fe.degree + 1);
       FEFaceValues<dim>     fe_face_values(fe,
-                                       face_quadrature_formula,
-                                       update_values |
-                                         update_quadrature_points |
-                                         update_normal_vectors |
-                                         update_JxW_values);
+                                           face_quadrature_formula,
+                                           update_values |
+                                             update_quadrature_points |
+                                             update_normal_vectors |
+                                             update_JxW_values);
 
       Tensor<1, dim>                       u;
       Point<dim>                           down{0, -1};
@@ -157,7 +157,7 @@ namespace Step40
         {
           if (cell->is_locally_owned())
             {
-              for (const unsigned int face : GeometryInfo<dim>::face_indices())
+              for (const unsigned int face : cell->face_indices())
                 {
                   if ((cell->face(face)->at_boundary()) ||
                       (cell->neighbor(face)->is_active() &&
@@ -217,14 +217,10 @@ namespace Step40
                                                locally_owned_dofs,
                                                mpi_communicator,
                                                locally_relevant_dofs);
-    system_matrix.reinit(
-      mpi_communicator,
-      csp,
-      Utilities::MPI::all_gather(mpi_communicator,
-                                 dof_handler.n_locally_owned_dofs()),
-      Utilities::MPI::all_gather(mpi_communicator,
-                                 dof_handler.n_locally_owned_dofs()),
-      Utilities::MPI::this_mpi_process(mpi_communicator));
+    system_matrix.reinit(locally_owned_dofs,
+                         locally_owned_dofs,
+                         csp,
+                         mpi_communicator);
   }
 
 

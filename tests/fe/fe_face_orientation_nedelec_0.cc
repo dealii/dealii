@@ -41,6 +41,8 @@ create_reference_triangulation(Triangulation<3> &triangulation)
 void
 create_triangulation(Triangulation<3> &triangulation)
 {
+  constexpr auto reference_cell = ReferenceCells::get_hypercube<3>();
+
   static const Point<3> vertices_parallelograms[] = {
     Point<3>(-1., -1., -1.), // 0
     Point<3>(0., -1., -1.),  Point<3>(1., -1., -1.),
@@ -78,7 +80,7 @@ create_triangulation(Triangulation<3> &triangulation)
 
   // create grid with all possible combinations of face_flip, face_orientation
   // and face_rotation flags
-  static const int cell_vertices[][GeometryInfo<3>::vertices_per_cell] = {
+  static const int cell_vertices[][reference_cell.n_vertices()] = {
     {0, 1, 9, 10, 3, 4, 12, 13},      // cell 1 standard
     {10, 11, 13, 14, 1, 2, 4, 5},     // cell 2 rotated by 270 deg
     {9, 10, 18, 19, 12, 13, 21, 22},  // cell 3 standard
@@ -92,7 +94,7 @@ create_triangulation(Triangulation<3> &triangulation)
   std::vector<CellData<3>> cells(n_cells, CellData<3>());
   for (unsigned i = 0; i < n_cells; ++i)
     {
-      for (const unsigned int j : GeometryInfo<3>::vertex_indices())
+      for (const unsigned int j : reference_cell.vertex_indices())
         cells[i].vertices[j] = cell_vertices[i][j];
       cells[i].material_id = 0;
     }
@@ -111,11 +113,11 @@ evaluate(const FE_Nedelec<3>  &fe,
   const QGauss<3>                  quadrature(2);
   const unsigned int               n_q_points = quadrature.size();
   Functions::FEFieldFunction<3>    fe_field_function(dof_handler, u);
-  FEValues<3>                      fe_values(fe,
+  FEValues<3> fe_values(fe,
                         quadrature,
                         update_quadrature_points | update_values);
-  std::vector<Vector<double>>      values(n_q_points, Vector<double>(3));
-  std::vector<Tensor<1, 3>>        values_ref(n_q_points);
+  std::vector<Vector<double>> values(n_q_points, Vector<double>(3));
+  std::vector<Tensor<1, 3>>   values_ref(n_q_points);
 
   for (DoFHandler<3>::active_cell_iterator cell =
          dof_handler_ref.begin_active();

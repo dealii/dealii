@@ -1130,9 +1130,9 @@ namespace Utilities
         // vertices.
         typename Utilities::MPI::RemotePointEvaluation<dim>::AdditionalData
              additional_data(tolerance,
-                          /*enforce_unique_mapping*/ false,
-                          /* rtree_level */ 0,
-                          marked_vertices);
+                             /*enforce_unique_mapping*/ false,
+                             /* rtree_level */ 0,
+                             marked_vertices);
         auto rpe = std::make_shared<Utilities::MPI::RemotePointEvaluation<dim>>(
           additional_data);
 

@@ -26,6 +26,10 @@
 
 #include "../tests.h"
 
+// This test checks TrilinosWrappers::SparseMatrix with the deprecated
+// LinearAlgebra::EpetraWrappers::Vector class.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 
 void
 test(LinearAlgebra::EpetraWrappers::Vector &v,

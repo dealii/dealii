@@ -76,7 +76,7 @@ test(const Triangulation<dim> &tr)
   dof.distribute_dofs(fe);
 
   const QGauss<dim> quadrature(2);
-  FEValues<dim>     fe_values(mapping,
+  FEValues<dim> fe_values(mapping,
                           fe,
                           quadrature,
                           update_values | update_gradients | update_JxW_values);
@@ -154,7 +154,7 @@ test()
   tr.set_manifold(1, boundary);
 
   // set boundary id on cell 1
-  for (const unsigned int f : GeometryInfo<dim>::face_indices())
+  for (const unsigned int f : tr.begin_active()->face_indices())
     if (tr.begin_active()->at_boundary(f))
       tr.begin_active()->face(f)->set_manifold_id(1);
 

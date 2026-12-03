@@ -45,7 +45,7 @@ main(int argc, char *argv[])
   try
     {
       dealii::Utilities::MPI::MPI_InitFinalize mpi_initialization(
-        argc, argv, dealii::numbers::invalid_unsigned_int);
+        argc, argv, testing_max_num_threads());
 
       test<1>(MPI_COMM_WORLD);
       test<2>(MPI_COMM_WORLD);

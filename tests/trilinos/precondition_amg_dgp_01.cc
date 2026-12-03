@@ -32,75 +32,12 @@
 #include <deal.II/lac/trilinos_sparse_matrix.h>
 #include <deal.II/lac/vector.h>
 
-#include <deal.II/meshworker/assembler.h>
-#include <deal.II/meshworker/dof_info.h>
-#include <deal.II/meshworker/integration_info.h>
-#include <deal.II/meshworker/loop.h>
-
 #include <deal.II/numerics/vector_tools.h>
 
 #include "../tests.h"
 
+#include "../laplace_interior_penalty.h"
 
-
-template <int dim>
-class MatrixIntegrator : public MeshWorker::LocalIntegrator<dim>
-{
-public:
-  void
-  cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-       typename MeshWorker::IntegrationInfo<dim> &info) const;
-  void
-  boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-           typename MeshWorker::IntegrationInfo<dim> &info) const;
-  void
-  face(MeshWorker::DoFInfo<dim>                  &dinfo1,
-       MeshWorker::DoFInfo<dim>                  &dinfo2,
-       typename MeshWorker::IntegrationInfo<dim> &info1,
-       typename MeshWorker::IntegrationInfo<dim> &info2) const;
-};
-
-template <int dim>
-void
-MatrixIntegrator<dim>::cell(
-  MeshWorker::DoFInfo<dim>                  &dinfo,
-  typename MeshWorker::IntegrationInfo<dim> &info) const
-{
-  LocalIntegrators::Laplace::cell_matrix(dinfo.matrix(0, false).matrix,
-                                         info.fe_values());
-}
-
-template <int dim>
-void
-MatrixIntegrator<dim>::boundary(
-  MeshWorker::DoFInfo<dim>                  &dinfo,
-  typename MeshWorker::IntegrationInfo<dim> &info) const
-{
-  const unsigned int deg = info.fe_values(0).get_fe().degree;
-  LocalIntegrators::Laplace::nitsche_matrix(
-    dinfo.matrix(0, false).matrix,
-    info.fe_values(0),
-    LocalIntegrators::Laplace::compute_penalty(dinfo, dinfo, deg, deg));
-}
-
-template <int dim>
-void
-MatrixIntegrator<dim>::face(
-  MeshWorker::DoFInfo<dim>                  &dinfo1,
-  MeshWorker::DoFInfo<dim>                  &dinfo2,
-  typename MeshWorker::IntegrationInfo<dim> &info1,
-  typename MeshWorker::IntegrationInfo<dim> &info2) const
-{
-  const unsigned int deg = info1.fe_values(0).get_fe().degree;
-  LocalIntegrators::Laplace::ip_matrix(
-    dinfo1.matrix(0, false).matrix,
-    dinfo1.matrix(0, true).matrix,
-    dinfo2.matrix(0, true).matrix,
-    dinfo2.matrix(0, false).matrix,
-    info1.fe_values(0),
-    info2.fe_values(0),
-    LocalIntegrators::Laplace::compute_penalty(dinfo1, dinfo2, deg, deg));
-}
 
 
 template <int dim>
@@ -161,22 +98,8 @@ Step4<dim>::setup_system()
   solution.reinit(dof_handler.n_dofs());
   system_rhs.reinit(dof_handler.n_dofs());
 
-  MappingQ<dim>                       mapping(1);
-  MeshWorker::IntegrationInfoBox<dim> info_box;
-  UpdateFlags update_flags = update_values | update_gradients;
-  info_box.add_update_flags_all(update_flags);
-  info_box.initialize(fe, mapping);
-
-  MeshWorker::DoFInfo<dim> dof_info(dof_handler);
-  MeshWorker::Assembler::MatrixSimple<TrilinosWrappers::SparseMatrix> assembler;
-  assembler.initialize(system_matrix);
-  MatrixIntegrator<dim> integrator;
-  MeshWorker::integration_loop<dim, dim>(dof_handler.begin_active(),
-                                         dof_handler.end(),
-                                         dof_info,
-                                         info_box,
-                                         integrator,
-                                         assembler);
+  MappingQ<dim> mapping(1);
+  LaplaceInteriorPenalty::assemble_matrix(mapping, dof_handler, system_matrix);
 
   system_matrix.compress(VectorOperation::add);
 

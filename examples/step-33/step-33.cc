@@ -448,9 +448,9 @@ namespace Step33
       const QMidpoint<dim> quadrature_formula;
       const UpdateFlags    update_flags = update_gradients;
       FEValues<dim>        fe_v(mapping,
-                         dof_handler.get_fe(),
-                         quadrature_formula,
-                         update_flags);
+                                dof_handler.get_fe(),
+                                quadrature_formula,
+                                update_flags);
 
       std::vector<std::vector<Tensor<1, dim>>> dU(
         1, std::vector<Tensor<1, dim>>(n_components));
@@ -1449,17 +1449,17 @@ namespace Step33
 
     FEValues<dim>        fe_v(mapping, fe, quadrature, update_flags);
     FEFaceValues<dim>    fe_v_face(mapping,
-                                fe,
-                                face_quadrature,
-                                face_update_flags);
+                                   fe,
+                                   face_quadrature,
+                                   face_update_flags);
     FESubfaceValues<dim> fe_v_subface(mapping,
                                       fe,
                                       face_quadrature,
                                       face_update_flags);
     FEFaceValues<dim>    fe_v_face_neighbor(mapping,
-                                         fe,
-                                         face_quadrature,
-                                         neighbor_face_update_flags);
+                                            fe,
+                                            face_quadrature,
+                                            neighbor_face_update_flags);
     FESubfaceValues<dim> fe_v_subface_neighbor(mapping,
                                                fe,
                                                face_quadrature,
@@ -1507,7 +1507,7 @@ namespace Step33
           // strongly (as in all previous tutorial programs so far whenever we
           // used continuous finite elements -- this enforcement is done by the
           // AffineConstraints class together with
-          // DoFTools::make_hanging_node_constraints). In the current program,
+          // DoFTools::make_default_constraints). In the current program,
           // however, we opt to enforce continuity weakly at faces between cells
           // of different refinement level, for two reasons: (i) because we can,
           // and more importantly (ii) because we would have to thread the
@@ -2270,8 +2270,8 @@ namespace Step33
     // SolutionTransfer class to transfer to the next mesh:
     {
       AffineConstraints<double> hanging_node_constraints;
-      DoFTools::make_hanging_node_constraints(dof_handler,
-                                              hanging_node_constraints);
+      hanging_node_constraints =
+        DoFTools::make_default_constraints(dof_handler);
       hanging_node_constraints.close();
 
       hanging_node_constraints.distribute(old_solution);

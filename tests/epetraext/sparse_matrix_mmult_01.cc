@@ -39,13 +39,13 @@ main(int argc, char *argv[])
 
   TrilinosWrappers::SparsityPattern P_A;
   TrilinosWrappers::SparseMatrix    A;
-  P_A.reinit(4, 3);
+  P_A.reinit(4, 3, /*n_entries_per_row=*/0);
   P_A.compress();
   A.reinit(P_A);
 
   TrilinosWrappers::SparsityPattern P_B;
   TrilinosWrappers::SparseMatrix    B;
-  P_B.reinit(3, 5);
+  P_B.reinit(3, 5, /*n_entries_per_row=*/0);
   P_B.compress();
   B.reinit(P_B);
 
@@ -62,7 +62,7 @@ main(int argc, char *argv[])
 
   TrilinosWrappers::SparsityPattern P_C;
   TrilinosWrappers::SparseMatrix    C;
-  P_C.reinit(4, 5);
+  P_C.reinit(4, 5, /*n_entries_per_row=*/0);
   P_C.compress();
   C.reinit(P_C);
 

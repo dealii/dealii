@@ -839,9 +839,12 @@ namespace GridTools
         for (const auto v : cell->vertex_indices())
           {
             locally_active_vertices_on_subdomain[cell->vertex_index(v)] = true;
-            for (const auto vv : coinciding_vertex_groups
-                   [vertex_to_coinciding_vertex_group[cell->vertex_index(v)]])
-              locally_active_vertices_on_subdomain[vv] = true;
+
+            const auto group =
+              vertex_to_coinciding_vertex_group.find(cell->vertex_index(v));
+            if (group != vertex_to_coinciding_vertex_group.end())
+              for (const auto vv : coinciding_vertex_groups[group->second])
+                locally_active_vertices_on_subdomain[vv] = true;
           }
 
     // Find the cells that do not conform to the predicate
@@ -2076,9 +2079,9 @@ namespace GridTools
                           }
                       }
                   } // for lines l
-              }     // if dim == 3
-          }         // if cell->is_locally_owned()
-      }             // for cells
+              } // if dim == 3
+          } // if cell->is_locally_owned()
+      } // for cells
 
 
     if (dim == 3)
@@ -2227,6 +2230,13 @@ namespace GridTools
     static const int space_dim = MeshType::space_dimension;
     AssertIndexRange(direction, space_dim);
     Assert(dim == space_dim, ExcNotImplemented());
+    Assert(
+      mesh.get_triangulation().all_reference_cells_are_hyper_cube(),
+      ExcMessage(
+        "This function identifies faces by the local face indices "
+        "2*direction and 2*direction+1, which is only meaningful on "
+        "hypercube cells. Please use the variant of this function that takes "
+        "two boundary ids instead."));
 
     // Loop over all cells on the highest level and collect all boundary
     // faces 2*direction and 2*direction*1:

@@ -113,26 +113,26 @@ plot(const Triangulation<dim> &tr, const unsigned int p)
 
   MappingCartesian<dim> mapping;
   FEFaceValues<dim>     feface(mapping,
-                           fe_ned,
-                           quadrature,
-                           update_values | update_quadrature_points |
-                             update_normal_vectors);
-  FEFaceValues<dim>     feneighbor(mapping,
                                fe_ned,
                                quadrature,
                                update_values | update_quadrature_points |
                                  update_normal_vectors);
+  FEFaceValues<dim>     feneighbor(mapping,
+                                   fe_ned,
+                                   quadrature,
+                                   update_values | update_quadrature_points |
+                                     update_normal_vectors);
   FESubfaceValues<dim>  fesubface(mapping,
-                                 fe_ned,
-                                 quadrature,
-                                 update_values | update_quadrature_points |
-                                   update_normal_vectors);
+                                  fe_ned,
+                                  quadrature,
+                                  update_values | update_quadrature_points |
+                                    update_normal_vectors);
 
 
   for (typename DoFHandler<dim>::active_cell_iterator c = dof.begin_active();
        c != dof.end();
        ++c)
-    for (const unsigned int face : GeometryInfo<dim>::face_indices())
+    for (const unsigned int face : c->face_indices())
       {
         deallog << "cell " << c << " face " << face;
         if (c->at_boundary(face))

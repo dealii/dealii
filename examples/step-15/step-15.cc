@@ -168,21 +168,19 @@ namespace Step15
     dof_handler.distribute_dofs(fe);
     current_solution.reinit(dof_handler.n_dofs());
 
-    zero_constraints.clear();
+    zero_constraints = DoFTools::make_default_constraints(dof_handler);
     VectorTools::interpolate_boundary_values(dof_handler,
                                              0,
                                              Functions::ZeroFunction<dim>(),
                                              zero_constraints);
-    DoFTools::make_hanging_node_constraints(dof_handler, zero_constraints);
     zero_constraints.close();
 
-    nonzero_constraints.clear();
+    nonzero_constraints = DoFTools::make_default_constraints(dof_handler);
     VectorTools::interpolate_boundary_values(dof_handler,
                                              0,
                                              BoundaryValues<dim>(),
                                              nonzero_constraints);
 
-    DoFTools::make_hanging_node_constraints(dof_handler, nonzero_constraints);
     nonzero_constraints.close();
 
     newton_update.reinit(dof_handler.n_dofs());
@@ -303,7 +301,7 @@ namespace Step15
   void MinimalSurfaceProblem<dim>::solve()
   {
     SolverControl            solver_control(system_rhs.size(),
-                                 system_rhs.l2_norm() * 1e-6);
+                                            system_rhs.l2_norm() * 1e-6);
     SolverCG<Vector<double>> solver(solver_control);
 
     PreconditionSSOR<SparseMatrix<double>> preconditioner;
@@ -417,9 +415,9 @@ namespace Step15
 
     const QGauss<dim> quadrature_formula(fe.degree + 1);
     FEValues<dim>     fe_values(fe,
-                            quadrature_formula,
-                            update_gradients | update_quadrature_points |
-                              update_JxW_values);
+                                quadrature_formula,
+                                update_gradients | update_quadrature_points |
+                                  update_JxW_values);
 
     const unsigned int dofs_per_cell = fe.n_dofs_per_cell();
     const unsigned int n_q_points    = quadrature_formula.size();

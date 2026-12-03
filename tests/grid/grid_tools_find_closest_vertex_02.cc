@@ -50,7 +50,7 @@ test(const Point<spacedim> &p, double displacement)
   // mapping
   MappingQEulerian<dim, Vector<double>, spacedim> mapping(1, dh, disp);
 
-  for (const auto cell : tria.active_cell_iterators())
+  for (const auto &cell : tria.active_cell_iterators())
     {
       const auto i =
         GridTools::find_closest_vertex_of_cell<dim, spacedim>(cell, p, mapping);

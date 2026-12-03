@@ -64,9 +64,9 @@ test(const Triangulation<dim> &tr)
 
   const Quadrature<dim> quadrature(points);
   FEValues<dim>         fe_values(mapping,
-                          fe,
-                          quadrature,
-                          update_gradients | update_jacobians);
+                                  fe,
+                                  quadrature,
+                                  update_gradients | update_jacobians);
 
   for (typename DoFHandler<dim>::active_cell_iterator cell = dof.begin_active();
        cell != dof.end();
@@ -111,7 +111,7 @@ test()
 
   for (Triangulation<dim>::cell_iterator cell = tr.begin(); cell != tr.end();
        ++cell)
-    for (const unsigned int f : GeometryInfo<dim>::face_indices())
+    for (const unsigned int f : cell->face_indices())
       if (cell->face(f)->at_boundary() &&
           std::abs(cell->face(f)->center()[0] + 1.) < 1e-12 &&
           std::abs(cell->face(f)->center()[1]) < 1e-12)

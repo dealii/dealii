@@ -131,18 +131,17 @@ test(const FiniteElement<dim, spacedim> &fe, const unsigned int n_components)
       std::ifstream xdmf(output_basename + ".xdmf");
       AssertThrow(h5.good(), ExcIO());
 
-      deallog << "Files " << output_basename + ".h5"
-              << " and " << output_basename + ".xdmf"
-              << " created successfully!" << std::endl;
+      deallog << "Files " << output_basename + ".h5" << " and "
+              << output_basename + ".xdmf" << " created successfully!"
+              << std::endl;
     }
 }
 
 int
 main(int argc, char **argv)
 {
-  initlog();
-
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
+  mpi_initlog();
 
   {
     const unsigned int dim = 2;

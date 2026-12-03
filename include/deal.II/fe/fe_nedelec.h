@@ -643,10 +643,8 @@ private:
   mutable Threads::Mutex prolongation_matrix_mutex;
 
   /**
-   * Initialize the permutation pattern and the pattern of sign change.
-   *
-   * @note Currently this function is implemented for the finite elements of
-   * the order k < 5.
+   * Initialize the permutation pattern and the pattern of sign change for
+   * quad degrees of freedom on 3d faces of arbitrary polynomial order.
    */
   void
   initialize_quad_dof_index_permutation_and_sign_change();

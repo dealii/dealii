@@ -892,21 +892,12 @@ namespace Step104
     dof_u.distribute_dofs(fe_u);
     dof_p.distribute_dofs(fe_p);
 
-    const IndexSet &owned_set_u = dof_u.locally_owned_dofs();
-    const IndexSet  relevant_set_u =
-      DoFTools::extract_locally_relevant_dofs(dof_u);
-    constraints_u.reinit(owned_set_u, relevant_set_u);
-    DoFTools::make_hanging_node_constraints(dof_u, constraints_u);
+    constraints_u = DoFTools::make_default_constraints<Number>(dof_u);
     VectorTools::interpolate_boundary_values(
       dof_u, 0, Functions::ZeroFunction<dim, Number>(dim), constraints_u);
     constraints_u.close();
 
-    const IndexSet &owned_set_p = dof_p.locally_owned_dofs();
-    const IndexSet  relevant_set_p =
-      DoFTools::extract_locally_relevant_dofs(dof_p);
-
-    constraints_p.reinit(owned_set_p, relevant_set_p);
-    DoFTools::make_hanging_node_constraints(dof_p, constraints_p);
+    constraints_p = DoFTools::make_default_constraints<Number>(dof_p);
     constraints_p.close();
 
     std::vector<const DoFHandler<dim> *> dof_handlers = {&dof_u, &dof_p};
@@ -915,10 +906,17 @@ namespace Step104
 
     mf_data = std::make_shared<Portable::MatrixFree<dim, Number>>();
 
-    const QGauss<1> quad(degree_p + 2);
-    typename Portable::MatrixFree<dim, Number>::AdditionalData additional_data;
-    additional_data.mapping_update_flags = update_values | update_gradients;
-    mf_data->reinit(mapping, dof_handlers, constraints, quad, additional_data);
+    {
+      const QGauss<1> quad(degree_p + 2);
+      typename Portable::MatrixFree<dim, Number>::AdditionalData
+        additional_data;
+      additional_data.mapping_update_flags = update_values | update_gradients;
+#ifdef DEAL_II_MPI_WITH_DEVICE_SUPPORT
+      additional_data.overlap_communication_computation = true;
+#endif
+      mf_data->reinit(
+        mapping, dof_handlers, constraints, quad, additional_data);
+    }
 
     {
       // create the right hand side on the host and move to device:
@@ -976,7 +974,7 @@ namespace Step104
     using LevelMatrixType =
       PortableMFVelocityOperator<dim, degree_u, degree_p, Number>;
     using SmootherPreconditionerType = DiagonalMatrix<VectorType>;
-    using SmootherType               = PreconditionChebyshev<LevelMatrixType,
+    using SmootherType = PreconditionChebyshev<LevelMatrixType,
                                                VectorType,
                                                SmootherPreconditionerType>;
     using MGTransferType =
@@ -1012,17 +1010,9 @@ namespace Step104
         dof_handler.reinit(*coarse_grid_triangulations[level]);
         dof_handler.distribute_dofs(fe_u);
 
-        constraint.reinit(dof_handler.locally_owned_dofs(),
-                          DoFTools::extract_locally_relevant_dofs(dof_handler));
-
-        DoFTools::make_hanging_node_constraints(dof_handler, constraint);
+        constraint = DoFTools::make_default_constraints<Number>(dof_handler);
         DoFTools::make_zero_boundary_constraints(dof_handler, constraint);
         constraint.close();
-
-        typename Portable::MatrixFree<dim, Number>::AdditionalData
-          additional_data;
-        additional_data.mapping_update_flags =
-          update_JxW_values | update_gradients;
 
         if (level == max_level)
           // On the finest level we can reuse the MatrixFree object from the
@@ -1031,6 +1021,14 @@ namespace Step104
           mf_data_levels.emplace_back(mf_data);
         else
           {
+            typename Portable::MatrixFree<dim, Number>::AdditionalData
+              additional_data;
+            additional_data.mapping_update_flags =
+              update_JxW_values | update_gradients;
+#ifdef DEAL_II_MPI_WITH_DEVICE_SUPPORT
+            additional_data.overlap_communication_computation = true;
+#endif
+
             const QGauss<1> quad(degree_p + 2);
             mf_data_levels.emplace_back(
               std::make_shared<Portable::MatrixFree<dim, Number>>());

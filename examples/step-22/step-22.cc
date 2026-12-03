@@ -485,10 +485,8 @@ namespace Step22
     // hanging nodes (in three space dimensions), where the hanging node needs
     // to dominate the Dirichlet boundary values.
     {
-      constraints.clear();
-
       const FEValuesExtractors::Vector velocities(0);
-      DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+      constraints = DoFTools::make_default_constraints(dof_handler);
       VectorTools::interpolate_boundary_values(dof_handler,
                                                1,
                                                BoundaryValues<dim>(),
@@ -816,7 +814,7 @@ namespace Step22
 
       // The usual control structures for the solver call are created...
       SolverControl            solver_control(solution.block(1).size(),
-                                   1e-6 * schur_rhs.l2_norm());
+                                              1e-6 * schur_rhs.l2_norm());
       SolverCG<Vector<double>> cg(solver_control);
 
       // Now to the preconditioner to the Schur complement. As explained in

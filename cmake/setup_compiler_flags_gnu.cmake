@@ -149,6 +149,14 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "Intel
   # Let us simply disable the warning for now.
   #
   enable_if_supported(DEAL_II_WARNING_FLAGS "-Wno-pass-failed")
+
+  #
+  # Clang's SIMD intrinsics are static inline functions. Using them in
+  # exported inline functions triggers -WTU-local-entity-exposure.
+  #
+  if(DEAL_II_WITH_CXX20_MODULE)
+    enable_if_supported(DEAL_II_WARNING_FLAGS "-Wno-TU-local-entity-exposure")
+  endif()
 endif()
 
 
@@ -225,7 +233,13 @@ if (CMAKE_BUILD_TYPE MATCHES "Debug")
   #
   # https://github.com/dealii/dealii/issues/15496
   #
-  enable_if_supported(DEAL_II_CXX_FLAGS_DEBUG "-ffp-exception-behavior=strict")
+  # With clang CUDA, only the host compilation supports it: the device
+  # compilation ignores it with a warning for every file.
+  #
+  enable_if_supported(DEAL_II_CXX_FLAGS_DEBUG "-Xarch_host -ffp-exception-behavior=strict")
+  if(NOT DEAL_II_HAVE_FLAG_Xarch_host__ffp_exception_behavior_strict)
+    enable_if_supported(DEAL_II_CXX_FLAGS_DEBUG "-ffp-exception-behavior=strict")
+  endif()
 
   #
   # In recent versions, gcc often eliminates too much debug information

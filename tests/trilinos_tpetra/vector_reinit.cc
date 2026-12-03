@@ -66,10 +66,10 @@ test()
 int
 main(int argc, char *argv[])
 {
-  initlog();
   deallog.depth_console(0);
 
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
+  mpi_initlog();
   {
     test();
   }

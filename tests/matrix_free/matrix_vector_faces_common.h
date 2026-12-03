@@ -16,13 +16,11 @@
 // multithreading in case it was enabled
 
 #include <deal.II/base/logstream.h>
-#include <deal.II/base/quadrature_lib.h>
 #include <deal.II/base/utilities.h>
 
 #include <deal.II/dofs/dof_handler.h>
 #include <deal.II/dofs/dof_tools.h>
 
-#include <deal.II/fe/fe_interface_values.h>
 #include <deal.II/fe/fe_q.h>
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/fe/mapping_q.h>
@@ -38,13 +36,13 @@
 #include <deal.II/matrix_free/fe_evaluation.h>
 #include <deal.II/matrix_free/matrix_free.h>
 
-#include <deal.II/meshworker/mesh_loop.h>
-
 #include <deal.II/numerics/vector_tools.h>
 
 #include <iostream>
 
 #include "../tests.h"
+
+#include "../laplace_interior_penalty.h"
 
 
 // forward declare this function. will be implemented in .cc files
@@ -613,8 +611,8 @@ private:
 
         for (unsigned int q = 0; q < phi_m.n_q_points; ++q)
           {
-            value_type u_minus = phi_m.get_value(q),
-                       u_plus  = phi_p.get_value(q);
+            value_type                u_minus = phi_m.get_value(q),
+                                      u_plus  = phi_p.get_value(q);
             const VectorizedArrayType normal_times_advection =
               advection * phi_m.normal_vector(q);
             const value_type flux_times_normal =
@@ -684,218 +682,66 @@ private:
 
 
 
-// Reference solution: assemble the symmetric interior penalty / Nitsche
-// matrix with mesh_loop and FEInterfaceValues. It is compared against the
-// matrix-free operator below.
-template <int dim>
-struct MatrixAssemblyScratchData
+// Reference matrix of the interior penalty discretization of the Laplacian.
+// On non-Cartesian meshes, the penalty parameter is computed from the
+// Jacobian, as the matrix-free operators above do.
+namespace ReferenceMatrix
 {
-  MatrixAssemblyScratchData(const Mapping<dim>        &mapping,
-                            const FiniteElement<dim>  &fe,
-                            const Quadrature<dim>     &quadrature,
-                            const Quadrature<dim - 1> &face_quadrature)
-    : mapping(&mapping)
-    , fe(&fe)
-    , quadrature(quadrature)
-    , face_quadrature(face_quadrature)
-    , fe_values(mapping, fe, quadrature, update_gradients | update_JxW_values)
-    , fe_face_values(mapping,
-                     fe,
-                     face_quadrature,
-                     update_values | update_gradients | update_JxW_values |
-                       update_normal_vectors | update_inverse_jacobians)
-    , fe_interface_values(mapping,
-                          fe,
-                          face_quadrature,
-                          update_values | update_gradients | update_JxW_values |
-                            update_normal_vectors | update_inverse_jacobians)
-  {}
-
-  MatrixAssemblyScratchData(const MatrixAssemblyScratchData &other)
-    : MatrixAssemblyScratchData(*other.mapping,
-                                *other.fe,
-                                other.quadrature,
-                                other.face_quadrature)
-  {}
-
-  const Mapping<dim>       *mapping;
-  const FiniteElement<dim> *fe;
-  Quadrature<dim>           quadrature;
-  Quadrature<dim - 1>       face_quadrature;
-  FEValues<dim>             fe_values;
-  FEFaceValues<dim>         fe_face_values;
-  FEInterfaceValues<dim>    fe_interface_values;
-};
-
-
-
-struct MatrixAssemblyCopyData
-{
-  struct FaceData
+  template <int dim>
+  double
+  normal_volume_fraction(const FEValuesBase<dim> &fe,
+                         const unsigned int       face_no,
+                         const Tensor<1, dim>    &normal)
   {
-    FullMatrix<double>                   matrix;
-    std::vector<types::global_dof_index> dof_indices;
-  };
-
-  FullMatrix<double>                   cell_matrix;
-  std::vector<types::global_dof_index> cell_dof_indices;
-  std::vector<FaceData>                face_data;
-};
+    const Tensor<2, dim> inverse_jacobian =
+      transpose(fe.jacobian(0).covariant_form());
+    return std::abs(
+      inverse_jacobian[GeometryInfo<dim>::unit_normal_direction[face_no]] *
+      normal);
+  }
 
 
 
-// Penalty parameter of the interior penalty method: the normal part of the
-// inverse Jacobian for the face, averaged over the two cells.
-template <int dim>
-double
-normal_volume_fraction(const FEFaceValuesBase<dim> &fe_face_values,
-                       const unsigned int           face_no,
-                       const Tensor<1, dim>        &normal)
-{
-  return std::abs(fe_face_values.inverse_jacobian(
-                    0)[GeometryInfo<dim>::unit_normal_direction[face_no]] *
-                  normal);
-}
+  template <int dim>
+  void
+  assemble(const Mapping<dim>    &mapping,
+           const DoFHandler<dim> &dof,
+           const unsigned int     n_q_points_1d,
+           SparseMatrix<double>  &matrix)
+  {
+    using Iterator            = typename DoFHandler<dim>::active_cell_iterator;
+    const unsigned int degree = dof.get_fe().tensor_degree();
+    // As in the original MeshWorker implementation, zero quadrature points
+    // mean (degree + 1) points per direction.
+    const unsigned int n_q_points =
+      (n_q_points_1d > 0) ? n_q_points_1d : degree + 1;
 
-
-
-template <int dim, typename number, typename VectorizedArrayType>
-void
-assemble_reference_matrix(const DoFHandler<dim> &dof,
-                          const Mapping<dim>    &mapping,
-                          const unsigned int     n_q_points_1d,
-                          SparseMatrix<double>  &matrix)
-{
-  const FiniteElement<dim> &fe  = dof.get_fe();
-  const unsigned int        deg = fe.tensor_degree();
-  const unsigned int        n_q = n_q_points_1d > 0 ? n_q_points_1d : deg + 1;
-  const unsigned int        n_comp = fe.n_components();
-
-  using Iterator = typename DoFHandler<dim>::active_cell_iterator;
-
-  const auto cell_worker = [&](const Iterator                 &cell,
-                               MatrixAssemblyScratchData<dim> &scratch,
-                               MatrixAssemblyCopyData         &copy) {
-    scratch.fe_values.reinit(cell);
-    const unsigned int n_dofs = fe.n_dofs_per_cell();
-    copy.cell_matrix.reinit(n_dofs, n_dofs);
-    for (unsigned int q = 0; q < scratch.fe_values.n_quadrature_points; ++q)
-      for (unsigned int i = 0; i < n_dofs; ++i)
-        for (unsigned int j = 0; j < n_dofs; ++j)
-          for (unsigned int c = 0; c < n_comp; ++c)
-            copy.cell_matrix(i, j) +=
-              scratch.fe_values.shape_grad_component(i, q, c) *
-              scratch.fe_values.shape_grad_component(j, q, c) *
-              scratch.fe_values.JxW(q);
-    copy.cell_dof_indices.resize(n_dofs);
-    cell->get_active_or_mg_dof_indices(copy.cell_dof_indices);
-  };
-
-  // Nitsche boundary terms: 2 gamma u v - d_n u v - u d_n v
-  const auto boundary_worker = [&](const Iterator                 &cell,
-                                   const unsigned int              face_no,
-                                   MatrixAssemblyScratchData<dim> &scratch,
-                                   MatrixAssemblyCopyData         &copy) {
-    scratch.fe_face_values.reinit(cell, face_no);
-    const auto        &fev    = scratch.fe_face_values;
-    const unsigned int n_dofs = fe.n_dofs_per_cell();
-    const double       penalty =
-      normal_volume_fraction<dim>(fev, face_no, fev.normal_vector(0)) *
-      std::max(1U, deg) * (deg + 1.0);
-
-    auto &face_data = copy.face_data.emplace_back();
-    face_data.matrix.reinit(n_dofs, n_dofs);
-    face_data.dof_indices.resize(n_dofs);
-    cell->get_active_or_mg_dof_indices(face_data.dof_indices);
-    for (unsigned int q = 0; q < fev.n_quadrature_points; ++q)
-      for (unsigned int i = 0; i < n_dofs; ++i)
-        for (unsigned int j = 0; j < n_dofs; ++j)
-          for (unsigned int c = 0; c < n_comp; ++c)
-            face_data.matrix(i, j) +=
-              (2. * penalty * fev.shape_value_component(i, q, c) *
-                 fev.shape_value_component(j, q, c) -
-               (fev.normal_vector(q) * fev.shape_grad_component(i, q, c)) *
-                 fev.shape_value_component(j, q, c) -
-               (fev.normal_vector(q) * fev.shape_grad_component(j, q, c)) *
-                 fev.shape_value_component(i, q, c)) *
-              fev.JxW(q);
-  };
-
-  // Interior penalty: gamma [u][v] - {d_n u}[v] - [u]{d_n v}
-  const auto face_worker = [&](const Iterator                 &cell,
-                               const unsigned int              f,
-                               const unsigned int              sf,
-                               const Iterator                 &ncell,
-                               const unsigned int              nf,
-                               const unsigned int              nsf,
-                               MatrixAssemblyScratchData<dim> &scratch,
-                               MatrixAssemblyCopyData         &copy) {
-    auto &fiv = scratch.fe_interface_values;
-    fiv.reinit(cell, f, sf, ncell, nf, nsf);
-
-    const double penalty =
-      0.5 *
-      (normal_volume_fraction<dim>(fiv.get_fe_face_values(0),
-                                   f,
-                                   fiv.normal_vector(0)) +
-       normal_volume_fraction<dim>(fiv.get_fe_face_values(1),
-                                   nf,
-                                   fiv.normal_vector(0))) *
-      std::max(1U, deg) * (deg + 1.0);
-
-    const unsigned int n_interface_dofs = fiv.n_current_interface_dofs();
-    auto              &face_data        = copy.face_data.emplace_back();
-    face_data.matrix.reinit(n_interface_dofs, n_interface_dofs);
-    face_data.dof_indices = fiv.get_interface_dof_indices();
-
-    const std::vector<Tensor<1, dim>> &normals = fiv.get_normal_vectors();
-    for (unsigned int q = 0; q < fiv.n_quadrature_points; ++q)
-      for (unsigned int i = 0; i < n_interface_dofs; ++i)
-        for (unsigned int j = 0; j < n_interface_dofs; ++j)
-          for (unsigned int c = 0; c < n_comp; ++c)
-            face_data.matrix(i, j) +=
-              (penalty * fiv.jump_in_shape_values(i, q, c) *
-                 fiv.jump_in_shape_values(j, q, c) -
-               (fiv.average_of_shape_gradients(j, q, c) * normals[q]) *
-                 fiv.jump_in_shape_values(i, q, c) -
-               (fiv.average_of_shape_gradients(i, q, c) * normals[q]) *
-                 fiv.jump_in_shape_values(j, q, c)) *
-              fiv.JxW(q);
-  };
-
-  const auto copier = [&](const MatrixAssemblyCopyData &copy) {
-    for (unsigned int i = 0; i < copy.cell_dof_indices.size(); ++i)
-      for (unsigned int j = 0; j < copy.cell_dof_indices.size(); ++j)
-        matrix.add(copy.cell_dof_indices[i],
-                   copy.cell_dof_indices[j],
-                   copy.cell_matrix(i, j));
-
-    for (const auto &face : copy.face_data)
-      for (unsigned int i = 0; i < face.dof_indices.size(); ++i)
-        for (unsigned int j = 0; j < face.dof_indices.size(); ++j)
-          matrix.add(face.dof_indices[i],
-                     face.dof_indices[j],
-                     face.matrix(i, j));
-  };
-
-  MatrixAssemblyScratchData<dim> scratch(mapping,
-                                         fe,
-                                         QGauss<dim>(n_q),
-                                         QGauss<dim - 1>(n_q));
-  MatrixAssemblyCopyData         copy;
-
-  MeshWorker::mesh_loop(dof.begin_active(),
-                        dof.end(),
-                        cell_worker,
-                        copier,
-                        scratch,
-                        copy,
-                        MeshWorker::assemble_own_cells |
-                          MeshWorker::assemble_boundary_faces |
-                          MeshWorker::assemble_own_interior_faces_once,
-                        boundary_worker,
-                        face_worker);
-}
+    LaplaceInteriorPenalty::assemble_matrix<dim>(
+      mapping,
+      dof,
+      QGauss<dim>(n_q_points),
+      QGauss<dim - 1>(n_q_points),
+      update_jacobians,
+      [degree](const Iterator &,
+               const unsigned int       face_no,
+               const FEValuesBase<dim> &fe) {
+        return normal_volume_fraction(fe, face_no, fe.normal_vector(0)) *
+               std::max(1U, degree) * (degree + 1.0);
+      },
+      [degree](const Iterator &,
+               const unsigned int face_no,
+               const Iterator &,
+               const unsigned int       nface_no,
+               const FEValuesBase<dim> &fe1,
+               const FEValuesBase<dim> &fe2) {
+        return 0.5 *
+               (normal_volume_fraction(fe1, face_no, fe1.normal_vector(0)) +
+                normal_volume_fraction(fe2, nface_no, fe1.normal_vector(0))) *
+               std::max(1U, degree) * (degree + 1.0);
+      },
+      matrix);
+  }
+} // namespace ReferenceMatrix
 
 
 
@@ -912,7 +758,12 @@ do_test(const DoFHandler<dim>           &dof,
   if (std::is_same_v<number, float> == true)
     deallog.push("float");
 
-  deallog << "Testing " << dof.get_fe().get_name() << std::endl;
+  deallog << "Testing " << dof.get_fe().get_name();
+  deallog << std::endl;
+  // std::cout << "Number of cells: " <<
+  // dof.get_triangulation().n_active_cells() << std::endl; std::cout << "Number
+  // of degrees of freedom: " << dof.n_dofs() << std::endl; std::cout << "Number
+  // of constraints: " << constraints.n_constraints() << std::endl;
 
   MappingQ<dim> mapping(dof.get_fe().degree + 1);
 
@@ -929,7 +780,7 @@ do_test(const DoFHandler<dim>           &dof,
       in(i)              = entry;
     }
 
-  // assemble the reference sparse matrix with mesh_loop
+  // assemble the reference sparse matrix
   SparsityPattern      sparsity;
   SparseMatrix<double> matrix;
   {
@@ -938,12 +789,8 @@ do_test(const DoFHandler<dim>           &dof,
     sparsity.copy_from(d_sparsity);
   }
   matrix.reinit(sparsity);
-  assemble_reference_matrix<dim, number, VectorizedArrayType>(dof,
-                                                              mapping,
-                                                              n_q_points_1d,
-                                                              matrix);
+  ReferenceMatrix::assemble(mapping, dof, n_q_points_1d, matrix);
 
-  // compute matrix-vector product
   matrix.vmult(out, in);
 
   // zero constrained dofs
@@ -951,8 +798,6 @@ do_test(const DoFHandler<dim>           &dof,
     if (constraints.is_constrained(i))
       out(i) = 0;
 
-  // Later on we will still construct a separate MatrixFree instance for
-  // performance testing; name it mf_data to match the rest of the test.
   MatrixFree<dim, number, VectorizedArrayType> mf_data;
   const QGauss<1> quad(n_q_points_1d > 0 ? n_q_points_1d :
                                            dof.get_fe().degree + 1);
@@ -961,11 +806,9 @@ do_test(const DoFHandler<dim>           &dof,
     MatrixFree<dim, number, VectorizedArrayType>::AdditionalData::none;
   data.tasks_block_size = 3;
   data.mapping_update_flags_inner_faces =
-    (update_gradients | update_JxW_values | update_normal_vectors |
-     update_contravariant_transformation);
+    (update_gradients | update_JxW_values);
   data.mapping_update_flags_boundary_faces =
-    (update_gradients | update_JxW_values | update_normal_vectors |
-     update_contravariant_transformation);
+    (update_gradients | update_JxW_values);
 
   mf_data.reinit(mapping, dof, constraints, quad, data);
 

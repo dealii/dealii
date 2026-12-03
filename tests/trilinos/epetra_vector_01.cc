@@ -21,6 +21,9 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated LinearAlgebra::EpetraWrappers::Vector class.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 // Check LinearAlgebra::EpetraWrappers::Vector assignment and import
 
 
@@ -205,10 +208,10 @@ test()
 int
 main(int argc, char **argv)
 {
-  initlog();
   deallog.depth_console(0);
 
   Utilities::MPI::MPI_InitFinalize mpi_init(argc, argv, 1);
+  mpi_initlog();
 
   test();
 

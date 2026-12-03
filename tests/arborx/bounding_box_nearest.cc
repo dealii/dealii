@@ -75,11 +75,11 @@ test_bounding_box_2d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -118,12 +118,12 @@ test_point_2d()
 
   std::vector<BoundingBox<3>> query_bounding_boxes;
 #else
-  Point<2>                            point_a(0.5, 0.5);
-  Point<2>                            point_b(1.5, 1.5);
-  Point<2>                            point_c(2.2, 2.2);
-  Point<2>                            point_d(2.6, 2.6);
+  Point<2> point_a(0.5, 0.5);
+  Point<2> point_b(1.5, 1.5);
+  Point<2> point_c(2.2, 2.2);
+  Point<2> point_d(2.6, 2.6);
 
-  std::vector<BoundingBox<2>>         query_bounding_boxes;
+  std::vector<BoundingBox<2>> query_bounding_boxes;
 #endif
 
   query_bounding_boxes.emplace_back(std::make_pair(point_a, point_b));
@@ -132,7 +132,7 @@ test_point_2d()
 #if ARBORX_VERSION_MAJOR < 2
   ArborXWrappers::BVH bvh(points);
 #else
-  ArborXWrappers::BVH<Point<2>>       bvh(points);
+  ArborXWrappers::BVH<Point<2>> bvh(points);
 #endif
   ArborXWrappers::BoundingBoxNearestPredicate bb_nearest(query_bounding_boxes,
                                                          1);
@@ -147,11 +147,11 @@ test_point_2d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -229,11 +229,11 @@ test_bounding_box_3d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -278,7 +278,7 @@ test_point_3d()
 #if ARBORX_VERSION_MAJOR < 2
   ArborXWrappers::BVH bvh(points);
 #else
-  ArborXWrappers::BVH<Point<3>>       bvh(points);
+  ArborXWrappers::BVH<Point<3>> bvh(points);
 #endif
   ArborXWrappers::BoundingBoxNearestPredicate bb_nearest(query_bounding_boxes,
                                                          1);
@@ -293,11 +293,11 @@ test_point_3d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {

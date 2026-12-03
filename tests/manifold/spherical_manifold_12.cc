@@ -48,13 +48,13 @@ main()
   MappingQ<dim>          mapping(4);
   QGaussLobatto<dim - 1> quadrature(4);
   FE_Nothing<dim>        dummy;
-  FEFaceValues<dim>      fe_values(mapping,
+  FEFaceValues<dim> fe_values(mapping,
                               dummy,
                               quadrature,
                               update_normal_vectors | update_quadrature_points);
 
   for (auto &cell : tria.active_cell_iterators())
-    for (const unsigned int f : GeometryInfo<dim>::face_indices())
+    for (const unsigned int f : cell->face_indices())
       if (cell->at_boundary(f))
         {
           fe_values.reinit(cell, f);

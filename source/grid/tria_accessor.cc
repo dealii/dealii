@@ -200,10 +200,10 @@ namespace
         const double t16  = x[3] * x[3];
         const double t20  = x[2] * x[3];
         const double t27  = t1 * y[1] + t3 * y[1] - t5 * y[0] - t3 * y[2] +
-                           t5 * y[3] + t9 * x[2] - t11 * x[3] - t1 * y[0] -
-                           t14 * y[3] + t16 * y[2] - t16 * y[1] + t14 * y[0] -
-                           t20 * y[3] - x[0] * x[2] * y[2] +
-                           x[1] * x[3] * y[3] + t20 * y[2];
+                            t5 * y[3] + t9 * x[2] - t11 * x[3] - t1 * y[0] -
+                            t14 * y[3] + t16 * y[2] - t16 * y[1] + t14 * y[0] -
+                            t20 * y[3] - x[0] * x[2] * y[2] +
+                            x[1] * x[3] * y[3] + t20 * y[2];
         const double t37 =
           1 / (-x[1] * y[0] + x[1] * y[3] + y[0] * x[2] + x[0] * y[1] -
                x[0] * y[2] - y[1] * x[3] - x[2] * y[3] + x[3] * y[2]);
@@ -642,8 +642,8 @@ namespace
              x[2] * y[6] * z[3] + z[2] * x[6] * y[3] + z[1] * x[6] * y[2] +
              z[2] * x[3] * y[1] - z[2] * x[1] * y[3] - z[2] * x[3] * y[6] +
              y[2] * x[1] * z[3] + y[1] * x[2] * z[6] - z[0] * x[7] * y[3] + s7;
-        s4                    = 1 / s5;
-        s2                    = s3 * s4;
+        s4 = 1 / s5;
+        s2 = s3 * s4;
         const double unknown0 = s1 * s2;
         s1                    = 1.0 / 6.0;
         s8 = 2.0 * x[1] * y[0] * y[0] * z[4] + x[5] * y[0] * y[0] * z[4] -
@@ -947,8 +947,8 @@ namespace
              x[2] * y[6] * z[3] + z[2] * x[6] * y[3] + z[1] * x[6] * y[2] +
              z[2] * x[3] * y[1] - z[2] * x[1] * y[3] - z[2] * x[3] * y[6] +
              y[2] * x[1] * z[3] + y[1] * x[2] * z[6] - z[0] * x[7] * y[3] + s7;
-        s4                    = 1 / s5;
-        s2                    = s3 * s4;
+        s4 = 1 / s5;
+        s2 = s3 * s4;
         const double unknown1 = s1 * s2;
         s1                    = 1.0 / 6.0;
         s8 = -z[2] * x[1] * y[2] * z[5] + z[2] * y[1] * x[2] * z[5] -
@@ -1250,8 +1250,8 @@ namespace
              x[2] * y[6] * z[3] + z[2] * x[6] * y[3] + z[1] * x[6] * y[2] +
              z[2] * x[3] * y[1] - z[2] * x[1] * y[3] - z[2] * x[3] * y[6] +
              y[2] * x[1] * z[3] + y[1] * x[2] * z[6] - z[0] * x[7] * y[3] + s7;
-        s4                    = 1 / s5;
-        s2                    = s3 * s4;
+        s4 = 1 / s5;
+        s2 = s3 * s4;
         const double unknown2 = s1 * s2;
 
         return {unknown0, unknown1, unknown2};
@@ -2205,6 +2205,59 @@ CellAccessor<dim, spacedim>::set_direction_flag(
     Assert(new_direction_flag == true,
            ExcMessage("If dim<spacedim-1, then this function can be called "
                       "only if the argument is 'true'."));
+}
+
+
+
+template <int dim, int spacedim>
+std::uint8_t
+CellAccessor<dim, spacedim>::best_tetrahedral_refine_choice() const
+{
+  Assert(this->reference_cell() == ReferenceCells::Tetrahedron,
+         ExcMessage("This function only makes sense for tetrahedra."));
+  if constexpr (dim == 3)
+    {
+      // There are three possibilities for the new interior line: (4, 9), (5,
+      // 7), and (6, 8), in which vertices 4 - 9 are the midpoints of the parent
+      // cell's lines. Pick the shortest line to guarantee the best possible
+      // aspect ratios.
+      //
+      // Since those vertices do not exist until we refine the cell, we
+      // calculate the lengths of the corresponding lines (which would connect
+      // those pairs of vertices) by finding distances between centers of lines
+      // on the parent cell (e.g., the center of line 2 will be vertex 6 and the
+      // center of line 4 will be vertex 8).
+      //
+      // Unlike other places, for backwards compatibility we loop through these
+      // cuts in the reverse order so that we obtain the same output for equal
+      // line lengths (e.g., if all line lengths are equal then we should cut
+      // along (6, 8)).
+      constexpr ndarray<unsigned int, 3, 2> line_pairs = {
+        {{{2, 4}}, {{1, 3}}, {{0, 5}}}};
+      constexpr std::array<IsotropicRefinementChoice, 3> choices = {
+        {IsotropicRefinementChoice::cut_tet_68,
+         IsotropicRefinementChoice::cut_tet_57,
+         IsotropicRefinementChoice::cut_tet_49}};
+
+      unsigned int line_pair_no = 0;
+      double       min_distance = std::numeric_limits<double>::infinity();
+      for (unsigned int i = 0; i < line_pairs.size(); ++i)
+        {
+          const double current_distance =
+            this->line(line_pairs[i][0])
+              ->center(true)
+              .distance(this->line(line_pairs[i][1])->center(true));
+          if (current_distance < min_distance)
+            {
+              line_pair_no = i;
+              min_distance = current_distance;
+            }
+        }
+      return static_cast<std::uint8_t>(choices[line_pair_no]);
+    }
+
+  DEAL_II_ASSERT_UNREACHABLE();
+  return std::numeric_limits<std::uint8_t>::max();
 }
 
 

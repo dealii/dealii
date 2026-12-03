@@ -891,7 +891,7 @@ test(unsigned int n_refinements)
   using LevelMatrixType =
     PortableMFVelocityOperator<dim, degree_u, degree_p, LevelNumber>;
   using SmootherPreconditionerType = DiagonalMatrix<VectorType>;
-  using SmootherType               = PreconditionChebyshev<LevelMatrixType,
+  using SmootherType = PreconditionChebyshev<LevelMatrixType,
                                              VectorType,
                                              SmootherPreconditionerType>;
   using MGTransferType =
@@ -1091,7 +1091,8 @@ test(unsigned int n_refinements)
 int
 main(int argc, char **argv)
 {
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
 
   initlog();
 

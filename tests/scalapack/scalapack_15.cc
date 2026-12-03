@@ -81,13 +81,13 @@ test(const unsigned int size,
       for (unsigned int j = 0; j < size; ++j)
         lapack_A[i * size + j] = full_A(i, j);
 
-    int info; // Variable containing information about the successful exit of
-              // the lapack routine
-    char jobz = 'V'; //'V': all eigenpairs of A are computed
-    char uplo = 'U'; // storage format of the matrix A; not so important as
-                     // matrix is symmetric
-    char       range = 'I'; // the il-th through iu-th eigenvalues will be found
-    int        LDA   = size; // leading dimension of the matrix A
+    int  info; // Variable containing information about the successful exit of
+               // the lapack routine
+    char jobz     = 'V';  //'V': all eigenpairs of A are computed
+    char uplo     = 'U';  // storage format of the matrix A; not so important as
+                          // matrix is symmetric
+    char range    = 'I';  // the il-th through iu-th eigenvalues will be found
+    int  LDA      = size; // leading dimension of the matrix A
     NumberType vl = 0, vu = 0;
     int        il = 1, iu = size;
     char       sign   = 'S';
@@ -204,7 +204,7 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
-    argc, argv, numbers::invalid_unsigned_int);
+    argc, argv, testing_max_num_threads());
 
   const std::vector<unsigned int> sizes  = {{200, 400, 600}};
   const std::vector<unsigned int> blocks = {{32, 64}};

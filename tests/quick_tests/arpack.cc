@@ -84,8 +84,7 @@ test()
                                                ArpackSolver::largest_magnitude,
                                                true);
   ArpackSolver                 eigensolver(solver_control, additional_data);
-  eigensolver.solve(
-    A, B, inverse, eigenvalues, eigenvectors, eigenvalues.size());
+  eigensolver.solve(B, inverse, eigenvalues, eigenvectors, eigenvalues.size());
 
   {
     const double   precision = 1e-7;

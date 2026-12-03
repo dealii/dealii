@@ -386,8 +386,8 @@ namespace Step55
     // into two IndexSets based on how we want to create the block matrices
     // and vectors.
     const IndexSet &locally_owned_dofs = dof_handler.locally_owned_dofs();
-    owned_partitioning                 = {locally_owned_dofs.get_view(0, n_u),
-                                          locally_owned_dofs.get_view(n_u, n_u + n_p)};
+    owned_partitioning = {locally_owned_dofs.get_view(0, n_u),
+                          locally_owned_dofs.get_view(n_u, n_u + n_p)};
 
     const IndexSet locally_relevant_dofs =
       DoFTools::extract_locally_relevant_dofs(dof_handler);
@@ -400,10 +400,8 @@ namespace Step55
     // to put this function call in, in case adaptive refinement gets
     // introduced later.
     {
-      constraints.reinit(locally_owned_dofs, locally_relevant_dofs);
-
       const FEValuesExtractors::Vector velocities(0);
-      DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+      constraints = DoFTools::make_default_constraints(dof_handler);
       VectorTools::interpolate_boundary_values(dof_handler,
                                                0,
                                                ExactSolution<dim>(),

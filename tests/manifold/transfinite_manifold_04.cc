@@ -32,16 +32,15 @@ do_test(const Triangulation<dim, spacedim> &tria)
        ++cell)
     {
       deallog << "Lines on cell with center: " << cell->center() << std::endl;
-      for (unsigned int line = 0; line < GeometryInfo<dim>::lines_per_cell;
-           ++line)
+      for (const unsigned int line : cell->line_indices())
         deallog << cell->line(line)->center(/*respect_manifold=*/true)
                 << std::endl;
       deallog << "Faces on cell with center: " << cell->center() << std::endl;
-      for (const unsigned int face : GeometryInfo<dim>::face_indices())
+      for (const unsigned int face : cell->face_indices())
         deallog << cell->face(face)->center(/*respect_manifold=*/true)
                 << std::endl;
       deallog << "Center with manifold: " << cell->center(true) << std::endl;
-      for (const unsigned int face : GeometryInfo<dim>::face_indices())
+      for (const unsigned int face : cell->face_indices())
         if (cell->at_boundary(face))
           {
             std::vector<Point<spacedim>> points;
@@ -61,7 +60,7 @@ do_test(const Triangulation<dim, spacedim> &tria)
             weights[0] = 0.55;
             weights[1] = 0.45;
             p    = cell->get_manifold().get_new_point(make_array_view(points),
-                                                   make_array_view(weights));
+                                                      make_array_view(weights));
             pref = cell->face(face)->get_manifold().get_new_point(
               make_array_view(points), make_array_view(weights));
             deallog << "Distance between cell manifold and face manifold: "

@@ -43,7 +43,7 @@ test()
   std::vector<Tuple> boundary_faces;
 
   for (const auto &cell : triangulation.active_cell_iterators())
-    for (const unsigned int face_n : GeometryInfo<dim>::face_indices())
+    for (const unsigned int face_n : cell->face_indices())
       if (cell->face(face_n)->at_boundary())
         boundary_faces.push_back(
           std::make_tuple(cell->face(face_n)->center(),
@@ -69,7 +69,7 @@ test()
               return std::get<2>(t1) < std::get<2>(t2);
             });
 
-  for (const auto el : boundary_faces)
+  for (const auto &el : boundary_faces)
     deallog << "center: " << std::get<0>(el)
             << " boundary id: " << std::get<1>(el)
             << " manifold id: " << std::get<2>(el) << std::endl;

@@ -60,6 +60,7 @@ namespace PSCToolkitWrappers
    * for performance.
    *
    * @ingroup PSCToolkitWrappers
+   * @ingroup Matrix1
    */
   class SparseMatrix : public EnableObserverPointer
   {

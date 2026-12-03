@@ -219,8 +219,7 @@ namespace Step36
     ArpackSolver::AdditionalData additional_data(
       num_arnoldi_vectors, ArpackSolver::largest_magnitude, true);
     ArpackSolver eigensolver(solver_control, additional_data);
-    check_solver_within_range(eigensolver.solve(stiffness_matrix,
-                                                mass_matrix,
+    check_solver_within_range(eigensolver.solve(mass_matrix,
                                                 inverse,
                                                 eigenvalues,
                                                 eigenfunctions,

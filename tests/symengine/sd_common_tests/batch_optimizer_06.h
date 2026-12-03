@@ -111,7 +111,7 @@ test_serialization(const int n_runs, TimerOutput &timer)
       timer.leave_subsection("Optimisation");
 
       timer.enter_subsection("Optimised substitution");
-      for (unsigned int i = 0; i < n_runs; ++i)
+      for (int i = 0; i < n_runs; ++i)
         {
           optimizer.substitute(sub_vals);
 

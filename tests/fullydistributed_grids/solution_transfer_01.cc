@@ -104,9 +104,8 @@ test(TriangulationType &triangulation)
 int
 main(int argc, char **argv)
 {
-  initlog();
-
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
+  mpi_initlog();
 
   deallog.push("2d");
   {

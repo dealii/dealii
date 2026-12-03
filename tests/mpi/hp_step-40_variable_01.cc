@@ -166,14 +166,10 @@ namespace Step40
                                                locally_owned_dofs,
                                                mpi_communicator,
                                                locally_relevant_dofs);
-    system_matrix.reinit(
-      mpi_communicator,
-      csp,
-      Utilities::MPI::all_gather(MPI_COMM_WORLD,
-                                 dof_handler.n_locally_owned_dofs()),
-      Utilities::MPI::all_gather(MPI_COMM_WORLD,
-                                 dof_handler.n_locally_owned_dofs()),
-      Utilities::MPI::this_mpi_process(mpi_communicator));
+    system_matrix.reinit(locally_owned_dofs,
+                         locally_owned_dofs,
+                         csp,
+                         mpi_communicator);
   }
 
 

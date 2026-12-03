@@ -55,17 +55,12 @@ do_test(const FiniteElement<dim> &fe_fine,
   DoFHandler<dim> dof_handler_coarse(tria);
   dof_handler_coarse.distribute_dofs(fe_coarse);
 
-  AffineConstraints<Number> constraints_coarse(
-    dof_handler_coarse.locally_owned_dofs(),
-    DoFTools::extract_locally_relevant_dofs(dof_handler_coarse));
-  DoFTools::make_hanging_node_constraints(dof_handler_coarse,
-                                          constraints_coarse);
+  AffineConstraints<Number> constraints_coarse =
+    DoFTools::make_default_constraints<Number>(dof_handler_coarse);
   constraints_coarse.close();
 
-  AffineConstraints<Number> constraints_fine(
-    dof_handler_fine.locally_owned_dofs(),
-    DoFTools::extract_locally_relevant_dofs(dof_handler_fine));
-  DoFTools::make_hanging_node_constraints(dof_handler_fine, constraints_fine);
+  AffineConstraints<Number> constraints_fine =
+    DoFTools::make_default_constraints<Number>(dof_handler_fine);
   constraints_fine.close();
 
   // setup transfer operator
@@ -161,9 +156,8 @@ test(int fe_degree_fine, int fe_degree_coarse)
 int
 main(int argc, char **argv)
 {
-  mpi_initlog();
-
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
+  mpi_initlog();
 
   deallog.precision(8);
 

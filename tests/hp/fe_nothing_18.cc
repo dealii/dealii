@@ -289,7 +289,8 @@ ElasticProblem<dim>::make_grid()
   shift_vector[0] = 1.0;
   GridTools::shift(shift_vector, triangulationR);
 
-  const unsigned int n_faces_per_cell = GeometryInfo<dim>::faces_per_cell;
+  const unsigned int n_faces_per_cell =
+    triangulationL.begin_active()->n_faces();
 
   triangulationL.begin_active()->set_material_id(0);
   triangulationR.begin_active()->set_material_id(id_of_lagrange_mult);
@@ -322,8 +323,8 @@ ElasticProblem<dim>::setup_system()
   typename DoFHandler<dim>::active_cell_iterator cell =
                                                    dof_handler.begin_active(),
                                                  endc = dof_handler.end();
-  unsigned int n_lagrange_cells                       = 0;
-  unsigned int n_elasticity_cells                     = 0;
+  unsigned int                                   n_lagrange_cells   = 0;
+  unsigned int                                   n_elasticity_cells = 0;
   for (; cell != endc; ++cell) // loop over all cells
     {
       if (cell->material_id() == id_of_lagrange_mult)

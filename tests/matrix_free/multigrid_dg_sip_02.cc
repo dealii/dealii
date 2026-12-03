@@ -57,7 +57,7 @@ class LaplaceOperator : public EnableObserverPointer
 public:
   using value_type = number;
 
-  LaplaceOperator(){};
+  LaplaceOperator() {};
 
   void
   initialize(const Mapping<dim>    &mapping,
@@ -327,7 +327,8 @@ private:
             phi.integrate(EvaluationFlags::gradients);
             local_diagonal_vector[i] = phi.begin_dof_values()[i];
           }
-        for (const unsigned int face : GeometryInfo<dim>::face_indices())
+        for (const unsigned int face :
+             data.get_cell_iterator(cell, 0)->face_indices())
           {
             phif.reinit(cell, face);
             VectorizedArray<number> sigmaF =

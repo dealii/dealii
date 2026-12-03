@@ -880,7 +880,7 @@ solve_cycle(parallel::distributed::Triangulation<dim> &tria,
     LinearAlgebra::distributed::Vector<Number, MemorySpace::Default>;
   using LevelMatrixType = PortableMFVelocityOperator<dim, degree_u, degree_p>;
   using SmootherPreconditionerType = DiagonalMatrix<VectorType>;
-  using SmootherType               = PreconditionChebyshev<LevelMatrixType,
+  using SmootherType = PreconditionChebyshev<LevelMatrixType,
                                              VectorType,
                                              SmootherPreconditionerType>;
   using MGTransferType =
@@ -1090,9 +1090,10 @@ test()
 int
 main(int argc, char **argv)
 {
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
 
-  initlog();
+  mpi_initlog();
 
   test<2, 1>();
 

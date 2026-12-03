@@ -2,8 +2,8 @@
 # deal.II documentation.
 
 PROJECT_NAME           = "The deal.II Library"
-PROJECT_NUMBER         = "deal.II version @DEAL_II_PACKAGE_VERSION@"
-PROJECT_LOGO           = @CMAKE_CURRENT_SOURCE_DIR@/images/logo200.png
+PROJECT_NUMBER         = "version @DEAL_II_PACKAGE_VERSION@"
+PROJECT_LOGO           = @CMAKE_CURRENT_SOURCE_DIR@/images/logo-web.svg
 OUTPUT_DIRECTORY       = .
 
 # The doxygen documentation says this about the following flag:
@@ -251,6 +251,8 @@ PREDEFINED             = DOXYGEN=1 \
                          DEAL_II_PETSC_WITH_COMPLEX=1 \
                          DEAL_II_PETSC_WITH_HYPRE=1 \
                          DEAL_II_PETSC_WITH_MUMPS=1 \
+                         DEAL_II_WITH_PSBLAS=1 \
+                         DEAL_II_WITH_AMG4PSBLAS=1 \
                          DEAL_II_WITH_SCALAPACK=1 \
                          DEAL_II_WITH_SLEPC=1 \
                          DEAL_II_WITH_SUNDIALS=1 \

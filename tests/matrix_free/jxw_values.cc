@@ -47,8 +47,8 @@ test()
     {
       typename Triangulation<dim>::active_cell_iterator cell =
                                                           tria.begin_active(),
-                                                        endc = tria.end();
-      unsigned int counter                                   = 0;
+                                                        endc    = tria.end();
+      unsigned int                                      counter = 0;
       for (; cell != endc; ++cell, ++counter)
         if (counter % (7 - i) == 0)
           cell->set_refine_flag();
@@ -59,8 +59,8 @@ test()
   DoFHandler<dim> dof(tria);
   dof.distribute_dofs(fe);
 
-  AffineConstraints<double> constraints;
-  DoFTools::make_hanging_node_constraints(dof, constraints);
+  AffineConstraints<double> constraints =
+    DoFTools::make_default_constraints(dof);
   constraints.close();
 
   MatrixFree<dim> mf_data;

@@ -379,6 +379,22 @@ unify_pretty_function(const std::string &text)
 
 
 /**
+ * Helper function for the check_solver_within_range() macro below: Return
+ * whether @p steps lies within the inclusive range
+ * [@p min_allowed, @p max_allowed]. Doing the comparison in a function
+ * (rather than directly in the macro) avoids "comparison of unsigned
+ * expression >= 0 is always true" warnings if the lower bound is 0.
+ */
+inline bool
+solver_steps_within_range(const unsigned int steps,
+                          const unsigned int min_allowed,
+                          const unsigned int max_allowed)
+{
+  return (steps >= min_allowed) && (steps <= max_allowed);
+}
+
+
+/**
  * Test that a solver converged within a certain range of iteration steps.
  *
  * SolverType_COMMAND is the command to issue, CONTROL_COMMAND a function call
@@ -400,7 +416,7 @@ unify_pretty_function(const std::string &text)
       {}                                                             \
     deallog.depth_file(previous_depth);                              \
     const unsigned int steps = CONTROL_COMMAND;                      \
-    if (steps >= MIN_ALLOWED && steps <= MAX_ALLOWED)                \
+    if (solver_steps_within_range(steps, MIN_ALLOWED, MAX_ALLOWED))  \
       {                                                              \
         deallog << "Solver stopped within " << MIN_ALLOWED << " - "  \
                 << MAX_ALLOWED << " iterations" << std::endl;        \
@@ -411,6 +427,20 @@ unify_pretty_function(const std::string &text)
                 << std::endl;                                        \
       }                                                              \
   }
+
+
+/**
+ * Some tests exist to make sure that a deprecated interface keeps working
+ * until it is removed. Such a test uses this macro after its #include
+ * directives to silence the deprecation warnings for the rest of the file,
+ * without silencing any other warnings.
+ */
+#if defined(__GNUC__) || defined(__clang__)
+#  define DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS \
+    _Pragma("GCC diagnostic ignored \"-Wdeprecated-declarations\"")
+#else
+#  define DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+#endif
 
 
 /**
@@ -579,7 +609,7 @@ std::ofstream deallogfile;
 void
 initlog(const bool                    console = false,
         const std::ios_base::fmtflags flags   = std::ios::showpoint |
-                                              std::ios::left)
+                                                std::ios::left)
 {
   deallogname = "output";
   deallogfile.open(deallogname);
@@ -602,7 +632,7 @@ initlog(const bool                    console = false,
 inline void
 mpi_initlog(const bool                    console = false,
             const std::ios_base::fmtflags flags   = std::ios::showpoint |
-                                                  std::ios::left)
+                                                    std::ios::left)
 {
 #ifdef DEAL_II_WITH_MPI
   unsigned int myid = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
@@ -632,7 +662,7 @@ struct MPILogInitAll
 {
   MPILogInitAll(const bool                    console = false,
                 const std::ios_base::fmtflags flags   = std::ios::showpoint |
-                                                      std::ios::left)
+                                                        std::ios::left)
   {
 #ifdef DEAL_II_WITH_MPI
     const unsigned int myid = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);

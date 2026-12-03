@@ -23,6 +23,7 @@
 #include <deal.II/base/types.h>
 #include <deal.II/base/utilities.h>
 
+#include <deal.II/grid/refinement_choice.h>
 #include <deal.II/grid/tria_orientation.h>
 
 #include <boost/container/small_vector.hpp>
@@ -423,6 +424,18 @@ public:
    */
   ArrayView<const RefinementCase<dim>>
   refinement_cases() const;
+
+  /**
+   * Return whether or not the current ReferenceCell may be refined with
+   * @p refinement_choice. RefinementChoices::None is compatible with every
+   * ReferenceCell. Hypercubes support every non-tetrahedral RefinementChoice
+   * (e.g., RefinementChoices::CutX or RefinementChoices::Isotropic) and
+   * tetrahedra only support RefinementChoices::Cut49,
+   * RefinementChoices::Cut57, and RefinementChoices::Cut68. All other
+   * ReferenceCells only support RefinementChoices::Isotropic.
+   */
+  constexpr bool
+  is_compatible_with(const RefinementChoice<dim> &refinement_choice) const;
 
   /**
    * Return the reference-cell type of face @p face_index of the current
@@ -902,10 +915,23 @@ public:
    * but only the first (n_faces(), n_lines()) entries are used, with the rest
    * being set to numbers::invalid_unsigned_int.
    *
-   * The chosen isotropic refinement (see
-   * ReferenceCell<dim>::get_isotropic_refinement_choice) is provided by
-   * @p refinement_choice .
+   * The chosen isotropic refinement is provided by @p refinement_choice,
+   * which must be compatible with the current ReferenceCell (see
+   * is_compatible_with()) and not RefinementChoices::None.
    */
+  const ndarray<unsigned int, 13, 4> &
+  new_isotropic_child_face_lines(
+    const RefinementChoice<dim> &refinement_choice) const;
+
+  /**
+   * Same as above, but with the refinement choice given by its index (see
+   * get_isotropic_refinement_choice()).
+   *
+   * @deprecated Use the version of this function which takes a
+   * RefinementChoice instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT(
+    "Use the version of this function which takes a RefinementChoice instead.")
   const ndarray<unsigned int, 13, 4> &
   new_isotropic_child_face_lines(const unsigned int refinement_choice) const;
 
@@ -918,10 +944,23 @@ public:
    * (see occurrences within execute_refinement_isotropic() in tria.cc for more
    * details).
    *
-   * The chosen isotropic refinement (see
-   * ReferenceCell<dim>::get_isotropic_refinement_choice) is provided by
-   * @p refinement_choice .
+   * The chosen isotropic refinement is provided by @p refinement_choice,
+   * which must be compatible with the current ReferenceCell (see
+   * is_compatible_with()) and not RefinementChoices::None.
    */
+  const ndarray<unsigned int, 13, 4, 2> &
+  new_isotropic_child_face_line_vertices(
+    const RefinementChoice<dim> &refinement_choice) const;
+
+  /**
+   * Same as above, but with the refinement choice given by its index (see
+   * get_isotropic_refinement_choice()).
+   *
+   * @deprecated Use the version of this function which takes a
+   * RefinementChoice instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT(
+    "Use the version of this function which takes a RefinementChoice instead.")
   const ndarray<unsigned int, 13, 4, 2> &
   new_isotropic_child_face_line_vertices(
     const unsigned int refinement_choice) const;
@@ -933,10 +972,23 @@ public:
    * n_faces() entries are used, with the rest being set to
    * numbers::invalid_unsigned_int.
    *
-   * The chosen isotropic refinement (see
-   * ReferenceCell<dim>::get_isotropic_refinement_choice) is provided by
-   * @p refinement_choice .
+   * The chosen isotropic refinement is provided by @p refinement_choice,
+   * which must be compatible with the current ReferenceCell (see
+   * is_compatible_with()) and not RefinementChoices::None.
    */
+  const ndarray<unsigned int, 10, 6> &
+  new_isotropic_child_cell_faces(
+    const RefinementChoice<dim> &refinement_choice) const;
+
+  /**
+   * Same as above, but with the refinement choice given by its index (see
+   * get_isotropic_refinement_choice()).
+   *
+   * @deprecated Use the version of this function which takes a
+   * RefinementChoice instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT(
+    "Use the version of this function which takes a RefinementChoice instead.")
   const ndarray<unsigned int, 10, 6> &
   new_isotropic_child_cell_faces(const unsigned int refinement_choice) const;
 
@@ -947,10 +999,23 @@ public:
    * n_vertices() entries are used, with the rest being set to
    * numbers::invalid_unsigned_int.
    *
-   * The chosen isotropic refinement (see
-   * ReferenceCell<dim>::get_isotropic_refinement_choice) is provided by
-   * @p refinement_choice .
+   * The chosen isotropic refinement is provided by @p refinement_choice,
+   * which must be compatible with the current ReferenceCell (see
+   * is_compatible_with()) and not RefinementChoices::None.
    */
+  const ndarray<unsigned int, 10, 8> &
+  new_isotropic_child_cell_vertices(
+    const RefinementChoice<dim> &refinement_choice) const;
+
+  /**
+   * Same as above, but with the refinement choice given by its index (see
+   * get_isotropic_refinement_choice()).
+   *
+   * @deprecated Use the version of this function which takes a
+   * RefinementChoice instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT(
+    "Use the version of this function which takes a RefinementChoice instead.")
   const ndarray<unsigned int, 10, 8> &
   new_isotropic_child_cell_vertices(const unsigned int refinement_choice) const;
 
@@ -1056,7 +1121,8 @@ public:
   /**
    * Conversion operator to an integer.
    */
-  constexpr operator std::uint8_t() const;
+  constexpr
+  operator std::uint8_t() const;
 
   /**
    * Operator for equality comparison.
@@ -1112,6 +1178,13 @@ public:
    */
 
 private:
+  /**
+   * Convert an index into the old list of isotropic refinement choices
+   * (see get_isotropic_refinement_choice()) into a RefinementChoice.
+   */
+  RefinementChoice<dim>
+  isotropic_refinement_choice_from_index(const unsigned int index) const;
+
   /**
    * The variable that stores what this object actually corresponds to.
    */
@@ -1245,7 +1318,8 @@ inline constexpr ReferenceCell<dim>::ReferenceCell(const std::uint8_t kind)
 
 
 template <int dim>
-inline constexpr ReferenceCell<dim>::operator std::uint8_t() const
+inline constexpr ReferenceCell<dim>::
+operator std::uint8_t() const
 {
   return kind;
 }
@@ -1461,7 +1535,7 @@ template <class Archive>
 inline void
 ReferenceCell<dim>::serialize(Archive &archive, const unsigned int /*version*/)
 {
-  archive &kind;
+  archive & kind;
 }
 
 
@@ -1553,9 +1627,12 @@ ReferenceCell<dim>::faces_for_given_vertex(const unsigned int vertex) const
 template <int dim>
 const ndarray<unsigned int, 13, 4> &
 ReferenceCell<dim>::new_isotropic_child_face_lines(
-  const unsigned int refinement_choice) const
+  const RefinementChoice<dim> &refinement_choice) const
 {
-  AssertIndexRange(refinement_choice, n_isotropic_refinement_choices());
+  Assert(refinement_choice != RefinementChoices::None<dim> &&
+           is_compatible_with(refinement_choice),
+         ExcMessage("The given RefinementChoice is not valid for this "
+                    "ReferenceCell."));
 
   const unsigned int X = numbers::invalid_unsigned_int;
   if constexpr (dim == 3)
@@ -1563,7 +1640,7 @@ ReferenceCell<dim>::new_isotropic_child_face_lines(
       switch (this->kind)
         {
           case ReferenceCells::Tetrahedron:
-            switch (refinement_choice)
+            switch (refinement_choice.new_tetrahedron_line())
               {
                 case 0:
                   {
@@ -1652,7 +1729,7 @@ ReferenceCell<dim>::new_isotropic_child_face_lines(
                 new_quad_lines_wedge = {{{{2, 20, 11, X}}, // mid tri
                                          {{3, 6, 18, X}},
                                          {{19, 7, 10, X}},
-                                         {{18, 19, 20, X}},
+                                         {{19, 20, 18, X}},
                                          {{4, 0, 14, 18}}, // lower
                                          {{0, 8, 12, 20}},
                                          {{8, 4, 13, 19}},
@@ -1699,11 +1776,25 @@ ReferenceCell<dim>::new_isotropic_child_face_lines(
 
 
 template <int dim>
-const ndarray<unsigned int, 13, 4, 2> &
-ReferenceCell<dim>::new_isotropic_child_face_line_vertices(
+inline const ndarray<unsigned int, 13, 4> &
+ReferenceCell<dim>::new_isotropic_child_face_lines(
   const unsigned int refinement_choice) const
 {
-  AssertIndexRange(refinement_choice, n_isotropic_refinement_choices());
+  return new_isotropic_child_face_lines(
+    isotropic_refinement_choice_from_index(refinement_choice));
+}
+
+
+
+template <int dim>
+const ndarray<unsigned int, 13, 4, 2> &
+ReferenceCell<dim>::new_isotropic_child_face_line_vertices(
+  const RefinementChoice<dim> &refinement_choice) const
+{
+  Assert(refinement_choice != RefinementChoices::None<dim> &&
+           is_compatible_with(refinement_choice),
+         ExcMessage("The given RefinementChoice is not valid for this "
+                    "ReferenceCell."));
 
   const unsigned int X = numbers::invalid_unsigned_int;
   if constexpr (dim == 3)
@@ -1711,7 +1802,7 @@ ReferenceCell<dim>::new_isotropic_child_face_line_vertices(
       switch (this->kind)
         {
           case ReferenceCells::Tetrahedron:
-            switch (refinement_choice)
+            switch (refinement_choice.new_tetrahedron_line())
               {
                 case 0:
                   {
@@ -1808,7 +1899,7 @@ ReferenceCell<dim>::new_isotropic_child_face_line_vertices(
                    {{{{12, 15}}, {{15, 17}}, {{17, 12}}, {{X, X}}}},
                    {{{{15, 13}}, {{13, 16}}, {{16, 15}}, {{X, X}}}},
                    {{{{17, 16}}, {{16, 14}}, {{14, 17}}, {{X, X}}}},
-                   {{{{15, 16}}, {{16, 17}}, {{17, 15}}, {{X, X}}}},
+                   {{{{16, 17}}, {{17, 15}}, {{15, 16}}, {{X, X}}}},
                    // lower
                    {{{{7, 16}}, {{6, 15}}, {{7, 6}}, {{16, 15}}}},
                    {{{{6, 15}}, {{8, 17}}, {{6, 8}}, {{15, 17}}}},
@@ -1857,11 +1948,25 @@ ReferenceCell<dim>::new_isotropic_child_face_line_vertices(
 
 
 template <int dim>
-const ndarray<unsigned int, 10, 6> &
-ReferenceCell<dim>::new_isotropic_child_cell_faces(
+inline const ndarray<unsigned int, 13, 4, 2> &
+ReferenceCell<dim>::new_isotropic_child_face_line_vertices(
   const unsigned int refinement_choice) const
 {
-  AssertIndexRange(refinement_choice, n_isotropic_refinement_choices());
+  return new_isotropic_child_face_line_vertices(
+    isotropic_refinement_choice_from_index(refinement_choice));
+}
+
+
+
+template <int dim>
+const ndarray<unsigned int, 10, 6> &
+ReferenceCell<dim>::new_isotropic_child_cell_faces(
+  const RefinementChoice<dim> &refinement_choice) const
+{
+  Assert(refinement_choice != RefinementChoices::None<dim> &&
+           is_compatible_with(refinement_choice),
+         ExcMessage("The given RefinementChoice is not valid for this "
+                    "ReferenceCell."));
 
   const unsigned int X = numbers::invalid_unsigned_int;
   if constexpr (dim == 3)
@@ -1869,7 +1974,7 @@ ReferenceCell<dim>::new_isotropic_child_cell_faces(
       switch (this->kind)
         {
           case ReferenceCells::Tetrahedron:
-            switch (refinement_choice)
+            switch (refinement_choice.new_tetrahedron_line())
               {
                 case 0:
                   {
@@ -1879,10 +1984,10 @@ ReferenceCell<dim>::new_isotropic_child_cell_faces(
                       {{9, 12, 1, 21, X, X}},
                       {{10, 2, 17, 20, X, X}},
                       {{3, 14, 18, 22, X, X}},
-                      {{11, 1, 4, 5, X, X}},
-                      {{15, 0, 4, 6, X, X}},
-                      {{19, 7, 6, 3, X, X}},
-                      {{23, 5, 2, 7, X, X}},
+                      {{11, 5, 1, 4, X, X}},
+                      {{15, 6, 0, 4, X, X}},
+                      {{19, 3, 7, 6, X, X}},
+                      {{23, 7, 5, 2, X, X}},
                       {{X, X, X, X, X, X}},
                       {{X, X, X, X, X, X}},
                     }};
@@ -1896,10 +2001,10 @@ ReferenceCell<dim>::new_isotropic_child_cell_faces(
                       {{9, 12, 1, 21, X, X}},
                       {{10, 2, 17, 20, X, X}},
                       {{3, 14, 18, 22, X, X}},
-                      {{11, 4, 0, 5, X, X}},
-                      {{15, 4, 1, 6, X, X}},
-                      {{19, 2, 5, 7, X, X}},
-                      {{23, 6, 7, 3, X, X}},
+                      {{11, 5, 4, 0, X, X}},
+                      {{15, 6, 4, 1, X, X}},
+                      {{19, 7, 2, 5, X, X}},
+                      {{23, 3, 6, 7, X, X}},
                       {{X, X, X, X, X, X}},
                       {{X, X, X, X, X, X}},
                     }};
@@ -1913,10 +2018,10 @@ ReferenceCell<dim>::new_isotropic_child_cell_faces(
                       {{9, 12, 1, 21, X, X}},
                       {{10, 2, 17, 20, X, X}},
                       {{3, 14, 18, 22, X, X}},
-                      {{11, 4, 5, 2, X, X}},
-                      {{15, 6, 7, 3, X, X}},
-                      {{19, 5, 0, 6, X, X}},
-                      {{23, 1, 4, 7, X, X}},
+                      {{11, 2, 4, 5, X, X}},
+                      {{15, 3, 6, 7, X, X}},
+                      {{19, 6, 5, 0, X, X}},
+                      {{23, 7, 1, 4, X, X}},
                       {{X, X, X, X, X, X}},
                       {{X, X, X, X, X, X}},
                     }};
@@ -1934,10 +2039,10 @@ ReferenceCell<dim>::new_isotropic_child_cell_faces(
                   {{14, 2, 22, 25, 3, X}}, //
                   {{15, 18, 4, 5, 29, X}}, //
                   {{16, 6, 21, 7, 30, X}}, //
-                  {{5, 1, 20, 11, X, X}},  // bottom wedges
-                  {{7, 3, 12, 24, X, X}},  //
-                  {{0, 2, 28, 9, X, X}},   //
-                  {{4, 6, 10, 32, X, X}},  //
+                  {{11, 5, 20, 1, X, X}},  // bottom wedges
+                  {{12, 7, 3, 24, X, X}},  //
+                  {{9, 0, 28, 2, X, X}},   //
+                  {{10, 4, 6, 32, X, X}},  //
                   {{8, 9, 10, 11, 12, X}}, // upside down pyramid
                   {{8, 19, 23, 27, 31, X}} // top pyramid
                 }};
@@ -2000,11 +2105,25 @@ ReferenceCell<dim>::new_isotropic_child_cell_faces(
 
 
 template <int dim>
-const ndarray<unsigned int, 10, 8> &
-ReferenceCell<dim>::new_isotropic_child_cell_vertices(
+inline const ndarray<unsigned int, 10, 6> &
+ReferenceCell<dim>::new_isotropic_child_cell_faces(
   const unsigned int refinement_choice) const
 {
-  AssertIndexRange(refinement_choice, n_isotropic_refinement_choices());
+  return new_isotropic_child_cell_faces(
+    isotropic_refinement_choice_from_index(refinement_choice));
+}
+
+
+
+template <int dim>
+const ndarray<unsigned int, 10, 8> &
+ReferenceCell<dim>::new_isotropic_child_cell_vertices(
+  const RefinementChoice<dim> &refinement_choice) const
+{
+  Assert(refinement_choice != RefinementChoices::None<dim> &&
+           is_compatible_with(refinement_choice),
+         ExcMessage("The given RefinementChoice is not valid for this "
+                    "ReferenceCell."));
 
   constexpr unsigned int X = numbers::invalid_unsigned_int;
   if constexpr (dim == 3)
@@ -2012,7 +2131,7 @@ ReferenceCell<dim>::new_isotropic_child_cell_vertices(
       switch (this->kind)
         {
           case ReferenceCells::Tetrahedron:
-            switch (refinement_choice)
+            switch (refinement_choice.new_tetrahedron_line())
               {
                 case 0:
                   {
@@ -2022,10 +2141,10 @@ ReferenceCell<dim>::new_isotropic_child_cell_vertices(
                       {{4, 1, 5, 8, X, X, X, X}},
                       {{6, 5, 2, 9, X, X, X, X}},
                       {{7, 8, 9, 3, X, X, X, X}},
-                      {{4, 5, 6, 8, X, X, X, X}},
-                      {{4, 7, 8, 6, X, X, X, X}},
-                      {{6, 9, 7, 8, X, X, X, X}},
-                      {{5, 8, 9, 6, X, X, X, X}},
+                      {{5, 6, 4, 8, X, X, X, X}},
+                      {{7, 8, 4, 6, X, X, X, X}},
+                      {{9, 7, 6, 8, X, X, X, X}},
+                      {{8, 9, 5, 6, X, X, X, X}},
                       {{X, X, X, X, X, X, X, X}},
                       {{X, X, X, X, X, X, X, X}},
                     }};
@@ -2039,10 +2158,10 @@ ReferenceCell<dim>::new_isotropic_child_cell_vertices(
                       {{4, 1, 5, 8, X, X, X, X}},
                       {{6, 5, 2, 9, X, X, X, X}},
                       {{7, 8, 9, 3, X, X, X, X}},
-                      {{4, 5, 6, 7, X, X, X, X}},
-                      {{4, 7, 8, 5, X, X, X, X}},
-                      {{6, 9, 7, 5, X, X, X, X}},
-                      {{5, 8, 9, 7, X, X, X, X}},
+                      {{5, 6, 4, 7, X, X, X, X}},
+                      {{7, 8, 4, 5, X, X, X, X}},
+                      {{9, 7, 6, 5, X, X, X, X}},
+                      {{8, 9, 5, 7, X, X, X, X}},
                       {{X, X, X, X, X, X, X, X}},
                       {{X, X, X, X, X, X, X, X}},
                     }};
@@ -2056,10 +2175,10 @@ ReferenceCell<dim>::new_isotropic_child_cell_vertices(
                       {{4, 1, 5, 8, X, X, X, X}},
                       {{6, 5, 2, 9, X, X, X, X}},
                       {{7, 8, 9, 3, X, X, X, X}},
-                      {{4, 5, 6, 9, X, X, X, X}},
-                      {{4, 7, 8, 9, X, X, X, X}},
-                      {{6, 9, 7, 4, X, X, X, X}},
-                      {{5, 8, 9, 4, X, X, X, X}},
+                      {{5, 6, 4, 9, X, X, X, X}},
+                      {{7, 8, 4, 9, X, X, X, X}},
+                      {{9, 7, 6, 4, X, X, X, X}},
+                      {{8, 9, 5, 4, X, X, X, X}},
                       {{X, X, X, X, X, X, X, X}},
                       {{X, X, X, X, X, X, X, X}},
                     }};
@@ -2077,10 +2196,10 @@ ReferenceCell<dim>::new_isotropic_child_cell_vertices(
                   {{7, 1, 13, 6, 10, X, X, X}},   //
                   {{5, 13, 2, 8, 11, X, X, X}},   //
                   {{13, 6, 8, 3, 12, X, X, X}},   //
-                  {{5, 13, 11, 9, X, X, X, X}},   // bottom wedges
-                  {{13, 6, 12, 10, X, X, X, X}},  //
-                  {{7, 13, 9, 10, X, X, X, X}},   //
-                  {{13, 8, 11, 12, X, X, X, X}},  //
+                  {{11, 13, 9, 5, X, X, X, X}},   // bottom wedges
+                  {{13, 12, 10, 6, X, X, X, X}},  //
+                  {{9, 13, 10, 7, X, X, X, X}},   //
+                  {{13, 11, 12, 8, X, X, X, X}},  //
                   {{9, 11, 10, 12, 13, X, X, X}}, // upside down pyramid
                   {{9, 10, 11, 12, 4, X, X, X}},  // top pyramid
                 }};
@@ -2133,6 +2252,17 @@ ReferenceCell<dim>::new_isotropic_child_cell_vertices(
 
   static constexpr ndarray<unsigned int, 10, 8> empty{};
   return empty;
+}
+
+
+
+template <int dim>
+inline const ndarray<unsigned int, 10, 8> &
+ReferenceCell<dim>::new_isotropic_child_cell_vertices(
+  const unsigned int refinement_choice) const
+{
+  return new_isotropic_child_cell_vertices(
+    isotropic_refinement_choice_from_index(refinement_choice));
 }
 
 
@@ -2531,6 +2661,58 @@ ReferenceCell<dim>::n_isotropic_refinement_choices() const
 
 
 template <int dim>
+inline constexpr bool
+ReferenceCell<dim>::is_compatible_with(
+  const RefinementChoice<dim> &refinement_choice) const
+{
+  Assert(*this != ReferenceCells::Invalid<dim>, ExcNotImplemented());
+
+  // None is always compatible:
+  if (refinement_choice == RefinementChoices::None<dim>)
+    return true;
+
+  // First cover the special Tetrahedron choices:
+  if constexpr (dim == 3)
+    {
+      if (*this == ReferenceCells::Tetrahedron)
+        return refinement_choice.is_tetrahedral();
+      else if (refinement_choice.is_tetrahedral())
+        return false;
+    }
+
+  // Then hypercubes:
+  if (this->is_hyper_cube())
+    return true;
+  // Finally, Wedge and Pyramid only support isotropic refinement:
+  return refinement_choice == RefinementChoices::Isotropic<dim>;
+}
+
+
+
+template <int dim>
+inline RefinementChoice<dim>
+ReferenceCell<dim>::isotropic_refinement_choice_from_index(
+  const unsigned int index) const
+{
+  if constexpr (dim == 3)
+    if (*this == ReferenceCells::Tetrahedron)
+      {
+        AssertIndexRange(index, 3);
+        constexpr std::array<RefinementChoice<3>, 3> choices = {
+          {RefinementChoices::Cut68<3>,
+           RefinementChoices::Cut57<3>,
+           RefinementChoices::Cut49<3>}};
+        return choices[index];
+      }
+
+  // All other ReferenceCells support exactly one kind of isotropic refinement
+  AssertIndexRange(index, 1);
+  return RefinementChoices::Isotropic<dim>;
+}
+
+
+
+template <int dim>
 inline IsotropicRefinementChoice
 ReferenceCell<dim>::get_isotropic_refinement_choice(
   const unsigned int ref_choice) const
@@ -2563,7 +2745,7 @@ ReferenceCell<dim>::get_isotropic_refinement_choice(
     }
 
   DEAL_II_NOT_IMPLEMENTED();
-  return IsotropicRefinementChoice::isotropic_refinement;
+  return IsotropicRefinementChoice::cut_tet_68;
 }
 
 
@@ -4339,8 +4521,8 @@ ReferenceCell<dim>::face_to_cell_line_orientation(
           case ReferenceCells::Tetrahedron:
             {
               static constexpr dealii::ndarray<unsigned int, 4, 3>
-                combined_lines{
-                  {{{0, 0, 0}}, {{X, 0, 1}}, {{X, 0, X}}, {{X, X, X}}}};
+                         combined_lines{
+                           {{{0, 0, 0}}, {{X, 0, 1}}, {{X, 0, X}}, {{X, X, X}}}};
               const auto combined_line = combined_lines[face_no][face_line_no];
 
               Assert(

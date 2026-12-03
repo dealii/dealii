@@ -130,11 +130,13 @@ test_trilinos_alternative()
   DoFHandler<dim> dof_handler(triangulation);
   dof_handler.distribute_dofs(temperature_fe);
 
-  IndexSet owned = dof_handler.locally_owned_dofs();
-  IndexSet relevant;
-  DoFTools::extract_locally_relevant_dofs(dof_handler, relevant);
+  IndexSet       owned = dof_handler.locally_owned_dofs();
+  const IndexSet relevant =
+    DoFTools::extract_locally_relevant_dofs(dof_handler);
 
-  TrilinosWrappers::SparsityPattern sp(owned, MPI_COMM_WORLD);
+  TrilinosWrappers::SparsityPattern sp(owned,
+                                       MPI_COMM_WORLD,
+                                       Utilities::pow(3u, dim));
   typename LA::MPI::SparseMatrix    matrix;
   DoFTools::make_sparsity_pattern(dof_handler,
                                   sp,

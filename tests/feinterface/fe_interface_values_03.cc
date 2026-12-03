@@ -48,7 +48,7 @@ test(unsigned int fe_degree)
 
   MappingQ<dim> mapping(1);
   UpdateFlags   update_flags = update_values | update_gradients |
-                             update_quadrature_points | update_JxW_values;
+                               update_quadrature_points | update_JxW_values;
 
   FEInterfaceValues<dim> fiv(mapping,
                              fe,
@@ -58,7 +58,7 @@ test(unsigned int fe_degree)
   auto cell = dofh.begin(1);
   ++cell;
 
-  for (const unsigned int f : GeometryInfo<dim>::face_indices())
+  for (const unsigned int f : cell->face_indices())
     if (!cell->at_boundary(f))
       {
         if (!cell->neighbor_is_coarser(f))

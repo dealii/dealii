@@ -39,7 +39,7 @@ create_patches(std::vector<DataOutBase::Patch<dim, spacedim>> &patches)
 
       patch.n_subdivisions = nsub;
       patch.reference_cell = ReferenceCells::get_hypercube<dim>();
-      for (const unsigned int v : GeometryInfo<dim>::vertex_indices())
+      for (const unsigned int v : patch.reference_cell.vertex_indices())
         for (unsigned int d = 0; d < spacedim; ++d)
           patch.vertices[v](d) =
             p + cell_coordinates[d][v] + ((d >= dim) ? v : 0);
@@ -106,12 +106,12 @@ check()
 
   const double current_time = 0.0;
   XDMFEntry    entry(output_basename + ".h5",
-                  output_basename + ".h5",
-                  current_time,
-                  data_filter.n_nodes(),
-                  data_filter.n_cells(),
-                  dim,
-                  spacedim);
+                     output_basename + ".h5",
+                     current_time,
+                     data_filter.n_nodes(),
+                     data_filter.n_cells(),
+                     dim,
+                     spacedim);
   unsigned int n_data_sets = data_filter.n_data_sets();
 
   // The vector names generated here must match those generated in the HDF5 file

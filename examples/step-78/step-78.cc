@@ -387,8 +387,7 @@ namespace BlackScholesSolver
 
     time_step = maturity_time / n_time_steps;
 
-    constraints.clear();
-    DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+    constraints = DoFTools::make_default_constraints(dof_handler);
     constraints.close();
     DynamicSparsityPattern dsp(dof_handler.n_dofs());
     DoFTools::make_sparsity_pattern(dof_handler,
@@ -414,7 +413,7 @@ namespace BlackScholesSolver
     const unsigned int dofs_per_cell = fe.dofs_per_cell;
     FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
     const QGauss<dim>  quadrature_formula(fe.degree + 1);
-    FEValues<dim>      fe_values(fe,
+    FEValues<dim> fe_values(fe,
                             quadrature_formula,
                             update_values | update_gradients |
                               update_quadrature_points | update_JxW_values);
@@ -631,9 +630,9 @@ namespace BlackScholesSolver
     convergence_table.set_scientific("Linfty", true);
     convergence_table.set_tex_caption("cells", "\\# cells");
     convergence_table.set_tex_caption("dofs", "\\# dofs");
-    convergence_table.set_tex_caption("L2", "@f$L^2@f$-error");
-    convergence_table.set_tex_caption("H1", "@f$H^1@f$-error");
-    convergence_table.set_tex_caption("Linfty", "@f$L^\\infty@f$-error");
+    convergence_table.set_tex_caption("L2", "\\(L^2\\)-error");
+    convergence_table.set_tex_caption("H1", "\\(H^1\\)-error");
+    convergence_table.set_tex_caption("Linfty", "\\(L^\\infty\\)-error");
     convergence_table.set_tex_format("cells", "r");
     convergence_table.set_tex_format("dofs", "r");
     std::cout << std::endl;

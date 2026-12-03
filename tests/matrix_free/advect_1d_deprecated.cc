@@ -35,6 +35,9 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated FEEvaluationData::get_normal_vector().
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 
 
 template <int dim,
@@ -146,8 +149,8 @@ private:
 
         for (unsigned int q = 0; q < phi_m.n_q_points; ++q)
           {
-            value_type u_minus = phi_m.get_value(q),
-                       u_plus  = phi_p.get_value(q);
+            value_type                    u_minus = phi_m.get_value(q),
+                                          u_plus  = phi_p.get_value(q);
             const VectorizedArray<number> normal_times_advection =
               advection * phi_m.get_normal_vector(q);
             const value_type flux_times_normal =

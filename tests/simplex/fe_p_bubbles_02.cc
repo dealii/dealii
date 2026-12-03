@@ -49,7 +49,7 @@ test_interpolate()
       Triangulation<dim, spacedim> tria;
       Triangulation<dim, spacedim> tria_hypercube;
       GridGenerator::subdivided_hyper_cube(tria_hypercube,
-                                           std::pow(2, refinement_n));
+                                           Utilities::pow(2u, refinement_n));
       if (dim == spacedim)
         GridTools::distort_random(0.2, tria_hypercube);
       GridGenerator::convert_hypercube_to_simplex_mesh(tria_hypercube, tria);
@@ -113,7 +113,7 @@ test_lumped_project()
       Triangulation<dim, spacedim> tria;
       Triangulation<dim, spacedim> tria_hypercube;
       GridGenerator::subdivided_hyper_cube(tria_hypercube,
-                                           std::pow(2, refinement_n));
+                                           Utilities::pow(2u, refinement_n));
       if (dim == spacedim)
         GridTools::distort_random(0.2, tria_hypercube);
       GridGenerator::convert_hypercube_to_simplex_mesh(tria_hypercube, tria);

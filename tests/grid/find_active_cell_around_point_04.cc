@@ -25,7 +25,7 @@
 int
 main(int argc, char **argv)
 {
-  Utilities::MPI::MPI_InitFinalize init(argc, argv);
+  Utilities::MPI::MPI_InitFinalize init(argc, argv, testing_max_num_threads());
   MPILogInitAll                    log;
 
   parallel::distributed::Triangulation<2> tria(

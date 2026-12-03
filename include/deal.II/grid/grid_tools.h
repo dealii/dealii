@@ -1811,7 +1811,7 @@ namespace GridTools
 #ifndef _MSC_VER
          .template get_default_linear_mapping<spacedim>()
 #else
-         .ReferenceCell<dim>::get_default_linear_mapping<spacedim>()
+         .ReferenceCell<dim>::template get_default_linear_mapping<spacedim>()
 #endif
          ));
 
@@ -2481,6 +2481,11 @@ namespace GridTools
    * @warning This version of collect_periodic_faces() will not work on
    * meshes with faces not in the
    * @ref GlossCombinedOrientation "default orientation".
+   *
+   * @note This function only supports meshes that consist of hypercube cells
+   * because the meaning of the local face indices above is specific to them.
+   * For all other meshes, use the variant of this function that takes two
+   * boundary ids.
    *
    * @dealiiConceptRequires{concepts::is_triangulation_or_dof_handler<MeshType>}
    */
@@ -3415,9 +3420,9 @@ namespace GridTools
         {
           MPI_Status status;
           int        ierr = MPI_Probe(MPI_ANY_SOURCE,
-                               mpi_tag,
-                               tria->get_mpi_communicator(),
-                               &status);
+                                      mpi_tag,
+                                      tria->get_mpi_communicator(),
+                                      &status);
           AssertThrowMPI(ierr);
 
           int len;
@@ -3501,9 +3506,9 @@ namespace GridTools
         {
           MPI_Status status;
           int        ierr = MPI_Probe(MPI_ANY_SOURCE,
-                               mpi_tag_reply,
-                               tria->get_mpi_communicator(),
-                               &status);
+                                      mpi_tag_reply,
+                                      tria->get_mpi_communicator(),
+                                      &status);
           AssertThrowMPI(ierr);
 
           int len;

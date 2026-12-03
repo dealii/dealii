@@ -31,10 +31,8 @@
 #endif
 
 #ifdef DEAL_II_WITH_METIS
-extern "C"
-{
+// metis.h declares its functions in an extern "C" { } block
 #  include <metis.h>
-}
 #endif
 
 #ifdef DEAL_II_TRILINOS_WITH_ZOLTAN
@@ -999,8 +997,8 @@ namespace SparsityTools
             for (DynamicSparsityPattern::size_type c = 0; c < rlen; ++c)
               send_data[data.first].push_back(
                 dsp.column_number(row, c)); // columns
-          }                                 // loop over rows
-      }                                     // loop over received data
+          } // loop over rows
+      } // loop over received data
 
     // 5. communicate rows
     const auto received_data =

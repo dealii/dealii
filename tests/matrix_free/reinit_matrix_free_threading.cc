@@ -68,7 +68,9 @@ int
 main(int argc, char **argv)
 {
   // Init with threading enabled
-  Utilities::MPI::MPI_InitFinalize mpi_init(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_init(argc,
+                                            argv,
+                                            testing_max_num_threads());
   mpi_initlog();
 
   do_test<2, double>(3, 3);

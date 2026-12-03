@@ -224,8 +224,7 @@ namespace Step36
     ArpackSolver eigensolver(solver_control, additional_data);
     eigensolver.set_shift(shift);
 
-    check_solver_within_range(eigensolver.solve(stiffness_matrix,
-                                                mass_matrix,
+    check_solver_within_range(eigensolver.solve(mass_matrix,
                                                 op_shift_invert,
                                                 eigenvalues,
                                                 eigenfunctions,

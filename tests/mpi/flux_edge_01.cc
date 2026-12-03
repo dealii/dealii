@@ -36,11 +36,6 @@
 #include <deal.II/lac/trilinos_precondition.h>
 #include <deal.II/lac/trilinos_sparse_matrix.h>
 
-#include <deal.II/meshworker/assembler.h>
-#include <deal.II/meshworker/dof_info.h>
-#include <deal.II/meshworker/integration_info.h>
-#include <deal.II/meshworker/loop.h>
-
 #include <deal.II/multigrid/mg_coarse.h>
 #include <deal.II/multigrid/mg_matrix.h>
 #include <deal.II/multigrid/mg_smoother.h>
@@ -61,8 +56,6 @@ namespace Step39
   class InteriorPenaltyProblem
   {
   public:
-    using CellInfo = MeshWorker::IntegrationInfo<dim>;
-
     InteriorPenaltyProblem(const FiniteElement<dim> &fe);
 
     void

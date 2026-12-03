@@ -29,10 +29,8 @@ module;
 #include <deal.II/base/config.h>
 
 #ifdef DEAL_II_WITH_METIS
-extern "C"
-{
+// metis.h declares its functions in an extern "C" { } block
 #  include <metis.h>
-}
 #endif
 
 
@@ -40,8 +38,7 @@ export module dealii.external.metis;
 
 #ifdef DEAL_II_WITH_METIS
 
-export
-{
+export {
   using ::idx_t;
   using ::METIS_OPTION_SEED;
   using ::METIS_PartGraphKway;

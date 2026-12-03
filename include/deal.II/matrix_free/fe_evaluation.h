@@ -785,6 +785,30 @@ protected:
   apply_hanging_node_constraints(const bool transpose) const;
 
   /**
+   * Change the sign of the degrees of freedom on the faces of
+   * FE_RaviartThomasNodal marked in
+   * internal::MatrixFreeFunctions::DoFInfo::face_dof_sign_change_masks. The
+   * operation is its own inverse and transpose, so it is applied after
+   * reading the degrees of freedom from a vector and before writing them
+   * into a vector.
+   */
+  void
+  apply_face_dof_sign_changes() const;
+
+  /**
+   * For FE_RaviartThomasNodal on cells with a general (non-affine) mapping,
+   * get_gradient() needs the values on the unit cell in addition to the
+   * gradients. Since submit_value() overwrites the values in
+   * FEEvaluationData::values_quad, e.g., when both functions are called for
+   * the same quadrature point, keep a copy of the values in
+   * FEEvaluationData::values_from_gradients_quad after evaluate(), which is
+   * otherwise only written by submit_gradient() and read by integrate().
+   */
+  void
+  store_values_for_gradients(
+    const EvaluationFlags::EvaluationFlags evaluation_flag);
+
+  /**
    * This is the general array for all data fields.
    */
   AlignedVector<VectorizedArrayType> *scratch_data_array;
@@ -2924,6 +2948,14 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
 
   const std::size_t dofs_per_component = this->data->dofs_per_component_on_cell;
 
+  // Whether the n_components copies of a vector-valued quantity live in
+  // n_components separate vectors, one component per vector, as opposed to
+  // being interleaved within a single vector belonging to an FESystem. The
+  // two cases need different index computations and the distinction recurs
+  // several times below, so evaluate it once here.
+  const bool separate_vectors =
+    (n_components == 1 || this->n_fe_components == 1);
+
   if (apply_constraints && this->cell != numbers::invalid_unsigned_int &&
       dof_info.index_storage_variants
           [is_face ? this->dof_access_index :
@@ -2942,7 +2974,7 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
           n_lanes;
 
       std::array<typename VectorType::value_type *, n_components> src_ptrs;
-      if (n_components == 1 || this->n_fe_components == 1)
+      if (separate_vectors)
         for (unsigned int comp = 0; comp < n_components; ++comp)
           src_ptrs[comp] =
             const_cast<typename VectorType::value_type *>(src[comp]->begin());
@@ -2950,7 +2982,7 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
         src_ptrs[0] =
           const_cast<typename VectorType::value_type *>(src[0]->begin());
 
-      if (n_components == 1 || this->n_fe_components == 1)
+      if (separate_vectors)
         for (unsigned int i = 0; i < dofs_per_component;
              ++i, dof_indices += n_lanes)
           for (unsigned int comp = 0; comp < n_components; ++comp)
@@ -3048,7 +3080,7 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
   // through the list of DoFs directly
   if (!has_constraints && apply_constraints)
     {
-      if (n_components == 1 || this->n_fe_components == 1)
+      if (separate_vectors)
         {
           for (unsigned int v = 0; v < n_lanes; ++v)
             {
@@ -3117,7 +3149,7 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
           next_index_indicators = index_indicators;
         }
 
-      if (n_components == 1 || this->n_fe_components == 1)
+      if (separate_vectors)
         {
           unsigned int ind_local = 0;
           for (; index_indicators != next_index_indicators; ++index_indicators)
@@ -3871,6 +3903,97 @@ template <int dim,
           typename Number,
           bool is_face,
           typename VectorizedArrayType>
+inline void
+FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
+  apply_face_dof_sign_changes() const
+{
+  if (this->dof_info == nullptr ||
+      this->dof_info->face_dof_sign_change_masks.empty() ||
+      this->data->element_type !=
+        internal::MatrixFreeFunctions::ElementType::tensor_raviart_thomas)
+    return;
+
+  // signs of the degrees of freedom on each face in all lanes
+  std::array<VectorizedArrayType, 2 * dim> face_signs;
+  for (auto &sign : face_signs)
+    sign = Number(1.);
+  unsigned int faces_with_sign_change = 0;
+
+  const std::array<unsigned int, n_lanes> &cells = this->get_cell_ids();
+  for (unsigned int v = 0; v < n_lanes; ++v)
+    if (cells[v] != numbers::invalid_unsigned_int)
+      {
+        const unsigned char mask =
+          this->dof_info->face_dof_sign_change_masks[cells[v]];
+        faces_with_sign_change |= mask;
+        for (unsigned int f = 0; f < 2 * dim; ++f)
+          if (mask & (1u << f))
+            face_signs[f][v] = Number(-1.);
+      }
+
+  if (faces_with_sign_change == 0)
+    return;
+
+  // In values_dofs, the components are stored one after the other, each in
+  // lexicographic order with n_normal degrees of freedom in the direction of
+  // the component and n_tangential ones in the other directions. The degrees
+  // of freedom on face f are the ones of component f/2 with the first (f
+  // even) or last (f odd) index in direction f/2. Only these are visited.
+  const unsigned int n_normal        = this->data->data[0].fe_degree + 1;
+  const unsigned int n_tangential    = this->data->data[1].fe_degree + 1;
+  const unsigned int n_dofs_per_face = Utilities::pow(n_tangential, dim - 1);
+  for (unsigned int f = 0; f < 2 * dim; ++f)
+    if (faces_with_sign_change & (1u << f))
+      {
+        // the degrees of freedom on face f come in n_outer runs of n_inner
+        // consecutive entries
+        const unsigned int direction = f / 2;
+        const unsigned int n_inner   = Utilities::pow(n_tangential, direction);
+        const unsigned int n_outer =
+          Utilities::pow(n_tangential, dim - 1 - direction);
+        const unsigned int offset = direction * n_normal * n_dofs_per_face +
+                                    (f % 2) * (n_normal - 1) * n_inner;
+        for (unsigned int o = 0; o < n_outer; ++o)
+          for (unsigned int i = 0; i < n_inner; ++i)
+            {
+              const unsigned int index = offset + o * n_normal * n_inner + i;
+              Assert(this->data->lexicographic_numbering[index] /
+                         n_dofs_per_face ==
+                       f,
+                     ExcInternalError());
+              this->values_dofs[index] *= face_signs[f];
+            }
+      }
+}
+
+
+
+template <int dim,
+          int n_components_,
+          typename Number,
+          bool is_face,
+          typename VectorizedArrayType>
+inline void
+FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
+  store_values_for_gradients(
+    const EvaluationFlags::EvaluationFlags evaluation_flag)
+{
+  if (this->data->element_type ==
+        internal::MatrixFreeFunctions::ElementType::tensor_raviart_thomas &&
+      evaluation_flag & EvaluationFlags::gradients &&
+      this->cell_type > internal::MatrixFreeFunctions::affine)
+    std::copy_n(this->values_quad,
+                n_components * this->n_quadrature_points,
+                this->values_from_gradients_quad);
+}
+
+
+
+template <int dim,
+          int n_components_,
+          typename Number,
+          bool is_face,
+          typename VectorizedArrayType>
 template <typename VectorType>
 inline void
 FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
@@ -3889,6 +4012,8 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
 
   internal::VectorReader<Number, VectorizedArrayType> reader;
   read_write_operation(reader, src_data.first, src_data.second, mask, true);
+
+  apply_face_dof_sign_changes();
 
   apply_hanging_node_constraints(false);
 
@@ -3923,6 +4048,8 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
 
   internal::VectorReader<Number, VectorizedArrayType> reader;
   read_write_operation(reader, src_data.first, src_data.second, mask, false);
+
+  apply_face_dof_sign_changes();
 
   if constexpr (running_in_debug_mode())
     {
@@ -3963,6 +4090,7 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
 
   internal::VectorDistributorLocalToGlobal<Number, VectorizedArrayType>
     distributor;
+  apply_face_dof_sign_changes();
   read_write_operation(distributor, dst_data.first, dst_data.second, mask);
 }
 
@@ -3996,7 +4124,9 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
     this->dof_info);
 
   internal::VectorSetter<Number, VectorizedArrayType> setter;
+  apply_face_dof_sign_changes();
   read_write_operation(setter, dst_data.first, dst_data.second, mask);
+  apply_face_dof_sign_changes();
 }
 
 
@@ -4028,7 +4158,9 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
     this->dof_info);
 
   internal::VectorSetter<Number, VectorizedArrayType> setter;
+  apply_face_dof_sign_changes();
   read_write_operation(setter, dst_data.first, dst_data.second, mask, false);
+  apply_face_dof_sign_changes();
 }
 
 
@@ -4116,7 +4248,7 @@ inline DEAL_II_ALWAYS_INLINE
               const Tensor<2, dim, VectorizedArrayType> jac = this->jacobian[1];
               const VectorizedArrayType                 inv_det =
                 (dim == 2) ? this->jacobian[0][0][0] * this->jacobian[0][1][1] :
-                                             this->jacobian[0][0][0] * this->jacobian[0][1][1] *
+                             this->jacobian[0][0][0] * this->jacobian[0][1][1] *
                                this->jacobian[0][2][2];
 
               // J * u * det(J^-1)
@@ -4363,14 +4495,17 @@ inline DEAL_II_ALWAYS_INLINE
                 {
                   for (unsigned int e = 0; e < dim; ++e)
                     tmp[e][d] +=
-                      jac_grad[e][d] * this->values_quad[e * nqp + q_point];
+                      jac_grad[e][d] *
+                      this->values_from_gradients_quad[e * nqp + q_point];
                   for (unsigned int f = 0, r = dim; f < dim; ++f)
                     for (unsigned int k = f + 1; k < dim; ++k, ++r)
                       {
                         tmp[k][d] +=
-                          jac_grad[r][d] * this->values_quad[f * nqp + q_point];
+                          jac_grad[r][d] *
+                          this->values_from_gradients_quad[f * nqp + q_point];
                         tmp[f][d] +=
-                          jac_grad[r][d] * this->values_quad[k * nqp + q_point];
+                          jac_grad[r][d] *
+                          this->values_from_gradients_quad[k * nqp + q_point];
                       }
                 }
 
@@ -4411,10 +4546,12 @@ inline DEAL_II_ALWAYS_INLINE
               VectorizedArrayType tmp2[dim];
               for (unsigned int d = 0; d < dim; ++d)
                 {
-                  tmp2[d] = t_jac[0][d] * this->values_quad[q_point];
+                  tmp2[d] =
+                    t_jac[0][d] * this->values_from_gradients_quad[q_point];
                   for (unsigned e = 1; e < dim; ++e)
                     tmp2[d] +=
-                      t_jac[e][d] * this->values_quad[e * nqp + q_point];
+                      t_jac[e][d] *
+                      this->values_from_gradients_quad[e * nqp + q_point];
                 }
 
               for (unsigned int d = 0; d < dim; ++d)
@@ -6334,28 +6471,27 @@ FEEvaluationBase<dim, n_components_, Number, is_face, VectorizedArrayType>::
           else
             DEAL_II_NOT_IMPLEMENTED();
         }
-      switch (dim)
+      if constexpr (dim == 2)
         {
-          case 2:
-            grad[1][0] = curl_temp[0];
-            grad[0][1] = -curl_temp[0];
-            grad[0][0] = 0;
-            grad[1][1] = 0;
-            break;
-          case 3:
-            grad[2][1] = curl_temp[0];
-            grad[1][2] = -curl_temp[0];
-            grad[0][2] = curl_temp[1];
-            grad[2][0] = -curl_temp[1];
-            grad[1][0] = curl_temp[2];
-            grad[0][1] = -curl_temp[2];
-            grad[0][0] = 0;
-            grad[1][1] = 0;
-            grad[2][2] = 0;
-            break;
-          default:
-            DEAL_II_NOT_IMPLEMENTED();
+          grad[1][0] = curl_temp;
+          grad[0][1] = -curl_temp;
+          grad[0][0] = 0;
+          grad[1][1] = 0;
         }
+      else if constexpr (dim == 3)
+        {
+          grad[2][1] = curl_temp[0];
+          grad[1][2] = -curl_temp[0];
+          grad[0][2] = curl_temp[1];
+          grad[2][0] = -curl_temp[1];
+          grad[1][0] = curl_temp[2];
+          grad[0][1] = -curl_temp[2];
+          grad[0][0] = 0;
+          grad[1][1] = 0;
+          grad[2][2] = 0;
+        }
+      else
+        DEAL_II_NOT_IMPLEMENTED();
       for (unsigned int d = 0; d < dim; ++d)
         {
           for (unsigned int comp = 0; comp < n_components; ++comp)
@@ -7259,6 +7395,8 @@ FEEvaluation<dim,
         *this);
     }
 
+  this->store_values_for_gradients(evaluation_flag);
+
   if constexpr (running_in_debug_mode())
     {
       this->values_quad_initialized =
@@ -7623,7 +7761,8 @@ inline FEFaceEvaluation<dim,
                      quadrature_index,
                      first_selected_component,
                      matrix_free.get_face_active_fe_index(range,
-                                                          is_interior_face),
+                                                          is_interior_face,
+                                                          dof_handler_index),
                      numbers::invalid_unsigned_int,
                      matrix_free.get_face_info(range.first).face_type)
 {}
@@ -7746,8 +7885,8 @@ FEFaceEvaluation<dim,
     return;
   Assert(this->matrix_free != nullptr, ExcNotInitialized());
 
-  this->cell_type = this->matrix_free->get_mapping_info()
-                      .faces_by_cells_type[cell_index][face_number];
+  this->cell_type     = this->matrix_free->get_mapping_info()
+                          .faces_by_cells_type[cell_index][face_number];
   this->cell          = cell_index;
   this->subface_index = GeometryInfo<dim>::max_children_per_cell;
   this->dof_access_index =
@@ -7855,15 +7994,15 @@ FEFaceEvaluation<dim,
                    this->matrix_free->get_mapping_info()
                      .face_data_by_cells[this->quadrature_index]
                      .JxW_values.size());
-  this->J_value = &this->matrix_free->get_mapping_info()
-                     .face_data_by_cells[this->quadrature_index]
-                     .JxW_values[offsets];
+  this->J_value        = &this->matrix_free->get_mapping_info()
+                            .face_data_by_cells[this->quadrature_index]
+                            .JxW_values[offsets];
   this->normal_vectors = &this->matrix_free->get_mapping_info()
                             .face_data_by_cells[this->quadrature_index]
                             .normal_vectors[offsets];
-  this->jacobian = &this->matrix_free->get_mapping_info()
-                      .face_data_by_cells[this->quadrature_index]
-                      .jacobians[!this->is_interior_face()][offsets];
+  this->jacobian       = &this->matrix_free->get_mapping_info()
+                            .face_data_by_cells[this->quadrature_index]
+                            .jacobians[!this->is_interior_face()][offsets];
   this->normal_x_jacobian =
     &this->matrix_free->get_mapping_info()
        .face_data_by_cells[this->quadrature_index]
@@ -7976,6 +8115,8 @@ FEFaceEvaluation<dim,
   else
     internal::FEFaceEvaluationFactory<dim, VectorizedArrayType>::evaluate(
       n_components, evaluation_flag_actual, values_array, *this);
+
+  this->store_values_for_gradients(evaluation_flag);
 
   if constexpr (running_in_debug_mode())
     {
@@ -8112,6 +8253,8 @@ FEFaceEvaluation<dim,
   else
     internal::FEFaceEvaluationFactory<dim, VectorizedArrayType>::
       evaluate_in_face(n_components, evaluation_flag_actual, *this);
+
+  this->store_values_for_gradients(evaluation_flag);
 
   if constexpr (running_in_debug_mode())
     {

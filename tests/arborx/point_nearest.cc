@@ -72,11 +72,11 @@ test_bounding_box_2d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -118,7 +118,7 @@ test_points_2d()
 #if ARBORX_VERSION_MAJOR < 2
   ArborXWrappers::BVH bvh(points);
 #else
-  ArborXWrappers::BVH<Point<2>>       bvh(points);
+  ArborXWrappers::BVH<Point<2>> bvh(points);
 #endif
   ArborXWrappers::PointNearestPredicate pt_nearest(query_points, 1);
   auto                                  indices_offset = bvh.query(pt_nearest);
@@ -132,11 +132,11 @@ test_points_2d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -212,11 +212,11 @@ test_bounding_box_3d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -269,11 +269,11 @@ test_points_3d()
   AssertThrow(offset.size() == offset_ref.size(), ExcInternalError());
   for (unsigned int i = 0; i < offset.size() - 1; ++i)
     {
-      for (unsigned int j = offset[i]; j < offset[i + 1]; ++j)
+      for (int j = offset[i]; j < offset[i + 1]; ++j)
         {
           // The indices associated to each query are not ordered.
           bool found = false;
-          for (unsigned int k = offset[i]; k < offset[i + 1]; ++k)
+          for (int k = offset[i]; k < offset[i + 1]; ++k)
             {
               if (indices[j] == indices_ref[k])
                 {
@@ -295,7 +295,8 @@ main(int argc, char **argv)
   initlog();
 
   // Initialize ArborX
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv);
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, testing_max_num_threads());
 
   // tests
   test_bounding_box_2d();

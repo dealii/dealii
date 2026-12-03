@@ -88,7 +88,7 @@ main(int argc, char **argv)
 #endif
 
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
-    argc, argv, numbers::invalid_unsigned_int);
+    argc, argv, testing_max_num_threads());
 
   std::vector<std::pair<unsigned int, unsigned int>> sizes;
   sizes.push_back(std::make_pair(300, 250));

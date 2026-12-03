@@ -1248,10 +1248,8 @@ namespace Step70
     fluid_relevant_dofs[1] = locally_relevant_dofs.get_view(n_u, n_u + n_p);
 
     {
-      constraints.reinit(fluid_dh.locally_owned_dofs(), locally_relevant_dofs);
-
       const FEValuesExtractors::Vector velocities(0);
-      DoFTools::make_hanging_node_constraints(fluid_dh, constraints);
+      constraints = DoFTools::make_default_constraints(fluid_dh);
       VectorTools::interpolate_boundary_values(
         fluid_dh,
         0,
@@ -1339,10 +1337,10 @@ namespace Step70
 
     const QGauss<spacedim> quadrature_formula(fluid_fe->degree + 1);
     FEValues<spacedim>     fe_values(*fluid_fe,
-                                 quadrature_formula,
-                                 update_values | update_gradients |
-                                   update_quadrature_points |
-                                   update_JxW_values);
+                                     quadrature_formula,
+                                     update_values | update_gradients |
+                                       update_quadrature_points |
+                                       update_JxW_values);
 
     const unsigned int dofs_per_cell = fluid_fe->n_dofs_per_cell();
     const unsigned int n_q_points    = quadrature_formula.size();
@@ -1568,8 +1566,8 @@ namespace Step70
     const auto amgS = linear_operator(S, prec_S);
 
     ReductionControl          inner_solver_control(100,
-                                          1e-8 * system_rhs.l2_norm(),
-                                          1.e-2);
+                                                   1e-8 * system_rhs.l2_norm(),
+                                                   1.e-2);
     SolverCG<LA::MPI::Vector> cg(inner_solver_control);
 
     const auto invS = inverse_operator(S, cg, amgS);

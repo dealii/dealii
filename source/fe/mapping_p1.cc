@@ -22,6 +22,8 @@
 
 #include <deal.II/grid/tria_iterator.h>
 
+#include <deal.II/physics/transformations.h>
+
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -32,15 +34,68 @@ DEAL_II_NAMESPACE_OPEN
 namespace
 {
   template <int dim, int spacedim>
-  DerivativeForm<1, dim, spacedim>
+  std::pair<Tensor<1, spacedim>, DerivativeForm<1, dim, spacedim>>
   compute_linear_transformation(
     const typename Triangulation<dim, spacedim>::cell_iterator &cell)
   {
-    DerivativeForm<1, dim, spacedim> result;
+    AssertDimension(cell->n_vertices(), dim + 1);
+
+    std::pair<Tensor<1, spacedim>, DerivativeForm<1, dim, spacedim>> result;
+    result.first = cell->vertex(0);
     for (unsigned int j = 0; j < spacedim; ++j)
       for (unsigned int i = 1; i < dim + 1; ++i)
-        result[j][i - 1] = cell->vertex(i)[j] - cell->vertex(0)[j];
+        result.second[j][i - 1] = cell->vertex(i)[j] - result.first[j];
     return result;
+  }
+
+  /**
+   * Compute the scaled face measure.
+   *
+   * It is much faster to access vertices from the cell (so we can use the cell
+   * vertex index cache) than from a face (which must delegate to lines). This
+   * is particularly important in 3d, where cell->face(face_no)->measure() is
+   * about as expensive as compute_linear_transformation() yet this function is
+   * basically negligible (it is not caught by perf).
+   */
+  template <int dim, int spacedim>
+  double
+  face_measure(const typename Triangulation<dim, spacedim>::cell_iterator &cell,
+               const unsigned int face_no)
+  {
+    constexpr auto reference_cell = ReferenceCells::get_simplex<dim>();
+    Assert(reference_cell == cell->reference_cell(), ExcNotImplemented());
+
+    // The orientation is not relevant here since we need all (= dim) vertices
+    // on each face (i.e., their order doesn't matter)
+    if constexpr (dim == 1)
+      return cell->face(face_no)->measure();
+    else if constexpr (dim == 2)
+      {
+        const auto v0  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 0, numbers::default_geometric_orientation));
+        const auto v1  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 1, numbers::default_geometric_orientation));
+        const auto v01 = v1 - v0;
+        return v01.norm();
+      }
+    else if constexpr (dim == 3)
+      {
+        const auto v0  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 0, numbers::default_geometric_orientation));
+        const auto v1  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 1, numbers::default_geometric_orientation));
+        const auto v2  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 2, numbers::default_geometric_orientation));
+        const auto v01 = v1 - v0;
+        const auto v02 = v2 - v0;
+
+        return 0.5 * cross_product_3d(v01, v02).norm();
+      }
+    else
+      DEAL_II_NOT_IMPLEMENTED();
+
+    DEAL_II_ASSERT_UNREACHABLE();
+    return 0.0;
   }
 } // namespace
 
@@ -199,10 +254,10 @@ MappingP1<dim, spacedim>::update_transformation(
   const typename Triangulation<dim, spacedim>::cell_iterator &cell,
   const InternalData                                         &data) const
 {
-  data.affine_component = cell->vertex(0);
-  data.contravariant    = compute_linear_transformation<dim, spacedim>(cell);
-  data.covariant        = data.contravariant.covariant_form();
-  data.volume_element   = data.contravariant.determinant();
+  std::tie(data.affine_component, data.contravariant) =
+    compute_linear_transformation<dim, spacedim>(cell);
+  data.covariant      = data.contravariant.covariant_form();
+  data.volume_element = data.contravariant.determinant();
 }
 
 
@@ -465,11 +520,9 @@ MappingP1<dim, spacedim>::fill_fe_face_values(
 
   if (data.update_each & (update_JxW_values | update_boundary_forms))
     {
-      // Since the quadrature weights presently sum to
-      // cell->reference_cell().face_measure(face_no), we have to rescale so
-      // they sum to the area of the face
-      const double J = cell->face(face_no)->measure() /
-                       cell->reference_cell().face_measure(face_no);
+      constexpr auto reference_cell = ReferenceCells::get_simplex<dim>();
+      const double   J = face_measure<dim, spacedim>(cell, face_no) /
+                         reference_cell.face_measure(face_no);
       if (data.update_each & update_JxW_values)
         for (unsigned int i = 0; i < output_data.JxW_values.size(); ++i)
           output_data.JxW_values[i] = J * data.quadrature.weight(i + offset);
@@ -520,10 +573,11 @@ MappingP1<dim, spacedim>::fill_fe_subface_values(
 
   if (data.update_each & (update_JxW_values | update_boundary_forms))
     {
+      constexpr auto reference_cell = ReferenceCells::get_simplex<dim>();
       // Same as fill_fe_face_values()
       const double J =
-        cell->face(face_no)->measure() /
-        cell->face(face_no)->reference_cell().volume() /
+        face_measure<dim, spacedim>(cell, face_no) /
+        reference_cell.face_reference_cell(0).volume() /
         // TODO: once we support 3d refinement this should be updated to the
         // simplex version of GeometryInfo::subface_ratio()
         (dim == 2 ? 2 : 4);
@@ -661,11 +715,15 @@ MappingP1<dim, spacedim>::transform(
                    "update_covariant_transformation"));
 
           for (unsigned int i = 0; i < output.size(); ++i)
-            {
-              const DerivativeForm<1, spacedim, dim> A =
-                apply_transformation(data.covariant, transpose(input[i]));
-              output[i] = apply_transformation(data.covariant, A.transpose());
-            }
+            if constexpr (dim == spacedim)
+              output[i] = Physics::Transformations::basis_transformation(
+                input[i], static_cast<Tensor<2, dim>>(data.covariant));
+            else
+              {
+                const DerivativeForm<1, spacedim, dim> A =
+                  apply_transformation(data.covariant, transpose(input[i]));
+                output[i] = apply_transformation(data.covariant, A.transpose());
+              }
           return;
         }
 
@@ -819,10 +877,9 @@ MappingP1<dim, spacedim>::transform_unit_to_real_cell(
   const typename Triangulation<dim, spacedim>::cell_iterator &cell,
   const Point<dim>                                           &p) const
 {
-  const DerivativeForm<1, dim, spacedim> contravariant =
-    compute_linear_transformation<dim, spacedim>(cell);
-  const Tensor<1, spacedim> sheared = apply_transformation(contravariant, p);
-  return cell->vertex(0) + sheared;
+  const auto pair = compute_linear_transformation<dim, spacedim>(cell);
+  const Tensor<1, spacedim> sheared = apply_transformation(pair.second, p);
+  return Point<spacedim>(pair.first + sheared);
 }
 
 
@@ -833,12 +890,10 @@ MappingP1<dim, spacedim>::transform_real_to_unit_cell(
   const typename Triangulation<dim, spacedim>::cell_iterator &cell,
   const Point<spacedim>                                      &p) const
 {
+  const auto pair = compute_linear_transformation<dim, spacedim>(cell);
   const DerivativeForm<1, spacedim, dim> contravariant =
-    compute_linear_transformation<dim, spacedim>(cell)
-      .covariant_form()
-      .transpose();
-  const Tensor<1, spacedim> offset = cell->vertex(0);
-  return Point<dim>(apply_transformation(contravariant, p - offset));
+    pair.second.covariant_form().transpose();
+  return Point<dim>(apply_transformation(contravariant, p - pair.first));
 }
 
 
@@ -850,14 +905,12 @@ MappingP1<dim, spacedim>::transform_points_real_to_unit_cell(
   const ArrayView<const Point<spacedim>>                     &real_points,
   const ArrayView<Point<dim>>                                &unit_points) const
 {
+  const auto pair = compute_linear_transformation<dim, spacedim>(cell);
   const DerivativeForm<1, spacedim, dim> contravariant =
-    compute_linear_transformation<dim, spacedim>(cell)
-      .covariant_form()
-      .transpose();
-  const Tensor<1, spacedim> offset = cell->vertex(0);
+    pair.second.covariant_form().transpose();
   for (unsigned int i = 0; i < real_points.size(); ++i)
-    unit_points[i] =
-      Point<dim>(apply_transformation(contravariant, real_points[i] - offset));
+    unit_points[i] = Point<dim>(
+      apply_transformation(contravariant, real_points[i] - pair.first));
 }
 
 

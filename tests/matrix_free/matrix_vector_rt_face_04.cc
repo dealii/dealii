@@ -155,8 +155,8 @@ test()
   DoFHandler<dim>            dof(tria);
   dof.distribute_dofs(fe);
 
-  AffineConstraints<double> constraints;
-  DoFTools::make_hanging_node_constraints(dof, constraints);
+  AffineConstraints<double> constraints =
+    DoFTools::make_default_constraints(dof);
   constraints.close();
 
   deallog << "Using " << dof.get_fe().get_name() << std::endl;
@@ -166,5 +166,6 @@ test()
           << std::endl;
   do_test<dim, fe_degree, double>(dof, constraints, TestType::values);
   do_test<dim, fe_degree, double>(dof, constraints, TestType::gradients);
+  do_test<dim, fe_degree, double>(dof, constraints, TestType::values_gradients);
   do_test<dim, fe_degree, double>(dof, constraints, TestType::divergence);
 }

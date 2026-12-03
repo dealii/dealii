@@ -21,6 +21,7 @@
 
 #include <psb_c_dbase.h>
 
+#include <cstdlib>
 #include <iostream>
 
 #include "../../tests/tests.h"
@@ -118,7 +119,7 @@ main(int argc, char **argv)
   w.compress(VectorOperation::add);
 
   const double dot_product = x.add_and_dot(1.0, y, w);
-  Assert(dot_product - std::pow(w.l2_norm(), 2) < 1e-11,
+  Assert(std::abs(dot_product - std::pow(w.l2_norm(), 2)) < 1e-11,
          ExcMessage("Test for add_and_dot() failed."));
 
   //  Test equ(), while there we also use operator[]

@@ -524,6 +524,17 @@ namespace internal
       std::vector<compressed_constraint_kind> hanging_node_constraint_masks;
 
       /**
+       * The degrees of freedom on the faces of FE_RaviartThomasNodal describe
+       * the normal component of the vector field in the coordinate system of
+       * the reference cell. Depending on how a face is oriented relative to
+       * the two cells sharing it, the degrees of freedom on one side of the
+       * face change their sign. This field stores for each cell a bit mask,
+       * where bit @p f is set if the degrees of freedom on face @p f change
+       * sign. The field is empty if no cell needs a sign change.
+       */
+      std::vector<unsigned char> face_dof_sign_change_masks;
+
+      /**
        * This variable describes the position of constraints in terms of the
        * local numbering of degrees of freedom on a cell. The first number
        * stores the distance from one constrained degree of freedom to the

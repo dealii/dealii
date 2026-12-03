@@ -156,10 +156,10 @@ test(const Triangulation<dim, spacedim> &tria,
   VectorType                     system_rhs;
 #else
   using VectorType = Vector<double>;
-  SparsityPattern        sparsity_pattern;
-  SparseMatrix<double>   system_matrix;
-  VectorType             solution(dof_handler.n_dofs());
-  VectorType             system_rhs(dof_handler.n_dofs());
+  SparsityPattern      sparsity_pattern;
+  SparseMatrix<double> system_matrix;
+  VectorType           solution(dof_handler.n_dofs());
+  VectorType           system_rhs(dof_handler.n_dofs());
 #endif
 
 
@@ -167,7 +167,8 @@ test(const Triangulation<dim, spacedim> &tria,
   TrilinosWrappers::SparsityPattern dsp(
     dof_handler.locally_owned_dofs(),
     comm,
-    std::pow(2 * dof_handler.get_fe().degree + 1, dim));
+    Utilities::pow<types::global_dof_index>(2 * dof_handler.get_fe().degree + 1,
+                                            dim));
 #else
   DynamicSparsityPattern dsp(dof_handler.n_dofs());
 #endif
@@ -188,8 +189,8 @@ test(const Triangulation<dim, spacedim> &tria,
   system_matrix.reinit(sparsity_pattern);
 #endif
 
-  const UpdateFlags flag = update_JxW_values | update_values |
-                           update_gradients | update_quadrature_points;
+  const UpdateFlags       flag = update_JxW_values | update_values |
+                                 update_gradients | update_quadrature_points;
   FEValues<dim, spacedim> fe_values(mapping, fe, quad, flag);
 
   std::shared_ptr<FEFaceValues<dim, spacedim>> fe_face_values;
@@ -302,7 +303,7 @@ test(const Triangulation<dim, spacedim> &tria,
   bool hex_mesh = true;
 
   for (const auto &cell : tria.active_cell_iterators())
-    hex_mesh &= (cell->n_vertices() == GeometryInfo<dim>::vertices_per_cell);
+    hex_mesh &= cell->reference_cell().is_hyper_cube();
 
   deallog << std::endl;
 
@@ -652,7 +653,7 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  initlog();
+  mpi_initlog();
 
   const MPI_Comm comm = MPI_COMM_WORLD;
 

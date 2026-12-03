@@ -46,7 +46,7 @@ main(int argc, char **argv)
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
   MPI_Comm                         mpi_communicator = MPI_COMM_WORLD;
 
-  initlog();
+  mpi_initlog();
 
   const unsigned int dim = 2;
 

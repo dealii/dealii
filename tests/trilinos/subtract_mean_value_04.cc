@@ -25,6 +25,10 @@
 
 #include "../tests.h"
 
+// This test checks VectorTools::subtract_mean_value() with the deprecated
+// LinearAlgebra::EpetraWrappers::Vector class, among others.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 template <class VectorType>
 void
 test(VectorType &v)

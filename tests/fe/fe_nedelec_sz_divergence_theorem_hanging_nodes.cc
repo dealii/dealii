@@ -64,13 +64,13 @@ test(const Triangulation<dim> &tr,
 
   const QGauss<dim> quadrature(5);
   FEValues<dim>     fe_values(mapping,
-                          fe,
-                          quadrature,
-                          update_gradients | update_quadrature_points |
-                            update_JxW_values);
+                              fe,
+                              quadrature,
+                              update_gradients | update_quadrature_points |
+                                update_JxW_values);
 
   const QGauss<dim - 1> face_quadrature(5);
-  FEFaceValues<dim>     fe_face_values(mapping,
+  FEFaceValues<dim> fe_face_values(mapping,
                                    fe,
                                    face_quadrature,
                                    update_values | update_quadrature_points |
@@ -86,7 +86,7 @@ test(const Triangulation<dim> &tr,
       fe_values.reinit(cell);
 
       deallog << "Cell nodes:" << std::endl;
-      for (const unsigned int i : GeometryInfo<dim>::vertex_indices())
+      for (const unsigned int i : cell->vertex_indices())
         {
           deallog << i << ": ( ";
           for (unsigned int d = 0; d < dim; ++d)
@@ -97,7 +97,7 @@ test(const Triangulation<dim> &tr,
       // Precompute boundary integrals to avoid frequent
       // fe_face_values.reinit() calls
       boundary_integrals.fill(Tensor<1, dim>());
-      for (const unsigned int face : GeometryInfo<dim>::face_indices())
+      for (const unsigned int face : cell->face_indices())
         {
           fe_face_values.reinit(cell, face);
           for (unsigned int c = 0; c < fe.n_components(); ++c)

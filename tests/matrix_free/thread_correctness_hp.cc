@@ -35,7 +35,7 @@ class MatrixFreeTestHP
 {
 public:
   MatrixFreeTestHP(const MatrixFree<dim, Number> &data_in)
-    : data(data_in){};
+    : data(data_in) {};
 
   void
   local_apply(const MatrixFree<dim, Number>               &data,
@@ -107,8 +107,8 @@ do_test(const unsigned int parallel_option)
 
   // setup DoFs
   dof.distribute_dofs(fe_collection);
-  AffineConstraints<double> constraints;
-  DoFTools::make_hanging_node_constraints(dof, constraints);
+  AffineConstraints<double> constraints =
+    DoFTools::make_default_constraints(dof);
   VectorTools::interpolate_boundary_values(dof,
                                            0,
                                            Functions::ZeroFunction<dim>(),
@@ -191,9 +191,6 @@ template <int dim, int fe_degree>
 void
 test()
 {
-  // use more threads than usual to stress components a bit more
-  MultithreadInfo::set_thread_limit(7);
-
   // 'misuse' fe_degree for setting the parallel
   // option here
   unsigned int parallel_option = 0;

@@ -71,6 +71,7 @@ namespace internal
           n_vectorization_lanes_filled[i].clear();
         }
       store_plain_indices = false;
+      face_dof_sign_change_masks.clear();
       cell_active_fe_index.clear();
       max_fe_index = 0;
       fe_index_conversion.clear();
@@ -150,7 +151,7 @@ namespace internal
 
       // sort ghost dofs and compress out duplicates
       const unsigned int n_owned  = (vector_partitioner->local_range().second -
-                                    vector_partitioner->local_range().first);
+                                     vector_partitioner->local_range().first);
       const std::size_t  n_ghosts = ghost_dofs.size();
       if constexpr (running_in_debug_mode())
         {
@@ -331,6 +332,9 @@ namespace internal
       new_hanging_node_constraint_masks.reserve(
         hanging_node_constraint_masks.size());
 
+      std::vector<unsigned char> new_face_dof_sign_change_masks;
+      new_face_dof_sign_change_masks.reserve(face_dof_sign_change_masks.size());
+
       if (store_plain_indices)
         {
           new_rowstart_plain.resize(vectorization_length *
@@ -362,6 +366,10 @@ namespace internal
                   !hanging_node_constraint_masks_comp.empty())
                 new_hanging_node_constraint_masks.push_back(
                   hanging_node_constraint_masks[cell_no]);
+
+              if (!face_dof_sign_change_masks.empty())
+                new_face_dof_sign_change_masks.push_back(
+                  face_dof_sign_change_masks[cell_no]);
 
               for (unsigned int comp = 0; comp < n_components; ++comp)
                 {
@@ -414,6 +422,10 @@ namespace internal
               new_hanging_node_constraint_masks.push_back(
                 unconstrained_compressed_constraint_kind);
 
+          for (unsigned int j = n_lanes_filled; j < vectorization_length; ++j)
+            if (!face_dof_sign_change_masks.empty())
+              new_face_dof_sign_change_masks.push_back(0);
+
           position_cell += n_lanes_filled;
         }
       AssertDimension(position_cell * n_components + 1, row_starts.size());
@@ -435,6 +447,7 @@ namespace internal
       new_plain_indices.swap(plain_dof_indices);
       new_rowstart_plain.swap(row_starts_plain_indices);
       new_hanging_node_constraint_masks.swap(hanging_node_constraint_masks);
+      new_face_dof_sign_change_masks.swap(face_dof_sign_change_masks);
 
       if constexpr (running_in_debug_mode())
         {
@@ -1309,8 +1322,8 @@ namespace internal
             row_entries.clear();
 
             const unsigned int
-              *it = dof_info.dof_indices.data() +
-                    dof_info.row_starts[block * n_components].first,
+              *it       = dof_info.dof_indices.data() +
+                          dof_info.row_starts[block * n_components].first,
               *end_cell = dof_info.dof_indices.data() +
                           dof_info.row_starts[(block + 1) * n_components].first;
             for (; it != end_cell; ++it)
@@ -1487,6 +1500,8 @@ namespace internal
         hanging_node_constraint_masks_comp);
       memory +=
         MemoryConsumption::memory_consumption(hanging_node_constraint_masks);
+      memory +=
+        MemoryConsumption::memory_consumption(face_dof_sign_change_masks);
       memory += MemoryConsumption::memory_consumption(constrained_dofs);
       memory += MemoryConsumption::memory_consumption(row_starts_plain_indices);
       memory += MemoryConsumption::memory_consumption(plain_dof_indices);
