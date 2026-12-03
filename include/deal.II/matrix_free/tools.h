@@ -1738,7 +1738,11 @@ namespace MatrixFreeTools
                         // Row owned by another process: buffer it.
                         const unsigned int slot =
                           Kokkos::atomic_fetch_add(&ghost_count(), 1u);
-                        KOKKOS_ASSERT(slot < ghost_capacity);
+#  ifdef DEBUG
+                        if (slot >= ghost_capacity)
+                          Kokkos::abort(
+                            "Internal error, ghost_capacity should never be exceeded!");
+#  endif
                         ghost_rows(slot)    = to_global(row_index);
                         ghost_columns(slot) = global_column;
                         ghost_values(slot)  = value;

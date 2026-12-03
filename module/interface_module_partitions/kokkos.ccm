@@ -53,6 +53,7 @@ export {
 #endif
     using ::Kokkos::Array;
     using ::Kokkos::atomic_add;
+    using ::Kokkos::atomic_fetch_add;
 #if DEAL_II_KOKKOS_VERSION_GTE(4, 0, 0)
     using ::Kokkos::AUTO;
 #endif
