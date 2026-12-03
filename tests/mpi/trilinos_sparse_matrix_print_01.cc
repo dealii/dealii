@@ -97,7 +97,11 @@ main(int argc, char **argv)
   // in parallel
   if ((n_procs == 1) || (myid == 1))
     {
-      initlog();
+      // The output of this test is written by rank 1 (or the only rank);
+      // initlog() would only attach the output file on rank 0 of
+      // MPI_COMM_WORLD.
+      deallogfile.open("output");
+      deallog.attach(deallogfile);
       deallog << std::setprecision(4);
 
       test();
