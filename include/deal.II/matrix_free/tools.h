@@ -1464,7 +1464,7 @@ namespace MatrixFreeTools
             // Dirichlet constrained DoFs are not written, so their diagonal
             // entry need not be computed
             if (gpu_data->local_to_global(local_index, cell) ==
-                numbers::invalid_unsigned_int)
+                numbers::invalid_dof_index)
               continue;
 
             Kokkos::parallel_for(
@@ -1535,7 +1535,7 @@ namespace MatrixFreeTools
               [&](const int &i) {
                 const types::global_dof_index index =
                   gpu_data->local_to_global(i, cell);
-                if (index != numbers::invalid_unsigned_int)
+                if (index != numbers::invalid_dof_index)
                   dst[index] += data->shared_data[m_dof_handler_index].values(
                     i % scalar_dofs_per_cell, i / scalar_dofs_per_cell);
               });
@@ -1547,7 +1547,7 @@ namespace MatrixFreeTools
               [&](const int &i) {
                 const types::global_dof_index index =
                   gpu_data->local_to_global(i, cell);
-                if (index != numbers::invalid_unsigned_int)
+                if (index != numbers::invalid_dof_index)
                   Kokkos::atomic_add(&dst[index],
                                      data->shared_data[m_dof_handler_index]
                                        .values(i % scalar_dofs_per_cell,
@@ -1612,7 +1612,7 @@ namespace MatrixFreeTools
         for (unsigned int j = 0; j < dofs_per_cell; ++j)
           {
             const auto index = cell_data.local_to_global(j, cell);
-            if (index == numbers::invalid_unsigned_int)
+            if (index == numbers::invalid_dof_index)
               continue;
             const unsigned int component = j / scalar_dofs;
             Kokkos::parallel_for(
@@ -1659,7 +1659,7 @@ namespace MatrixFreeTools
               Kokkos::TeamThreadRange(team, dofs_per_cell),
               [&](const unsigned int i) {
                 const auto row_index = cell_data.local_to_global(i, cell);
-                if (row_index != numbers::invalid_unsigned_int)
+                if (row_index != numbers::invalid_dof_index)
                   {
                     const auto   row = row_map.getLocalElement(row_index);
                     const Number value =
