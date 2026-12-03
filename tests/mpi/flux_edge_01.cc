@@ -27,8 +27,6 @@
 #include <deal.II/grid/filtered_iterator.h>
 #include <deal.II/grid/grid_generator.h>
 
-#include <deal.II/integrators/laplace.h>
-
 #include <deal.II/lac/block_vector.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
 #include <deal.II/lac/precondition.h>
@@ -37,11 +35,6 @@
 #include <deal.II/lac/sparse_matrix.h>
 #include <deal.II/lac/trilinos_precondition.h>
 #include <deal.II/lac/trilinos_sparse_matrix.h>
-
-#include <deal.II/meshworker/assembler.h>
-#include <deal.II/meshworker/dof_info.h>
-#include <deal.II/meshworker/integration_info.h>
-#include <deal.II/meshworker/loop.h>
 
 #include <deal.II/multigrid/mg_coarse.h>
 #include <deal.II/multigrid/mg_matrix.h>
@@ -63,8 +56,6 @@ namespace Step39
   class InteriorPenaltyProblem
   {
   public:
-    using CellInfo = MeshWorker::IntegrationInfo<dim>;
-
     InteriorPenaltyProblem(const FiniteElement<dim> &fe);
 
     void

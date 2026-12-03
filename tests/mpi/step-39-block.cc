@@ -24,11 +24,10 @@
 #include <deal.II/fe/fe_dgp.h>
 #include <deal.II/fe/fe_dgq.h>
 #include <deal.II/fe/fe_q.h>
+#include <deal.II/fe/fe_values.h>
 
 #include <deal.II/grid/filtered_iterator.h>
 #include <deal.II/grid/grid_generator.h>
-
-#include <deal.II/integrators/laplace.h>
 
 #include <deal.II/lac/block_vector.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
@@ -38,10 +37,7 @@
 #include <deal.II/lac/sparse_matrix.h>
 #include <deal.II/lac/trilinos_sparse_matrix.h>
 
-#include <deal.II/meshworker/assembler.h>
-#include <deal.II/meshworker/dof_info.h>
-#include <deal.II/meshworker/integration_info.h>
-#include <deal.II/meshworker/loop.h>
+#include <deal.II/meshworker/mesh_loop.h>
 
 #include <deal.II/multigrid/mg_coarse.h>
 #include <deal.II/multigrid/mg_matrix.h>
@@ -57,334 +53,215 @@
 
 #include "../tests.h"
 
+#include "../laplace_interior_penalty.h"
+
 namespace Step39
 {
   Functions::SlitSingularityFunction<2> exact_solution;
 
 
 
+  // FEValues objects on cells, boundary faces, and both sides of interior
+  // faces (possibly subfaces) for MeshWorker::mesh_loop() on active cells and
+  // on multigrid levels.
   template <int dim>
-  class MatrixIntegrator : public MeshWorker::LocalIntegrator<dim>
+  struct ScratchData
   {
-  public:
-    void
-    cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-         typename MeshWorker::IntegrationInfo<dim> &info) const;
-    void
-    boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-             typename MeshWorker::IntegrationInfo<dim> &info) const;
-    void
-    face(MeshWorker::DoFInfo<dim>                  &dinfo1,
-         MeshWorker::DoFInfo<dim>                  &dinfo2,
-         typename MeshWorker::IntegrationInfo<dim> &info1,
-         typename MeshWorker::IntegrationInfo<dim> &info2) const;
+    ScratchData(const Mapping<dim>        &mapping,
+                const FiniteElement<dim>  &fe,
+                const Quadrature<dim>     &cell_quadrature,
+                const Quadrature<dim - 1> &boundary_quadrature,
+                const Quadrature<dim - 1> &face_quadrature,
+                const UpdateFlags          cell_flags,
+                const UpdateFlags          boundary_flags,
+                const UpdateFlags          face_flags)
+      : fe_values(mapping, fe, cell_quadrature, cell_flags)
+      , boundary_values(mapping, fe, boundary_quadrature, boundary_flags)
+      , face_values(mapping, fe, face_quadrature, face_flags)
+      , subface_values(mapping, fe, face_quadrature, face_flags)
+      , neighbor_face_values(mapping, fe, face_quadrature, face_flags)
+      , neighbor_subface_values(mapping, fe, face_quadrature, face_flags)
+    {}
+
+    ScratchData(const ScratchData<dim> &other)
+      : ScratchData(other.fe_values.get_mapping(),
+                    other.fe_values.get_fe(),
+                    other.fe_values.get_quadrature(),
+                    other.boundary_values.get_quadrature(),
+                    other.face_values.get_quadrature(),
+                    other.fe_values.get_update_flags(),
+                    other.boundary_values.get_update_flags(),
+                    other.face_values.get_update_flags())
+    {}
+
+    // Reinitialize the face values on both sides of the face between face f
+    // (subface sf) of cell and face nf (subface nsf) of neighbor, with the
+    // arguments of a MeshWorker::mesh_loop() face worker.
+    template <typename Iterator>
+    std::pair<const FEFaceValuesBase<dim> &, const FEFaceValuesBase<dim> &>
+    reinit(const Iterator    &cell,
+           const unsigned int f,
+           const unsigned int sf,
+           const Iterator    &neighbor,
+           const unsigned int nf,
+           const unsigned int nsf)
+    {
+      const FEFaceValuesBase<dim> *fe1 = &face_values;
+      if (sf == numbers::invalid_unsigned_int)
+        face_values.reinit(cell, f);
+      else
+        {
+          subface_values.reinit(cell, f, sf);
+          fe1 = &subface_values;
+        }
+      const FEFaceValuesBase<dim> *fe2 = &neighbor_face_values;
+      if (nsf == numbers::invalid_unsigned_int)
+        neighbor_face_values.reinit(neighbor, nf);
+      else
+        {
+          neighbor_subface_values.reinit(neighbor, nf, nsf);
+          fe2 = &neighbor_subface_values;
+        }
+      return {*fe1, *fe2};
+    }
+
+    FEValues<dim>        fe_values;
+    FEFaceValues<dim>    boundary_values;
+    FEFaceValues<dim>    face_values;
+    FESubfaceValues<dim> subface_values;
+    FEFaceValues<dim>    neighbor_face_values;
+    FESubfaceValues<dim> neighbor_subface_values;
   };
 
 
-  template <int dim>
-  void
-  MatrixIntegrator<dim>::cell(
-    MeshWorker::DoFInfo<dim>                  &dinfo,
-    typename MeshWorker::IntegrationInfo<dim> &info) const
+
+  // The DoF indices of an active cell, or the level DoF indices of a level
+  // cell.
+  template <typename Iterator>
+  std::vector<types::global_dof_index>
+  get_indices(const Iterator &cell)
   {
-    LocalIntegrators::Laplace::cell_matrix(dinfo.matrix(0, false).matrix,
-                                           info.fe_values());
+    std::vector<types::global_dof_index> indices(
+      cell->get_fe().n_dofs_per_cell());
+    if (cell->is_level_cell())
+      cell->get_mg_dof_indices(indices);
+    else
+      cell->get_dof_indices(indices);
+    return indices;
   }
 
 
-  template <int dim>
-  void
-  MatrixIntegrator<dim>::boundary(
-    MeshWorker::DoFInfo<dim>                  &dinfo,
-    typename MeshWorker::IntegrationInfo<dim> &info) const
-  {
-    const unsigned int deg = info.fe_values(0).get_fe().tensor_degree();
-    LocalIntegrators::Laplace::nitsche_matrix(
-      dinfo.matrix(0, false).matrix,
-      info.fe_values(0),
-      LocalIntegrators::Laplace::compute_penalty(dinfo, dinfo, deg, deg));
-  }
 
-  template <int dim>
-  void
-  MatrixIntegrator<dim>::face(
-    MeshWorker::DoFInfo<dim>                  &dinfo1,
-    MeshWorker::DoFInfo<dim>                  &dinfo2,
-    typename MeshWorker::IntegrationInfo<dim> &info1,
-    typename MeshWorker::IntegrationInfo<dim> &info2) const
+  struct MatrixCopyData
   {
-    const unsigned int deg = info1.fe_values(0).get_fe().tensor_degree();
-    LocalIntegrators::Laplace::ip_matrix(
-      dinfo1.matrix(0, false).matrix,
-      dinfo1.matrix(0, true).matrix,
-      dinfo2.matrix(0, true).matrix,
-      dinfo2.matrix(0, false).matrix,
-      info1.fe_values(0),
-      info2.fe_values(0),
-      LocalIntegrators::Laplace::compute_penalty(dinfo1, dinfo2, deg, deg));
-  }
+    struct FaceData
+    {
+      unsigned int                         level_1;
+      unsigned int                         level_2;
+      FullMatrix<double>                   matrix_11;
+      FullMatrix<double>                   matrix_12;
+      FullMatrix<double>                   matrix_21;
+      FullMatrix<double>                   matrix_22;
+      std::vector<types::global_dof_index> dof_indices_1;
+      std::vector<types::global_dof_index> dof_indices_2;
+    };
 
-  template <int dim>
-  class RHSIntegrator : public MeshWorker::LocalIntegrator<dim>
-  {
-  public:
-    void
-    cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-         typename MeshWorker::IntegrationInfo<dim> &info) const;
-    void
-    boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-             typename MeshWorker::IntegrationInfo<dim> &info) const;
-    void
-    face(MeshWorker::DoFInfo<dim>                  &dinfo1,
-         MeshWorker::DoFInfo<dim>                  &dinfo2,
-         typename MeshWorker::IntegrationInfo<dim> &info1,
-         typename MeshWorker::IntegrationInfo<dim> &info2) const;
+    unsigned int                         level;
+    FullMatrix<double>                   cell_matrix;
+    std::vector<types::global_dof_index> dof_indices;
+    std::vector<FaceData>                face_data;
   };
 
 
-  template <int dim>
-  void
-  RHSIntegrator<dim>::cell(MeshWorker::DoFInfo<dim> &,
-                           typename MeshWorker::IntegrationInfo<dim> &) const
-  {}
 
-
-  template <int dim>
+  // The local matrices of the interior penalty method, see
+  // tests/laplace_interior_penalty.h.
+  template <int dim, typename Iterator>
   void
-  RHSIntegrator<dim>::boundary(
-    MeshWorker::DoFInfo<dim>                  &dinfo,
-    typename MeshWorker::IntegrationInfo<dim> &info) const
+  matrix_cell_worker(const Iterator   &cell,
+                     ScratchData<dim> &scratch_data,
+                     MatrixCopyData   &copy)
   {
-    const FEValuesBase<dim> &fe           = info.fe_values();
-    Vector<double>          &local_vector = dinfo.vector(0).block(0);
-
-    std::vector<double> boundary_values(fe.n_quadrature_points);
-    exact_solution.value_list(fe.get_quadrature_points(), boundary_values);
-
-    const unsigned int deg = fe.get_fe().tensor_degree();
-    const double       penalty =
-      2. * deg * (deg + 1) * dinfo.face->measure() / dinfo.cell->measure();
-
-    for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
-      for (unsigned int i = 0; i < fe.dofs_per_cell; ++i)
-        local_vector(i) +=
-          (-fe.shape_value(i, k) * penalty * boundary_values[k] +
-           (fe.normal_vector(k) * fe.shape_grad(i, k)) * boundary_values[k]) *
-          fe.JxW(k);
+    const unsigned int n_dofs = cell->get_fe().n_dofs_per_cell();
+    scratch_data.fe_values.reinit(cell);
+    copy.level = cell->level();
+    copy.cell_matrix.reinit(n_dofs, n_dofs);
+    copy.dof_indices = get_indices(cell);
+    copy.face_data.clear();
+    LaplaceInteriorPenalty::cell_matrix(copy.cell_matrix,
+                                        scratch_data.fe_values);
   }
 
 
-  template <int dim>
+
+  template <int dim, typename Iterator>
   void
-  RHSIntegrator<dim>::face(MeshWorker::DoFInfo<dim> &,
-                           MeshWorker::DoFInfo<dim> &,
-                           typename MeshWorker::IntegrationInfo<dim> &,
-                           typename MeshWorker::IntegrationInfo<dim> &) const
-  {}
-
-
-  template <int dim>
-  class Estimator : public MeshWorker::LocalIntegrator<dim>
+  matrix_boundary_worker(const Iterator    &cell,
+                         const unsigned int face_no,
+                         ScratchData<dim>  &scratch_data,
+                         MatrixCopyData    &copy)
   {
-  public:
-    void
-    cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-         typename MeshWorker::IntegrationInfo<dim> &info) const;
-    void
-    boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-             typename MeshWorker::IntegrationInfo<dim> &info) const;
-    void
-    face(MeshWorker::DoFInfo<dim>                  &dinfo1,
-         MeshWorker::DoFInfo<dim>                  &dinfo2,
-         typename MeshWorker::IntegrationInfo<dim> &info1,
-         typename MeshWorker::IntegrationInfo<dim> &info2) const;
+    const unsigned int deg = cell->get_fe().tensor_degree();
+    scratch_data.boundary_values.reinit(cell, face_no);
+    LaplaceInteriorPenalty::nitsche_matrix(
+      copy.cell_matrix,
+      scratch_data.boundary_values,
+      LaplaceInteriorPenalty::compute_penalty(
+        cell, face_no, cell, face_no, deg, deg));
+  }
+
+
+
+  template <int dim, typename Iterator>
+  void
+  matrix_face_worker(const Iterator    &cell,
+                     const unsigned int f,
+                     const unsigned int sf,
+                     const Iterator    &neighbor,
+                     const unsigned int nf,
+                     const unsigned int nsf,
+                     ScratchData<dim>  &scratch_data,
+                     MatrixCopyData    &copy)
+  {
+    const unsigned int deg    = cell->get_fe().tensor_degree();
+    const unsigned int n_dofs = cell->get_fe().n_dofs_per_cell();
+    const auto [fe1, fe2] = scratch_data.reinit(cell, f, sf, neighbor, nf, nsf);
+
+    MatrixCopyData::FaceData &face = copy.face_data.emplace_back();
+    face.level_1                   = cell->level();
+    face.level_2                   = neighbor->level();
+    face.matrix_11.reinit(n_dofs, n_dofs);
+    face.matrix_12.reinit(n_dofs, n_dofs);
+    face.matrix_21.reinit(n_dofs, n_dofs);
+    face.matrix_22.reinit(n_dofs, n_dofs);
+    face.dof_indices_1 = get_indices(cell);
+    face.dof_indices_2 = get_indices(neighbor);
+    LaplaceInteriorPenalty::ip_matrix(
+      face.matrix_11,
+      face.matrix_12,
+      face.matrix_21,
+      face.matrix_22,
+      fe1,
+      fe2,
+      LaplaceInteriorPenalty::compute_penalty(cell, f, neighbor, nf, deg, deg));
+  }
+
+
+
+  struct VectorCopyData
+  {
+    Vector<double>                       cell_vector;
+    std::vector<types::global_dof_index> dof_indices;
   };
 
 
-  template <int dim>
-  void
-  Estimator<dim>::cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-                       typename MeshWorker::IntegrationInfo<dim> &info) const
+
+  // A cell indicator with the index of the cell in the vector of all active
+  // cells (stored as the user index).
+  struct EstimatorCopyData
   {
-    const FEValuesBase<dim> &fe = info.fe_values();
-
-    const std::vector<Tensor<2, dim>> &DDuh = info.hessians[0][0];
-    for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
-      {
-        const double t = dinfo.cell->diameter() * trace(DDuh[k]);
-        dinfo.value(0) += t * t * fe.JxW(k);
-      }
-    dinfo.value(0) = std::sqrt(dinfo.value(0));
-  }
-
-  template <int dim>
-  void
-  Estimator<dim>::boundary(
-    MeshWorker::DoFInfo<dim>                  &dinfo,
-    typename MeshWorker::IntegrationInfo<dim> &info) const
-  {
-    const FEValuesBase<dim> &fe = info.fe_values();
-
-    std::vector<double> boundary_values(fe.n_quadrature_points);
-    exact_solution.value_list(fe.get_quadrature_points(), boundary_values);
-
-    const std::vector<double> &uh = info.values[0][0];
-
-    const unsigned int deg = fe.get_fe().tensor_degree();
-    const double       penalty =
-      2. * deg * (deg + 1) * dinfo.face->measure() / dinfo.cell->measure();
-
-    for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
-      dinfo.value(0) += penalty * (boundary_values[k] - uh[k]) *
-                        (boundary_values[k] - uh[k]) * fe.JxW(k);
-    dinfo.value(0) = std::sqrt(dinfo.value(0));
-  }
-
-
-  template <int dim>
-  void
-  Estimator<dim>::face(MeshWorker::DoFInfo<dim>                  &dinfo1,
-                       MeshWorker::DoFInfo<dim>                  &dinfo2,
-                       typename MeshWorker::IntegrationInfo<dim> &info1,
-                       typename MeshWorker::IntegrationInfo<dim> &info2) const
-  {
-    const FEValuesBase<dim>           &fe   = info1.fe_values();
-    const std::vector<double>         &uh1  = info1.values[0][0];
-    const std::vector<double>         &uh2  = info2.values[0][0];
-    const std::vector<Tensor<1, dim>> &Duh1 = info1.gradients[0][0];
-    const std::vector<Tensor<1, dim>> &Duh2 = info2.gradients[0][0];
-
-    const unsigned int deg = fe.get_fe().tensor_degree();
-    const double       penalty1 =
-      deg * (deg + 1) * dinfo1.face->measure() / dinfo1.cell->measure();
-    const double penalty2 =
-      deg * (deg + 1) * dinfo2.face->measure() / dinfo2.cell->measure();
-    const double penalty = penalty1 + penalty2;
-    const double h       = dinfo1.face->measure();
-
-    for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
-      {
-        double diff1 = uh1[k] - uh2[k];
-        double diff2 =
-          fe.normal_vector(k) * Duh1[k] - fe.normal_vector(k) * Duh2[k];
-        dinfo1.value(0) +=
-          (penalty * diff1 * diff1 + h * diff2 * diff2) * fe.JxW(k);
-      }
-    dinfo1.value(0) = std::sqrt(dinfo1.value(0));
-    dinfo2.value(0) = dinfo1.value(0);
-    // do not fill values if cells are ghost cells because we don't communicate
-    if (!dinfo1.cell->is_locally_owned())
-      dinfo1.value(0) = 0.0;
-    if (!dinfo2.cell->is_locally_owned())
-      dinfo2.value(0) = 0.0;
-  }
-
-
-
-  template <int dim>
-  class ErrorIntegrator : public MeshWorker::LocalIntegrator<dim>
-  {
-  public:
-    void
-    cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-         typename MeshWorker::IntegrationInfo<dim> &info) const;
-    void
-    boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-             typename MeshWorker::IntegrationInfo<dim> &info) const;
-    void
-    face(MeshWorker::DoFInfo<dim>                  &dinfo1,
-         MeshWorker::DoFInfo<dim>                  &dinfo2,
-         typename MeshWorker::IntegrationInfo<dim> &info1,
-         typename MeshWorker::IntegrationInfo<dim> &info2) const;
+    std::vector<std::pair<unsigned int, double>> indicators;
   };
-
-
-  template <int dim>
-  void
-  ErrorIntegrator<dim>::cell(
-    MeshWorker::DoFInfo<dim>                  &dinfo,
-    typename MeshWorker::IntegrationInfo<dim> &info) const
-  {
-    const FEValuesBase<dim>    &fe = info.fe_values();
-    std::vector<Tensor<1, dim>> exact_gradients(fe.n_quadrature_points);
-    std::vector<double>         exact_values(fe.n_quadrature_points);
-
-    exact_solution.gradient_list(fe.get_quadrature_points(), exact_gradients);
-    exact_solution.value_list(fe.get_quadrature_points(), exact_values);
-
-    const std::vector<Tensor<1, dim>> &Duh = info.gradients[0][0];
-    const std::vector<double>         &uh  = info.values[0][0];
-
-    for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
-      {
-        double sum = 0;
-        for (unsigned int d = 0; d < dim; ++d)
-          {
-            const double diff = exact_gradients[k][d] - Duh[k][d];
-            sum += diff * diff;
-          }
-        const double diff = exact_values[k] - uh[k];
-        dinfo.value(0) += sum * fe.JxW(k);
-        dinfo.value(1) += diff * diff * fe.JxW(k);
-      }
-    dinfo.value(0) = std::sqrt(dinfo.value(0));
-    dinfo.value(1) = std::sqrt(dinfo.value(1));
-  }
-
-
-  template <int dim>
-  void
-  ErrorIntegrator<dim>::boundary(
-    MeshWorker::DoFInfo<dim>                  &dinfo,
-    typename MeshWorker::IntegrationInfo<dim> &info) const
-  {
-    const FEValuesBase<dim> &fe = info.fe_values();
-
-    std::vector<double> exact_values(fe.n_quadrature_points);
-    exact_solution.value_list(fe.get_quadrature_points(), exact_values);
-
-    const std::vector<double> &uh = info.values[0][0];
-
-    const unsigned int deg = fe.get_fe().tensor_degree();
-    const double       penalty =
-      2. * deg * (deg + 1) * dinfo.face->measure() / dinfo.cell->measure();
-
-    for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
-      {
-        const double diff = exact_values[k] - uh[k];
-        dinfo.value(0) += penalty * diff * diff * fe.JxW(k);
-      }
-    dinfo.value(0) = std::sqrt(dinfo.value(0));
-  }
-
-
-  template <int dim>
-  void
-  ErrorIntegrator<dim>::face(
-    MeshWorker::DoFInfo<dim>                  &dinfo1,
-    MeshWorker::DoFInfo<dim>                  &dinfo2,
-    typename MeshWorker::IntegrationInfo<dim> &info1,
-    typename MeshWorker::IntegrationInfo<dim> &info2) const
-  {
-    const FEValuesBase<dim>   &fe  = info1.fe_values();
-    const std::vector<double> &uh1 = info1.values[0][0];
-    const std::vector<double> &uh2 = info2.values[0][0];
-
-    const unsigned int deg = fe.get_fe().tensor_degree();
-    const double       penalty1 =
-      deg * (deg + 1) * dinfo1.face->measure() / dinfo1.cell->measure();
-    const double penalty2 =
-      deg * (deg + 1) * dinfo2.face->measure() / dinfo2.cell->measure();
-    const double penalty = penalty1 + penalty2;
-
-    for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
-      {
-        double diff = uh1[k] - uh2[k];
-        dinfo1.value(0) += (penalty * diff * diff) * fe.JxW(k);
-      }
-    dinfo1.value(0) = std::sqrt(dinfo1.value(0));
-    dinfo2.value(0) = dinfo1.value(0);
-  }
 
 
 
@@ -392,8 +269,6 @@ namespace Step39
   class InteriorPenaltyProblem
   {
   public:
-    using CellInfo = MeshWorker::IntegrationInfo<dim>;
-
     InteriorPenaltyProblem(const FiniteElement<dim> &fe);
 
     void
@@ -408,14 +283,10 @@ namespace Step39
     assemble_mg_matrix();
     void
     assemble_right_hand_side();
-    void
-    error();
     double
     estimate();
     void
     solve();
-    void
-    output_results(const unsigned int cycle) const;
 
     parallel::distributed::Triangulation<dim> triangulation;
     const MappingQ<dim>                       mapping;
@@ -521,25 +392,41 @@ namespace Step39
   void
   InteriorPenaltyProblem<dim>::assemble_matrix()
   {
-    MeshWorker::IntegrationInfoBox<dim> info_box;
-    UpdateFlags update_flags = update_values | update_gradients;
-    info_box.add_update_flags_all(update_flags);
-    info_box.initialize(fe, mapping);
+    using Iterator = typename DoFHandler<dim>::active_cell_iterator;
+    const unsigned int     n_gauss = fe.tensor_degree() + 1;
+    const UpdateFlags      flags   = update_values | update_gradients |
+                                     update_JxW_values | update_normal_vectors;
+    const ScratchData<dim> scratch_data(mapping,
+                                        fe,
+                                        QGauss<dim>(n_gauss),
+                                        QGauss<dim - 1>(n_gauss),
+                                        QGauss<dim - 1>(n_gauss),
+                                        update_values | update_gradients |
+                                          update_JxW_values,
+                                        flags,
+                                        flags);
 
-    MeshWorker::DoFInfo<dim> dof_info(dof_handler);
-
-    MeshWorker::Assembler::MatrixSimple<TrilinosWrappers::SparseMatrix>
-      assembler;
-    assembler.initialize(matrix);
-
-    FilteredIterator<typename DoFHandler<dim>::active_cell_iterator> begin(
-      IteratorFilters::LocallyOwnedCell(), dof_handler.begin_active());
-    FilteredIterator<typename DoFHandler<dim>::active_cell_iterator> end(
-      IteratorFilters::LocallyOwnedCell(), dof_handler.end());
-
-    MatrixIntegrator<dim> integrator;
-    MeshWorker::integration_loop<dim, dim>(
-      begin, end, dof_info, info_box, integrator, assembler);
+    MeshWorker::mesh_loop(
+      filter_iterators(dof_handler.active_cell_iterators(),
+                       IteratorFilters::LocallyOwnedCell()),
+      matrix_cell_worker<dim, Iterator>,
+      [&](const MatrixCopyData &copy) {
+        matrix.add(copy.dof_indices, copy.dof_indices, copy.cell_matrix);
+        for (const auto &face : copy.face_data)
+          {
+            matrix.add(face.dof_indices_1, face.dof_indices_1, face.matrix_11);
+            matrix.add(face.dof_indices_1, face.dof_indices_2, face.matrix_12);
+            matrix.add(face.dof_indices_2, face.dof_indices_1, face.matrix_21);
+            matrix.add(face.dof_indices_2, face.dof_indices_2, face.matrix_22);
+          }
+      },
+      scratch_data,
+      MatrixCopyData(),
+      MeshWorker::assemble_own_cells | MeshWorker::assemble_boundary_faces |
+        MeshWorker::assemble_own_interior_faces_once |
+        MeshWorker::assemble_ghost_faces_once,
+      matrix_boundary_worker<dim, Iterator>,
+      matrix_face_worker<dim, Iterator>);
 
     matrix.compress(VectorOperation::add);
   }
@@ -549,26 +436,71 @@ namespace Step39
   void
   InteriorPenaltyProblem<dim>::assemble_mg_matrix()
   {
-    MeshWorker::IntegrationInfoBox<dim> info_box;
-    UpdateFlags update_flags = update_values | update_gradients;
-    info_box.add_update_flags_all(update_flags);
-    info_box.initialize(fe, mapping);
+    using Iterator = typename DoFHandler<dim>::level_cell_iterator;
+    const unsigned int     n_gauss = fe.tensor_degree() + 1;
+    const UpdateFlags      flags   = update_values | update_gradients |
+                                     update_JxW_values | update_normal_vectors;
+    const ScratchData<dim> scratch_data(mapping,
+                                        fe,
+                                        QGauss<dim>(n_gauss),
+                                        QGauss<dim - 1>(n_gauss),
+                                        QGauss<dim - 1>(n_gauss),
+                                        update_values | update_gradients |
+                                          update_JxW_values,
+                                        flags,
+                                        flags);
 
-    MeshWorker::DoFInfo<dim> dof_info(dof_handler);
-
-    MeshWorker::Assembler::MGMatrixSimple<TrilinosWrappers::SparseMatrix>
-      assembler;
-    assembler.initialize(mg_matrix);
-    assembler.initialize_fluxes(mg_matrix_dg_up, mg_matrix_dg_down);
-
-    FilteredIterator<typename DoFHandler<dim>::level_cell_iterator> begin(
-      IteratorFilters::LocallyOwnedLevelCell(), dof_handler.begin());
-    FilteredIterator<typename DoFHandler<dim>::level_cell_iterator> end(
-      IteratorFilters::LocallyOwnedLevelCell(), dof_handler.end());
-
-    MatrixIntegrator<dim> integrator;
-    MeshWorker::integration_loop<dim, dim>(
-      begin, end, dof_info, info_box, integrator, assembler);
+    // Faces between levels go into the level matrix of the fine cell and
+    // into the edge flux matrices.
+    MeshWorker::mesh_loop(
+      filter_iterators(dof_handler.mg_cell_iterators(),
+                       IteratorFilters::LocallyOwnedLevelCell()),
+      matrix_cell_worker<dim, Iterator>,
+      [&](const MatrixCopyData &copy) {
+        mg_matrix[copy.level].add(copy.dof_indices,
+                                  copy.dof_indices,
+                                  copy.cell_matrix);
+        for (const auto &face : copy.face_data)
+          if (face.level_1 == face.level_2)
+            {
+              mg_matrix[face.level_1].add(face.dof_indices_1,
+                                          face.dof_indices_1,
+                                          face.matrix_11);
+              mg_matrix[face.level_1].add(face.dof_indices_1,
+                                          face.dof_indices_2,
+                                          face.matrix_12);
+              mg_matrix[face.level_1].add(face.dof_indices_2,
+                                          face.dof_indices_1,
+                                          face.matrix_21);
+              mg_matrix[face.level_1].add(face.dof_indices_2,
+                                          face.dof_indices_2,
+                                          face.matrix_22);
+            }
+          else
+            {
+              Assert(face.level_1 > face.level_2, ExcInternalError());
+              mg_matrix[face.level_1].add(face.dof_indices_1,
+                                          face.dof_indices_1,
+                                          face.matrix_11);
+              for (unsigned int j = 0; j < face.dof_indices_2.size(); ++j)
+                for (unsigned int k = 0; k < face.dof_indices_1.size(); ++k)
+                  {
+                    mg_matrix_dg_up[face.level_1].add(face.dof_indices_2[j],
+                                                      face.dof_indices_1[k],
+                                                      face.matrix_12(k, j));
+                    mg_matrix_dg_down[face.level_1].add(face.dof_indices_2[j],
+                                                        face.dof_indices_1[k],
+                                                        face.matrix_21(j, k));
+                  }
+            }
+      },
+      scratch_data,
+      MatrixCopyData(),
+      MeshWorker::assemble_own_cells | MeshWorker::assemble_boundary_faces |
+        MeshWorker::assemble_own_interior_faces_once |
+        MeshWorker::assemble_ghost_faces_once,
+      matrix_boundary_worker<dim, Iterator>,
+      matrix_face_worker<dim, Iterator>);
 
     for (unsigned int level = mg_matrix.min_level();
          level <= mg_matrix.max_level();
@@ -588,29 +520,57 @@ namespace Step39
   void
   InteriorPenaltyProblem<dim>::assemble_right_hand_side()
   {
-    MeshWorker::IntegrationInfoBox<dim> info_box;
-    UpdateFlags                         update_flags =
-      update_quadrature_points | update_values | update_gradients;
-    info_box.add_update_flags_all(update_flags);
-    info_box.initialize(fe, mapping);
+    using Iterator = typename DoFHandler<dim>::active_cell_iterator;
+    const unsigned int     n_gauss = fe.tensor_degree() + 1;
+    const UpdateFlags      flags   = update_quadrature_points | update_values |
+                                     update_gradients | update_JxW_values |
+                                     update_normal_vectors;
+    const ScratchData<dim> scratch_data(mapping,
+                                        fe,
+                                        QGauss<dim>(n_gauss),
+                                        QGauss<dim - 1>(n_gauss),
+                                        QGauss<dim - 1>(n_gauss),
+                                        update_quadrature_points |
+                                          update_values | update_gradients |
+                                          update_JxW_values,
+                                        flags,
+                                        flags);
 
-    MeshWorker::DoFInfo<dim> dof_info(dof_handler);
+    // Only the boundary terms of Nitsche's method contribute.
+    MeshWorker::mesh_loop(
+      filter_iterators(dof_handler.active_cell_iterators(),
+                       IteratorFilters::LocallyOwnedCell()),
+      [](const Iterator &cell, ScratchData<dim> &, VectorCopyData &copy) {
+        copy.cell_vector.reinit(cell->get_fe().n_dofs_per_cell());
+        copy.dof_indices = get_indices(cell);
+      },
+      [&](const VectorCopyData &copy) {
+        right_hand_side.add(copy.dof_indices, copy.cell_vector);
+      },
+      scratch_data,
+      VectorCopyData(),
+      MeshWorker::assemble_own_cells | MeshWorker::assemble_boundary_faces,
+      [](const Iterator    &cell,
+         const unsigned int face_no,
+         ScratchData<dim>  &scratch_data,
+         VectorCopyData    &copy) {
+        FEFaceValues<dim> &fe = scratch_data.boundary_values;
+        fe.reinit(cell, face_no);
+        std::vector<double> boundary_values(fe.n_quadrature_points);
+        exact_solution.value_list(fe.get_quadrature_points(), boundary_values);
 
-    MeshWorker::Assembler::ResidualSimple<TrilinosWrappers::MPI::Vector>
-            assembler;
-    AnyData data;
-    data.add<TrilinosWrappers::MPI::Vector *>(&right_hand_side, "RHS");
-    assembler.initialize(data);
+        const unsigned int deg = fe.get_fe().tensor_degree();
+        const double penalty = 2. * deg * (deg + 1) *
+                               cell->face(face_no)->measure() / cell->measure();
 
-    FilteredIterator<typename DoFHandler<dim>::active_cell_iterator> begin(
-      IteratorFilters::LocallyOwnedCell(), dof_handler.begin_active());
-    FilteredIterator<typename DoFHandler<dim>::active_cell_iterator> end(
-      IteratorFilters::LocallyOwnedCell(), dof_handler.end());
-
-
-    RHSIntegrator<dim> integrator;
-    MeshWorker::integration_loop<dim, dim>(
-      begin, end, dof_info, info_box, integrator, assembler);
+        for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
+          for (unsigned int i = 0; i < fe.dofs_per_cell; ++i)
+            copy.cell_vector(i) +=
+              (-fe.shape_value(i, k) * penalty * boundary_values[k] +
+               (fe.normal_vector(k) * fe.shape_grad(i, k)) *
+                 boundary_values[k]) *
+              fe.JxW(k);
+      });
 
     right_hand_side.compress(VectorOperation::add);
     right_hand_side *= -1.;
@@ -694,6 +654,8 @@ namespace Step39
   double
   InteriorPenaltyProblem<dim>::estimate()
   {
+    using Iterator = typename DoFHandler<dim>::active_cell_iterator;
+
     TrilinosWrappers::MPI::Vector ghost;
     ghost.reinit(locally_relevant_set, MPI_COMM_WORLD);
     ghost = solution;
@@ -709,43 +671,117 @@ namespace Step39
          ++cell, ++i)
       cell->set_user_index(i);
 
-    MeshWorker::IntegrationInfoBox<dim> info_box;
-    const unsigned int                  n_gauss_points =
-      dof_handler.get_fe().tensor_degree() + 1;
-    info_box.initialize_gauss_quadrature(n_gauss_points,
-                                         n_gauss_points + 1,
-                                         n_gauss_points);
+    const unsigned int     n_gauss = fe.tensor_degree() + 1;
+    const ScratchData<dim> scratch_data(mapping,
+                                        fe,
+                                        QGauss<dim>(n_gauss),
+                                        QGauss<dim - 1>(n_gauss + 1),
+                                        QGauss<dim - 1>(n_gauss),
+                                        update_hessians | update_JxW_values,
+                                        update_quadrature_points |
+                                          update_values | update_gradients |
+                                          update_JxW_values |
+                                          update_normal_vectors,
+                                        update_values | update_gradients |
+                                          update_JxW_values |
+                                          update_normal_vectors);
 
-    AnyData solution_data;
-    solution_data.add<TrilinosWrappers::MPI::Vector *>(&ghost, "solution");
+    // The indicator of a cell is the sum of the square roots of the cell
+    // and boundary face integrals and half the square roots of the interior
+    // face integrals. Faces to ghost cells are integrated on
+    // both processes so that each one has the full information for its own
+    // cells without communication.
+    MeshWorker::mesh_loop(
+      dof_handler.active_cell_iterators(),
+      [&](const Iterator    &cell,
+          ScratchData<dim>  &scratch_data,
+          EstimatorCopyData &copy) {
+        FEValues<dim> &fe = scratch_data.fe_values;
+        fe.reinit(cell);
+        std::vector<Tensor<2, dim>> DDuh(fe.n_quadrature_points);
+        fe.get_function_hessians(ghost, DDuh);
 
-    info_box.cell_selector.add("solution", false, false, true);
-    info_box.boundary_selector.add("solution", true, true, false);
-    info_box.face_selector.add("solution", true, true, false);
+        double value = 0.;
+        for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
+          {
+            const double t = cell->diameter() * trace(DDuh[k]);
+            value += t * t * fe.JxW(k);
+          }
+        copy.indicators.clear();
+        copy.indicators.emplace_back(cell->user_index(), std::sqrt(value));
+      },
+      [&](const EstimatorCopyData &copy) {
+        for (const auto &[index, value] : copy.indicators)
+          estimates.block(0)(index) += value;
+      },
+      scratch_data,
+      EstimatorCopyData(),
+      MeshWorker::assemble_own_cells | MeshWorker::assemble_boundary_faces |
+        MeshWorker::assemble_own_interior_faces_once |
+        MeshWorker::assemble_ghost_faces_both,
+      [&](const Iterator    &cell,
+          const unsigned int face_no,
+          ScratchData<dim>  &scratch_data,
+          EstimatorCopyData &copy) {
+        FEFaceValues<dim> &fe = scratch_data.boundary_values;
+        fe.reinit(cell, face_no);
+        std::vector<double> boundary_values(fe.n_quadrature_points);
+        exact_solution.value_list(fe.get_quadrature_points(), boundary_values);
+        std::vector<double> uh(fe.n_quadrature_points);
+        fe.get_function_values(ghost, uh);
 
-    info_box.add_update_flags_boundary(update_quadrature_points);
-    info_box.initialize(fe, mapping, solution_data, solution);
+        const unsigned int deg = fe.get_fe().tensor_degree();
+        const double penalty = 2. * deg * (deg + 1) *
+                               cell->face(face_no)->measure() / cell->measure();
+        double       value   = 0.;
+        for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
+          value += penalty * (boundary_values[k] - uh[k]) *
+                   (boundary_values[k] - uh[k]) * fe.JxW(k);
+        copy.indicators.emplace_back(cell->user_index(), std::sqrt(value));
+      },
+      [&](const Iterator    &cell,
+          const unsigned int f,
+          const unsigned int sf,
+          const Iterator    &neighbor,
+          const unsigned int nf,
+          const unsigned int nsf,
+          ScratchData<dim>  &scratch_data,
+          EstimatorCopyData &copy) {
+        const auto [fe, fe2] =
+          scratch_data.reinit(cell, f, sf, neighbor, nf, nsf);
+        std::vector<double>         uh1(fe.n_quadrature_points);
+        std::vector<double>         uh2(fe.n_quadrature_points);
+        std::vector<Tensor<1, dim>> Duh1(fe.n_quadrature_points);
+        std::vector<Tensor<1, dim>> Duh2(fe.n_quadrature_points);
+        fe.get_function_values(ghost, uh1);
+        fe2.get_function_values(ghost, uh2);
+        fe.get_function_gradients(ghost, Duh1);
+        fe2.get_function_gradients(ghost, Duh2);
 
-    MeshWorker::DoFInfo<dim> dof_info(dof_handler);
+        const unsigned int deg = fe.get_fe().tensor_degree();
+        const double       penalty1 =
+          deg * (deg + 1) * cell->face(f)->measure() / cell->measure();
+        const double penalty2 =
+          deg * (deg + 1) * neighbor->face(nf)->measure() / neighbor->measure();
+        const double penalty = penalty1 + penalty2;
+        const double h       = cell->face(f)->measure();
+        double       value   = 0.;
+        for (unsigned k = 0; k < fe.n_quadrature_points; ++k)
+          {
+            const double diff1 = uh1[k] - uh2[k];
+            const double diff2 =
+              fe.normal_vector(k) * Duh1[k] - fe.normal_vector(k) * Duh2[k];
+            value += (penalty * diff1 * diff1 + h * diff2 * diff2) * fe.JxW(k);
+          }
+        value = std::sqrt(value);
 
-    MeshWorker::Assembler::CellsAndFaces<double> assembler;
-    AnyData                                      out_data;
-    out_data.add<BlockVector<double> *>(&estimates, "cells");
-    assembler.initialize(out_data, false);
-
-    Estimator<dim>          integrator;
-    MeshWorker::LoopControl lctrl;
-    // assemble all faces adjacent to ghost cells to get the full
-    // information for all own cells without communication
-    lctrl.faces_to_ghost = MeshWorker::LoopControl::both;
-
-    MeshWorker::integration_loop<dim, dim>(dof_handler.begin_active(),
-                                           dof_handler.end(),
-                                           dof_info,
-                                           info_box,
-                                           integrator,
-                                           assembler,
-                                           lctrl);
+        // Each of the two cells gets half of the value. Do not fill values
+        // if cells are ghost cells because we don't communicate.
+        if (cell->is_locally_owned())
+          copy.indicators.emplace_back(cell->user_index(), .5 * value);
+        if (neighbor->is_locally_owned())
+          copy.indicators.emplace_back(neighbor->user_index(), .5 * value);
+      });
 
     triangulation.load_user_indices(old_user_indices);
     // estimates is a BlockVector<double> (so serial) on each processor

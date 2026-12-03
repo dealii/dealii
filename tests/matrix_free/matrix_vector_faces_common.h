@@ -38,17 +38,11 @@
 
 #include <deal.II/numerics/vector_tools.h>
 
+#include <iostream>
+
 #include "../tests.h"
 
-// To generate a reference solution
-#include <deal.II/integrators/laplace.h>
-
-#include <deal.II/meshworker/assembler.h>
-#include <deal.II/meshworker/dof_info.h>
-#include <deal.II/meshworker/integration_info.h>
-#include <deal.II/meshworker/loop.h>
-
-#include <iostream>
+#include "../laplace_interior_penalty.h"
 
 
 // forward declare this function. will be implemented in .cc files
@@ -688,92 +682,66 @@ private:
 
 
 
-// Reference solution created with MeshWorker
-template <int dim>
-class MatrixIntegrator : public MeshWorker::LocalIntegrator<dim>
+// Reference matrix of the interior penalty discretization of the Laplacian.
+// On non-Cartesian meshes, the penalty parameter is computed from the
+// Jacobian, as the matrix-free operators above do.
+namespace ReferenceMatrix
 {
-public:
+  template <int dim>
+  double
+  normal_volume_fraction(const FEValuesBase<dim> &fe,
+                         const unsigned int       face_no,
+                         const Tensor<1, dim>    &normal)
+  {
+    const Tensor<2, dim> inverse_jacobian =
+      transpose(fe.jacobian(0).covariant_form());
+    return std::abs(
+      inverse_jacobian[GeometryInfo<dim>::unit_normal_direction[face_no]] *
+      normal);
+  }
+
+
+
+  template <int dim>
   void
-  cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-       typename MeshWorker::IntegrationInfo<dim> &info) const;
-  void
-  boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-           typename MeshWorker::IntegrationInfo<dim> &info) const;
-  void
-  face(MeshWorker::DoFInfo<dim>                  &dinfo1,
-       MeshWorker::DoFInfo<dim>                  &dinfo2,
-       typename MeshWorker::IntegrationInfo<dim> &info1,
-       typename MeshWorker::IntegrationInfo<dim> &info2) const;
-};
+  assemble(const Mapping<dim>    &mapping,
+           const DoFHandler<dim> &dof,
+           const unsigned int     n_q_points_1d,
+           SparseMatrix<double>  &matrix)
+  {
+    using Iterator            = typename DoFHandler<dim>::active_cell_iterator;
+    const unsigned int degree = dof.get_fe().tensor_degree();
+    // As in the original MeshWorker implementation, zero quadrature points
+    // mean (degree + 1) points per direction.
+    const unsigned int n_q_points =
+      (n_q_points_1d > 0) ? n_q_points_1d : degree + 1;
 
-
-
-template <int dim>
-void
-MatrixIntegrator<dim>::cell(
-  MeshWorker::DoFInfo<dim>                  &dinfo,
-  typename MeshWorker::IntegrationInfo<dim> &info) const
-{
-  LocalIntegrators::Laplace::cell_matrix(dinfo.matrix(0, false).matrix,
-                                         info.fe_values());
-}
-
-
-
-template <int dim>
-void
-MatrixIntegrator<dim>::face(
-  MeshWorker::DoFInfo<dim>                  &dinfo1,
-  MeshWorker::DoFInfo<dim>                  &dinfo2,
-  typename MeshWorker::IntegrationInfo<dim> &info1,
-  typename MeshWorker::IntegrationInfo<dim> &info2) const
-{
-  const unsigned int deg = info1.fe_values(0).get_fe().tensor_degree();
-  // Manually compute penalty parameter instead of using the function
-  // compute_penalty because we do it slightly differently on non-Cartesian
-  // meshes.
-  Tensor<2, dim> inverse_jacobian =
-    transpose(info1.fe_values(0).jacobian(0).covariant_form());
-  const double normal_volume_fraction1 =
-    std::abs((inverse_jacobian
-                [GeometryInfo<dim>::unit_normal_direction[dinfo1.face_number]] *
-              info1.fe_values(0).normal_vector(0)));
-  inverse_jacobian = transpose(info2.fe_values(0).jacobian(0).covariant_form());
-  const double normal_volume_fraction2 =
-    std::abs((inverse_jacobian
-                [GeometryInfo<dim>::unit_normal_direction[dinfo2.face_number]] *
-              info1.fe_values(0).normal_vector(0)));
-  double penalty = 0.5 * (normal_volume_fraction1 + normal_volume_fraction2) *
-                   std::max(1U, deg) * (deg + 1.0);
-  LocalIntegrators::Laplace::ip_matrix(dinfo1.matrix(0, false).matrix,
-                                       dinfo1.matrix(0, true).matrix,
-                                       dinfo2.matrix(0, true).matrix,
-                                       dinfo2.matrix(0, false).matrix,
-                                       info1.fe_values(0),
-                                       info2.fe_values(0),
-                                       penalty);
-}
-
-
-
-template <int dim>
-void
-MatrixIntegrator<dim>::boundary(
-  MeshWorker::DoFInfo<dim>                  &dinfo,
-  typename MeshWorker::IntegrationInfo<dim> &info) const
-{
-  const unsigned int deg = info.fe_values(0).get_fe().tensor_degree();
-  Tensor<2, dim>     inverse_jacobian =
-    transpose(info.fe_values(0).jacobian(0).covariant_form());
-  const double normal_volume_fraction =
-    std::abs((inverse_jacobian
-                [GeometryInfo<dim>::unit_normal_direction[dinfo.face_number]] *
-              info.fe_values(0).normal_vector(0)));
-  double penalty = normal_volume_fraction * std::max(1U, deg) * (deg + 1.0);
-  LocalIntegrators::Laplace::nitsche_matrix(dinfo.matrix(0, false).matrix,
-                                            info.fe_values(0),
-                                            penalty);
-}
+    LaplaceInteriorPenalty::assemble_matrix<dim>(
+      mapping,
+      dof,
+      QGauss<dim>(n_q_points),
+      QGauss<dim - 1>(n_q_points),
+      update_jacobians,
+      [degree](const Iterator &,
+               const unsigned int       face_no,
+               const FEValuesBase<dim> &fe) {
+        return normal_volume_fraction(fe, face_no, fe.normal_vector(0)) *
+               std::max(1U, degree) * (degree + 1.0);
+      },
+      [degree](const Iterator &,
+               const unsigned int face_no,
+               const Iterator &,
+               const unsigned int       nface_no,
+               const FEValuesBase<dim> &fe1,
+               const FEValuesBase<dim> &fe2) {
+        return 0.5 *
+               (normal_volume_fraction(fe1, face_no, fe1.normal_vector(0)) +
+                normal_volume_fraction(fe2, nface_no, fe1.normal_vector(0))) *
+               std::max(1U, degree) * (degree + 1.0);
+      },
+      matrix);
+  }
+} // namespace ReferenceMatrix
 
 
 
@@ -812,7 +780,7 @@ do_test(const DoFHandler<dim>           &dof,
       in(i)              = entry;
     }
 
-  // assemble sparse matrix with MeshWorker
+  // assemble the reference sparse matrix
   SparsityPattern      sparsity;
   SparseMatrix<double> matrix;
   {
@@ -821,23 +789,7 @@ do_test(const DoFHandler<dim>           &dof,
     sparsity.copy_from(d_sparsity);
   }
   matrix.reinit(sparsity);
-  MeshWorker::IntegrationInfoBox<dim> info_box;
-  UpdateFlags                         update_flags =
-    update_values | update_gradients | update_jacobians;
-  info_box.add_update_flags_all(update_flags);
-  info_box.initialize_gauss_quadrature(n_q_points_1d,
-                                       n_q_points_1d,
-                                       n_q_points_1d);
-  info_box.initialize(dof.get_fe(), mapping);
-
-  MeshWorker::DoFInfo<dim> dof_info(dof);
-
-  MeshWorker::Assembler::MatrixSimple<SparseMatrix<double>> assembler;
-  assembler.initialize(matrix);
-
-  MatrixIntegrator<dim> integrator;
-  MeshWorker::integration_loop<dim, dim>(
-    dof.begin_active(), dof.end(), dof_info, info_box, integrator, assembler);
+  ReferenceMatrix::assemble(mapping, dof, n_q_points_1d, matrix);
 
   matrix.vmult(out, in);
 

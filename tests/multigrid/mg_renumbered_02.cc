@@ -39,10 +39,6 @@
 #include <deal.II/lac/sparse_matrix.h>
 #include <deal.II/lac/vector.h>
 
-#include <deal.II/meshworker/local_results.h>
-#include <deal.II/meshworker/loop.h>
-#include <deal.II/meshworker/output.h>
-
 #include <deal.II/multigrid/mg_coarse.h>
 #include <deal.II/multigrid/mg_matrix.h>
 #include <deal.II/multigrid/mg_smoother.h>
@@ -140,44 +136,9 @@ diff(Vector<double>        &diff,
 
 
 template <int dim>
-class OutputCreator : public EnableObserverPointer
-{
-public:
-  void
-  cell(MeshWorker::DoFInfo<dim> &dinfo, MeshWorker::IntegrationInfo<dim> &info);
-};
-
-template <int dim>
-void
-OutputCreator<dim>::cell(MeshWorker::DoFInfo<dim>         &dinfo,
-                         MeshWorker::IntegrationInfo<dim> &info)
-{
-  const FEValuesBase<dim>                &fe = info.fe_values();
-  const std::vector<std::vector<double>> &uh = info.values[0];
-
-  const unsigned int square_root =
-    static_cast<unsigned int>(std::pow(fe.n_quadrature_points, 1. / dim) + .5);
-  for (unsigned int k1 = 0; k1 < square_root; ++k1)
-    {
-      for (unsigned int k2 = 0; k2 < square_root; ++k2)
-        {
-          for (unsigned int d = 0; d < dim; ++d)
-            dinfo.quadrature_value(k1 * square_root + k2, d) =
-              fe.quadrature_point(k1 * square_root + k2)[d];
-          for (unsigned int i = 0; i < uh.size(); ++i)
-            dinfo.quadrature_value(k1 * square_root + k2, i + dim) =
-              uh[i][k1 * square_root + k2];
-        }
-    }
-}
-
-
-template <int dim>
 class LaplaceProblem
 {
 public:
-  using CellInfo = MeshWorker::IntegrationInfo<dim>;
-
   LaplaceProblem(const unsigned int deg);
   void
   run();
@@ -238,50 +199,52 @@ LaplaceProblem<dim>::setup_system()
   deallog << std::endl;
 }
 
+// Print the level vectors in gnuplot format, evaluated at the points of an
+// iterated trapezoidal rule on each level cell.
 template <int dim>
 void
 LaplaceProblem<dim>::output_gpl(const DoFHandler<dim>         &dof,
                                 MGLevelObject<Vector<double>> &v)
 {
-  MeshWorker::IntegrationInfoBox<dim> info_box;
-  const unsigned int n_gauss_points = dof.get_fe().tensor_degree();
-  QTrapezoid<1>      trapez;
-  QIterated<dim>     quadrature(trapez, n_gauss_points);
-  info_box.cell_quadrature = quadrature;
-  info_box.initialize_update_flags();
-  UpdateFlags update_flags =
-    update_quadrature_points | update_values | update_gradients;
-  info_box.add_update_flags(update_flags, true, true, true, true);
+  const unsigned int   n_intervals = dof.get_fe().tensor_degree();
+  const QIterated<dim> quadrature(QTrapezoid<1>(), n_intervals);
+  FEValues<dim>        fe_values(mapping,
+                                 dof.get_fe(),
+                                 quadrature,
+                                 update_quadrature_points | update_values);
 
-  AnyData data;
-  data.add<MGLevelObject<Vector<double>> *>(&v, "mg_vector");
-  info_box.cell_selector.add("mg_vector");
-  info_box.initialize(fe, mapping, data, v);
-
-  MeshWorker::DoFInfo<dim> dof_info(dof);
-
-  MeshWorker::Assembler::GnuplotPatch assembler;
-  assembler.initialize(n_gauss_points + 1, dof.get_fe().n_components());
+  const unsigned int n_components = dof.get_fe().n_components();
+  const unsigned int row_length   = n_intervals + 1;
+  const unsigned int patch_length =
+    (dim == 1) ? row_length : row_length * row_length;
+  std::vector<types::global_dof_index> dof_indices(
+    dof.get_fe().n_dofs_per_cell());
 
   for (unsigned int l = 0; l < triangulation.n_levels(); ++l)
-    {
-      OutputCreator<dim> matrix_integrator;
-      MeshWorker::loop<dim,
-                       dim,
-                       MeshWorker::DoFInfo<dim>,
-                       MeshWorker::IntegrationInfoBox<dim>>(
-        dof.begin_mg(l),
-        dof.end_mg(l),
-        dof_info,
-        info_box,
-        std::bind(&OutputCreator<dim>::cell,
-                  &matrix_integrator,
-                  std::placeholders::_1,
-                  std::placeholders::_2),
-        nullptr,
-        nullptr,
-        assembler);
-    }
+    for (const auto &cell : dof.mg_cell_iterators_on_level(l))
+      {
+        fe_values.reinit(cell);
+        cell->get_mg_dof_indices(dof_indices);
+        for (unsigned int k = 0; k < quadrature.size(); ++k)
+          {
+            if (k % row_length == 0)
+              deallog << std::endl;
+            if (k % patch_length == 0)
+              deallog << std::endl;
+
+            for (unsigned int d = 0; d < dim; ++d)
+              deallog << fe_values.quadrature_point(k)[d] << '\t';
+            for (unsigned int c = 0; c < n_components; ++c)
+              {
+                double value = 0.;
+                for (unsigned int i = 0; i < dof_indices.size(); ++i)
+                  value += v[l](dof_indices[i]) *
+                           fe_values.shape_value_component(i, k, c);
+                deallog << value << '\t';
+              }
+            deallog << std::endl;
+          }
+      }
 }
 
 template <int dim>
