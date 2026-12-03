@@ -47,6 +47,56 @@ namespace
         result.second[j][i - 1] = cell->vertex(i)[j] - result.first[j];
     return result;
   }
+
+  /**
+   * Compute the scaled face measure.
+   *
+   * It is much faster to access vertices from the cell (so we can use the cell
+   * vertex index cache) than from a face (which must delegate to lines). This
+   * is particularly important in 3d, where cell->face(face_no)->measure() is
+   * about as expensive as compute_linear_transformation() yet this function is
+   * basically negligible (it is not caught by perf).
+   */
+  template <int dim, int spacedim>
+  double
+  face_measure(const typename Triangulation<dim, spacedim>::cell_iterator &cell,
+               const unsigned int face_no)
+  {
+    constexpr auto reference_cell = ReferenceCells::get_simplex<dim>();
+    Assert(reference_cell == cell->reference_cell(), ExcNotImplemented());
+
+    // The orientation is not relevant here since we need all (= dim) vertices
+    // on each face (i.e., their order doesn't matter)
+    if constexpr (dim == 1)
+      return cell->face(face_no)->measure();
+    else if constexpr (dim == 2)
+      {
+        const auto v0  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 0, numbers::default_geometric_orientation));
+        const auto v1  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 1, numbers::default_geometric_orientation));
+        const auto v01 = v1 - v0;
+        return v01.norm();
+      }
+    else if constexpr (dim == 3)
+      {
+        const auto v0  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 0, numbers::default_geometric_orientation));
+        const auto v1  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 1, numbers::default_geometric_orientation));
+        const auto v2  = cell->vertex(reference_cell.face_to_cell_vertices(
+          face_no, 2, numbers::default_geometric_orientation));
+        const auto v01 = v1 - v0;
+        const auto v02 = v2 - v0;
+
+        return 0.5 * cross_product_3d(v01, v02).norm();
+      }
+    else
+      DEAL_II_NOT_IMPLEMENTED();
+
+    DEAL_II_ASSERT_UNREACHABLE();
+    return 0.0;
+  }
 } // namespace
 
 
@@ -470,11 +520,9 @@ MappingP1<dim, spacedim>::fill_fe_face_values(
 
   if (data.update_each & (update_JxW_values | update_boundary_forms))
     {
-      // Since the quadrature weights presently sum to
-      // cell->reference_cell().face_measure(face_no), we have to rescale so
-      // they sum to the area of the face
-      const double J = cell->face(face_no)->measure() /
-                       cell->reference_cell().face_measure(face_no);
+      constexpr auto reference_cell = ReferenceCells::get_simplex<dim>();
+      const double   J = face_measure<dim, spacedim>(cell, face_no) /
+                         reference_cell.face_measure(face_no);
       if (data.update_each & update_JxW_values)
         for (unsigned int i = 0; i < output_data.JxW_values.size(); ++i)
           output_data.JxW_values[i] = J * data.quadrature.weight(i + offset);
@@ -525,10 +573,11 @@ MappingP1<dim, spacedim>::fill_fe_subface_values(
 
   if (data.update_each & (update_JxW_values | update_boundary_forms))
     {
+      constexpr auto reference_cell = ReferenceCells::get_simplex<dim>();
       // Same as fill_fe_face_values()
       const double J =
-        cell->face(face_no)->measure() /
-        cell->face(face_no)->reference_cell().volume() /
+        face_measure<dim, spacedim>(cell, face_no) /
+        reference_cell.face_reference_cell(0).volume() /
         // TODO: once we support 3d refinement this should be updated to the
         // simplex version of GeometryInfo::subface_ratio()
         (dim == 2 ? 2 : 4);
