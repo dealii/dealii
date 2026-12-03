@@ -13,7 +13,6 @@
 
 // Test nitsche_tangential in Elasticity
 // Output matrices and assert consistency of residuals
-#include <deal.II/base/vector_slice.h>
 
 #include <deal.II/fe/fe_dgq.h>
 #include <deal.II/fe/fe_nedelec.h>
@@ -23,6 +22,9 @@
 #include <deal.II/integrators/elasticity.h>
 
 #include "../tests.h"
+
+// This test checks the deprecated LocalIntegrators::Elasticity functions.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
 
 #include "../test_grids.h"
 

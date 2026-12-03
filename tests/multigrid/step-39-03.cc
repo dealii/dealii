@@ -59,6 +59,10 @@
 
 #include "../tests.h"
 
+// This test checks the interface matrices of the deprecated
+// MeshWorker::Assembler::MGMatrixSimple for DG elements.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 namespace Step39
 {
   Functions::SlitSingularityFunction<2> exact_solution;

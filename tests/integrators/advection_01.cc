@@ -13,7 +13,6 @@
 
 // Test the functions in integrators/laplace.h
 // Output matrices and assert consistency of residuals
-#include <deal.II/base/vector_slice.h>
 
 #include <deal.II/fe/fe_dgq.h>
 #include <deal.II/fe/fe_nedelec.h>
@@ -22,6 +21,9 @@
 #include <deal.II/integrators/laplace.h>
 
 #include "../tests.h"
+
+// This test checks the deprecated LocalIntegrators::Advection functions.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
 
 #include "../test_grids.h"
 

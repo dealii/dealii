@@ -33,6 +33,9 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated LocalIntegrators::Maxwell functions.
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 using namespace LocalIntegrators::Maxwell;
 
 template <int dim>

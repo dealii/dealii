@@ -35,6 +35,9 @@
 
 #include "../tests.h"
 
+// This test checks the deprecated FEEvaluationData::get_normal_vector().
+DEAL_II_TESTS_DISABLE_DEPRECATION_WARNINGS
+
 
 
 template <int dim,
