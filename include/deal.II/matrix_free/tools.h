@@ -1605,7 +1605,7 @@ namespace MatrixFreeTools
           for (unsigned int j = 0; j < dofs_per_cell; ++j)
             {
               const auto index = cell_data.local_to_global(j, cell);
-              if (index == numbers::invalid_unsigned_int)
+              if (index == numbers::invalid_dof_index)
                 continue;
               ++n_valid;
               if (index >= n_owned)
