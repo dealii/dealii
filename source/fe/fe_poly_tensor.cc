@@ -673,7 +673,8 @@ FE_PolyTensor<dim, spacedim>::get_dof_sign_changes(
         {
           const unsigned int face_index_from_dof_index =
             (dof_index - first_quad_index) / n_dofs_per_quad;
-          const unsigned int local_quad_dof_index = dof_index % n_dofs_per_quad;
+          const unsigned int local_quad_dof_index =
+            (dof_index - first_quad_index) % n_dofs_per_quad;
           if (adjust_quad_dof_sign_for_face_orientation(
                 local_quad_dof_index,
                 face_index_from_dof_index,

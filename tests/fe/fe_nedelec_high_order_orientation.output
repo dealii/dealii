@@ -1,0 +1,11 @@
+
+DEAL::FE_Nedelec<3>(1) shared face continuity: 8 orientations OK (shared_dofs = 12)
+DEAL::FE_Nedelec<3>(2) shared face continuity: 8 orientations OK (shared_dofs = 24)
+DEAL::FE_Nedelec<3>(3) shared face continuity: 8 orientations OK (shared_dofs = 40)
+DEAL::FE_Nedelec<3>(4) shared face continuity: 8 orientations OK (shared_dofs = 60)
+DEAL::FE_Nedelec<3>(5) shared face continuity: 8 orientations OK (shared_dofs = 84)
+DEAL::FE_Nedelec<3>(6) shared face continuity: 8 orientations OK (shared_dofs = 112)
+DEAL::FE_Nedelec<3>(7) shared face continuity: 8 orientations OK (shared_dofs = 144)
+DEAL::FE_Nedelec<3>(4) interpolation (8 orientations + rotated cube): OK
+DEAL::FE_Nedelec<3>(5) interpolation (orientations 2, 5): OK
+DEAL::FE_Nedelec<3>(6) interpolation (orientations 2, 5): OK
