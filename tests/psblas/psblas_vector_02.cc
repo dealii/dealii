@@ -42,7 +42,7 @@ main(int argc, char **argv)
   AssertThrow(Utilities::MPI::n_mpi_processes(mpi_communicator) == 2,
               ExcMessage("This test needs to be run with 2 MPI processes."));
 
-  mpi_initlog();
+  initlog();
   int id;
   MPI_Comm_rank(mpi_communicator, &id);
   IndexSet locally_owned_dofs(25);

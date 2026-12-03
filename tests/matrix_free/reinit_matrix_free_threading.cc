@@ -71,7 +71,7 @@ main(int argc, char **argv)
   Utilities::MPI::MPI_InitFinalize mpi_init(argc,
                                             argv,
                                             testing_max_num_threads());
-  mpi_initlog();
+  initlog();
 
   do_test<2, double>(3, 3);
   do_test<3, double>(2, 2);

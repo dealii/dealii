@@ -194,7 +194,7 @@ main(int argc, char *argv[])
   try
     {
       Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-      mpi_initlog();
+      initlog();
       test<2>();
     }
   catch (const std::exception &exc)

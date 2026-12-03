@@ -639,7 +639,7 @@ main(int argc, char **argv)
                                             argv,
                                             testing_max_num_threads());
 
-  mpi_initlog();
+  initlog();
 
   test<2, 1, double>();
   test<2, 2, float>();

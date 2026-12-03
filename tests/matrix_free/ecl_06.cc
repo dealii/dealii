@@ -411,7 +411,7 @@ main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_init(argc, argv, 1);
 
-  mpi_initlog();
+  initlog();
   for (unsigned int i = 0; i < 3; ++i)
     {
       test<2, double, VectorizedArray<double>>(i, 2, false);

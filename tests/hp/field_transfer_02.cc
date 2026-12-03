@@ -35,7 +35,7 @@ main(int argc, char *argv[])
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
 
-  mpi_initlog();
+  initlog();
 
   parallel::distributed::Triangulation<2> triangulation(MPI_COMM_WORLD);
   GridGenerator::hyper_cube(triangulation);

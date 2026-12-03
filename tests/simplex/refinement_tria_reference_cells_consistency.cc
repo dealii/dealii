@@ -218,11 +218,7 @@ int
 main(int argc, char **argv)
 {
   dealii::Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
-#ifdef DEAL_II_WITH_MPI
-  mpi_initlog();
-#else
   initlog();
-#endif
 
   constexpr unsigned int dim = 3; // currently only pyramids (3D) cause issues.
 

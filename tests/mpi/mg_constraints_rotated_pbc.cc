@@ -18,7 +18,7 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
-  mpi_initlog();
+  initlog();
   for (const unsigned int angle : {0, 45, 90, 180})
     for (const unsigned int degree : {1, 2, 3})
       for (const unsigned int components : {1, 2, 3})

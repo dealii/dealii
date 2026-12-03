@@ -102,7 +102,7 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  mpi_initlog();
+  initlog();
 
   Timer t1(MPI_COMM_WORLD, false);
   Timer t2(MPI_COMM_WORLD, true);

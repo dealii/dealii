@@ -541,7 +541,7 @@ main(int argc, char *argv[])
   using namespace Step50;
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
     argc, argv, testing_max_num_threads());
-  mpi_initlog();
+  initlog();
 
   try
     {

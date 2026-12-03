@@ -49,7 +49,7 @@ int
 main(int argc, char *argv[])
 {
   dealii::Utilities::MPI::MPI_InitFinalize mpiInitialization(argc, argv, 1);
-  mpi_initlog();
+  initlog();
   const MPI_Comm &mpiCommunicator(MPI_COMM_WORLD);
 
   dealii::parallel::distributed::Triangulation<3> tria(mpiCommunicator);

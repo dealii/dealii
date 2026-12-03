@@ -295,7 +295,7 @@ main(int argc, char **argv)
   AssertThrow(Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD) == 2,
               ExcMessage("This test needs to be run with 2 MPI processes."));
 
-  mpi_initlog();
+  initlog();
 
   LaplaceProblem<2> laplace_problem;
   laplace_problem.run();

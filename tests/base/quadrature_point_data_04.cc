@@ -196,7 +196,7 @@ int
 main(int argc, char *argv[])
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  mpi_initlog();
+  initlog();
 
   // create a mesh with four cells
   parallel::distributed::Triangulation<2> tria(MPI_COMM_WORLD);

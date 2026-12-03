@@ -496,7 +496,7 @@ main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
     argc, argv, testing_max_num_threads());
-  mpi_initlog();
+  initlog();
   test<3, 1>(1);
   test<3, 1>(2);
   deallog << "OK" << std::endl;

@@ -318,7 +318,7 @@ int
 main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  mpi_initlog();
+  initlog();
   LinearAdvectionTest::AdvectionProblem<2> advection_problem;
   advection_problem.run();
 }

@@ -57,7 +57,7 @@ main(int argc, char *argv[])
 {
   dealii::Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
 
-  mpi_initlog();
+  initlog();
 
   constexpr unsigned int dim           = 2;
   constexpr unsigned int degree        = 1;

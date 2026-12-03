@@ -135,7 +135,7 @@ main(int argc, char *argv[])
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
 
-  mpi_initlog();
+  initlog();
   deallog << "Normal with manifold:" << std::endl;
   test<2>(true, MappingQ1<2>());
   deallog << std::endl;

@@ -31,7 +31,7 @@ main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
     argc, argv, testing_max_num_threads());
-  mpi_initlog();
+  initlog();
 
   int      my_rank = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
   IndexSet locally_owned_dofs(10);

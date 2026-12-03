@@ -348,7 +348,7 @@ main(int argc, char **argv)
   deallog.depth_file(1);
 
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
-  mpi_initlog();
+  initlog();
 
   test<2>(/*degree=*/1);
   test<2>(/*degree=*/2);

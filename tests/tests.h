@@ -630,7 +630,10 @@ initlog(const bool                    console = false,
 
 /*
  * Same as initlog().
+ *
+ * @deprecated Use initlog() instead.
  */
+DEAL_II_DEPRECATED_WITH_COMMENT("Use initlog() instead.")
 inline void
 mpi_initlog(const bool                    console = false,
             const std::ios_base::fmtflags flags   = std::ios::showpoint |
