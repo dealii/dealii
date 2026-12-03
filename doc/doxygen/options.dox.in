@@ -251,6 +251,8 @@ PREDEFINED             = DOXYGEN=1 \
                          DEAL_II_PETSC_WITH_COMPLEX=1 \
                          DEAL_II_PETSC_WITH_HYPRE=1 \
                          DEAL_II_PETSC_WITH_MUMPS=1 \
+                         DEAL_II_WITH_PSBLAS=1 \
+                         DEAL_II_WITH_AMG4PSBLAS=1 \
                          DEAL_II_WITH_SCALAPACK=1 \
                          DEAL_II_WITH_SLEPC=1 \
                          DEAL_II_WITH_SUNDIALS=1 \
