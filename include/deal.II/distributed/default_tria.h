@@ -181,7 +181,9 @@ namespace parallel
                                                    spacedim>::partition_zorder)
 #endif
   {
-#if !defined(DEAL_II_WITH_MPI)
+#if defined(DEAL_II_WITH_MPI)
+    (void)check_for_distorted_cells;
+#else
     (void)mpi_communicator;
 #endif
   }
