@@ -1,0 +1,9 @@
+Fixed: BarycentricPolynomials now reports the degree of its polynomials in
+Cartesian coordinates, which is computed by the new function
+BarycentricPolynomial::degree(). Previously, it could report a degree which was
+too low (e.g., 3 instead of 4 for FE_SimplexP_Bubbles<3>(2)), so that
+quadrature rules chosen with FiniteElement::tensor_degree(), e.g., by
+FETools::get_projection_matrix(), did not integrate products of shape functions
+exactly.
+<br>
+(David Wells, 2026/12/04)

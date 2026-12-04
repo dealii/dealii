@@ -128,6 +128,20 @@ public:
   degrees() const;
 
   /**
+   * Degree of the polynomial in Cartesian coordinates, analogous to
+   * Polynomials::Polynomial::degree(). This is not the degree in any
+   * barycentric variable (see degrees() for those): since the barycentric
+   * variables are affine functions of the Cartesian coordinates, it is the
+   * largest sum of exponents of a monomial with a nonzero coefficient.
+   *
+   * @note Like Polynomials::Polynomial::degree(), this function does not detect
+   * cancellation: e.g., $t_0 + t_1 + t_2 = 1$ in 2d (i.e., degree $0$), but for
+   * that polynomial this function returns $1$.
+   */
+  unsigned int
+  degree() const;
+
+  /**
    * Unary minus.
    */
   BarycentricPolynomial<dim, Number>
@@ -496,6 +510,28 @@ BarycentricPolynomial<dim, Number>::degrees() const
   for (unsigned int d = 0; d < dim + 1; ++d)
     deg[d] -= 1;
   return deg;
+}
+
+
+
+template <int dim, typename Number>
+unsigned int
+BarycentricPolynomial<dim, Number>::degree() const
+{
+  unsigned int result = 0;
+  for (std::size_t i = 0; i < coefficients.n_elements(); ++i)
+    {
+      const auto indices = index_to_indices(i, coefficients.size());
+      if (coefficients(indices) == Number())
+        continue;
+
+      unsigned int monomial_degree = 0;
+      for (unsigned int d = 0; d < dim + 1; ++d)
+        monomial_degree += indices[d];
+      result = std::max(result, monomial_degree);
+    }
+
+  return result;
 }
 
 
