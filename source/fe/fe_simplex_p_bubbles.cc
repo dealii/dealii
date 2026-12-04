@@ -59,68 +59,67 @@ namespace FE_P_BubblesImplementation
   std::vector<Point<dim>>
   unit_support_points(const unsigned int degree)
   {
-    Assert(degree < 3, ExcNotImplemented());
-    // Start with the points used by FE_SimplexP, and then add bubbles.
-    FE_SimplexP<dim>        fe_p(degree);
-    std::vector<Point<dim>> points = fe_p.get_unit_support_points();
-
-    const auto       reference_cell = fe_p.reference_cell();
-    const Point<dim> centroid       = reference_cell.barycenter();
-
-    switch (dim)
+    // There is only one point in 0d (i.e., the vertex of a line)
+    if constexpr (dim == 0)
       {
-        case 1:
-          // nothing more to do
-          return points;
-        case 2:
-          {
-            if (degree == 2)
-              points.push_back(centroid);
-            return points;
-          }
-        case 3:
-          {
-            if (degree == 2)
-              {
-                for (const auto &face_no : reference_cell.face_indices())
-                  {
-                    Point<dim> midpoint;
-                    for (const auto face_vertex_no :
-                         reference_cell.face_reference_cell(0).vertex_indices())
-                      {
-                        const auto vertex_no =
-                          reference_cell.face_to_cell_vertices(
-                            face_no,
-                            face_vertex_no,
-                            numbers::default_geometric_orientation);
+        (void)degree;
+        return {Point<dim>()};
+      }
+    else
+      {
+        Assert(degree < 3, ExcNotImplemented());
+        // Start with the points used by FE_SimplexP, and then add bubbles.
+        FE_SimplexP<dim>        fe_p(degree);
+        std::vector<Point<dim>> points = fe_p.get_unit_support_points();
 
-                        midpoint += reference_cell.vertex(vertex_no);
+        const auto       reference_cell = fe_p.reference_cell();
+        const Point<dim> centroid       = reference_cell.barycenter();
+
+        switch (dim)
+          {
+            case 1:
+              // nothing more to do
+              return points;
+            case 2:
+              {
+                if (degree == 2)
+                  points.push_back(centroid);
+                return points;
+              }
+            case 3:
+              {
+                if (degree == 2)
+                  {
+                    for (const auto &face_no : reference_cell.face_indices())
+                      {
+                        Point<dim> midpoint;
+                        for (const auto face_vertex_no :
+                             reference_cell.face_reference_cell(0)
+                               .vertex_indices())
+                          {
+                            const auto vertex_no =
+                              reference_cell.face_to_cell_vertices(
+                                face_no,
+                                face_vertex_no,
+                                numbers::default_geometric_orientation);
+
+                            midpoint += reference_cell.vertex(vertex_no);
+                          }
+
+                        midpoint /=
+                          reference_cell.face_reference_cell(0).n_vertices();
+                        points.push_back(midpoint);
                       }
 
-                    midpoint /=
-                      reference_cell.face_reference_cell(0).n_vertices();
-                    points.push_back(midpoint);
+                    points.push_back(centroid);
                   }
-
-                points.push_back(centroid);
+                return points;
               }
-            return points;
+            default:
+              DEAL_II_NOT_IMPLEMENTED();
           }
-        default:
-          DEAL_II_NOT_IMPLEMENTED();
+        return points;
       }
-    return points;
-  }
-
-
-
-  template <>
-  std::vector<Point<0>>
-  unit_support_points<0>(const unsigned int /*degree*/)
-  {
-    std::vector<Point<0>> points;
-    points.emplace_back();
-    return points;
   }
 
 
