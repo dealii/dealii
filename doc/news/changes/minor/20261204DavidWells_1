@@ -1,0 +1,7 @@
+New: FE_SimplexP_Bubbles now supports degree 3 in 2d and 3d. These elements
+enrich the cubic polynomials with bubble functions (12 DoFs on triangles and 32
+on tetrahedra) so that nodal quadrature has positive weights, i.e., they can be
+used with a lumped mass matrix while retaining fourth-order convergence.
+Furthermore, FE_SimplexP_Bubbles(0) no longer fails with an assertion.
+<br>
+(David Wells, 2026/12/04)
