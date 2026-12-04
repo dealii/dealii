@@ -57,13 +57,14 @@ test(const unsigned int degree)
   for (unsigned int i = 0; i < quad.size(); ++i)
     points.emplace_back(quad.point(i));
 
+  unsigned int n_passed = 0;
   for (unsigned int i = 0; i < points.size(); ++i)
     for (unsigned int j = 0; j < fe_simplex.n_dofs_per_cell(); ++j)
       {
         const auto v1 = poly.compute_value(j, points[i]);
         const auto v2 = fe_simplex.shape_value(j, points[i]);
         if (std::abs(v2 - v1) < 1e-9)
-          deallog << "ok ";
+          ++n_passed;
         else
           deallog << "Failure by value!!! " << i << " " << j << " " << v2 - v1
                   << std::endl;
@@ -74,13 +75,13 @@ test(const unsigned int degree)
         for (unsigned int d = 0; d < dim; ++d)
           {
             if (std::abs((g2 - g1)[d]) < 1e-9)
-              deallog << "ok ";
+              ++n_passed;
             else
               deallog << "Failure in gradient!!! " << i << " " << j << " "
                       << g2[d] << " " << g1[d] << " " << d << std::endl;
           }
-        deallog << std::endl;
       }
+  deallog << n_passed << " checks passed." << std::endl;
 }
 
 
