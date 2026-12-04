@@ -12,8 +12,8 @@
 
 
 
-// check that DoFs on FESimplexP are distributed correctly on the faces in
-// higher order
+// check that DoFs on FESimplexP and FE_SimplexP_Bubbles are distributed
+// correctly on the faces in higher order
 
 
 #include <deal.II/base/function.h>
@@ -25,6 +25,7 @@
 #include <deal.II/dofs/dof_tools.h>
 
 #include <deal.II/fe/fe_simplex_p.h>
+#include <deal.II/fe/fe_simplex_p_bubbles.h>
 #include <deal.II/fe/mapping_fe.h>
 
 #include <deal.II/grid/grid_generator.h>
@@ -47,11 +48,10 @@
 
 template <int dim>
 void
-test_interpolation(const unsigned int        degree,
+test_interpolation(const FiniteElement<dim> &fe,
+                   const unsigned int        degree,
                    const Triangulation<dim> &triangulation)
 {
-  const FE_SimplexP<dim> fe(degree);
-
   deallog << "Testing interpolation " << fe.get_name() << std::endl;
 
   DoFHandler<dim> dof_handler(triangulation);
@@ -201,7 +201,12 @@ main()
           Triangulation<3> tria;
           create_tria<3>(f, nf, r, tria);
           for (unsigned int i = 3; i < 4; ++i)
-            test_interpolation<3>(i, tria);
+            {
+              // degree != fe.tensor_degree() for FE_SimplexP_Bubbles, so we
+              // need both parameters
+              test_interpolation<3>(FE_SimplexP<3>(i), i, tria);
+              test_interpolation<3>(FE_SimplexP_Bubbles<3>(i), i, tria);
+            }
         }
 
   return 0;
