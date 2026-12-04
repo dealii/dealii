@@ -194,7 +194,7 @@ int
 main(int argc, char *argv[])
 {
   dealii::Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  mpi_initlog();
+  initlog();
 
   const unsigned int n_1d_cells = 2;
 

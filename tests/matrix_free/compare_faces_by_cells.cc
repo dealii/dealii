@@ -385,7 +385,7 @@ main(int argc, char **argv)
   Utilities::MPI::MPI_InitFinalize mpi_init(argc,
                                             argv,
                                             testing_max_num_threads());
-  mpi_initlog();
+  initlog();
 
   {
     deallog.push("2d");

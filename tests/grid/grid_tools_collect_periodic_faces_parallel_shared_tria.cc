@@ -58,7 +58,7 @@ int
 main(int argc, char *argv[])
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  mpi_initlog();
+  initlog();
   MPI_Comm comm = MPI_COMM_WORLD;
   test<1>(comm);
   test<2>(comm);

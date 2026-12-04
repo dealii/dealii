@@ -137,7 +137,7 @@ main(int argc, char **argv)
 {
   // no threading in this test...
   Utilities::MPI::MPI_InitFinalize mpi(argc, argv, 1);
-  mpi_initlog();
+  initlog();
 
   check<2, double>(1);
   check<2, double>(3);

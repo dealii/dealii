@@ -88,7 +88,10 @@ main(int argc, char *argv[])
 
   if (myid == 1)
     {
-      initlog();
+      // The output of this test is written by rank 1; initlog()
+      // would only attach the output file on rank 0 of MPI_COMM_WORLD.
+      deallogfile.open("output");
+      deallog.attach(deallogfile);
 
       deallog.push("2d");
       test<2>();

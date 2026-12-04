@@ -475,9 +475,7 @@ main(int argc, char *argv[])
 
       Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
 
-      // We need mpi_initlog() in order to  make sure to only write to the
-      // »output« file from rank 0.
-      mpi_initlog();
+      initlog();
 
       LaplaceProblem<2> laplace_problem;
       laplace_problem.run();

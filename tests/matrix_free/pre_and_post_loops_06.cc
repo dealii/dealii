@@ -200,7 +200,7 @@ main(int argc, char **argv)
                                             argv,
                                             testing_max_num_threads());
 
-  mpi_initlog();
+  initlog();
   deallog << std::setprecision(3);
 
   test<2, 3, double>();

@@ -477,7 +477,11 @@ main(int argc, char *argv[])
     {
       if (Utilities::MPI::this_mpi_process(subset_comm) == 0)
         {
-          initlog();
+          // The output of this test is written by rank 0 of the subset
+          // communicator, i.e., rank 6 of MPI_COMM_WORLD; initlog() would only
+          // attach the output file on rank 0 of MPI_COMM_WORLD.
+          deallogfile.open("output");
+          deallog.attach(deallogfile);
 
           // check that creation above worked correctly
           Assert(Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 6,

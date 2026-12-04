@@ -464,7 +464,7 @@ main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
     argc, argv, testing_max_num_threads());
-  mpi_initlog();
+  initlog();
   deallog << std::setprecision(2);
 
   {

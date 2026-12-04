@@ -198,7 +198,7 @@ main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_init(argc, argv, 1);
 
-  mpi_initlog();
+  initlog();
   deallog << std::setprecision(3);
 
   test<2, 3, double>();

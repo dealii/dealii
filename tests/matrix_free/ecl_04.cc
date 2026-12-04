@@ -215,7 +215,7 @@ main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_init(argc, argv, 1);
 
-  mpi_initlog();
+  initlog();
 
   const auto rank = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
 

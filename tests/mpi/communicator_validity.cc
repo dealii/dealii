@@ -63,7 +63,7 @@ main(int argc, char **argv)
   Utilities::MPI::MPI_InitFinalize mpi_initialization(
     argc, argv, testing_max_num_threads());
 
-  mpi_initlog();
+  initlog();
 
   do_test<LinearAlgebra::distributed::Vector<double>>(MPI_COMM_WORLD);
 

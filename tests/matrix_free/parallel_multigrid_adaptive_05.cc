@@ -633,7 +633,7 @@ main(int argc, char **argv)
   // is hit with 2 threads and 4 cores.
   Utilities::MPI::MPI_InitFinalize mpi_init(argc, argv, 2);
 
-  mpi_initlog();
+  initlog();
 
   test<2, 1, double>();
 }

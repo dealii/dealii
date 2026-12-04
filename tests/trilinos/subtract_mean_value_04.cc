@@ -53,7 +53,7 @@ int
 main(int argc, char *argv[])
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  mpi_initlog();
+  initlog();
 
   unsigned int my_id = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
 

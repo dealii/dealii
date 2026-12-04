@@ -597,7 +597,8 @@ std::ofstream deallogfile;
 
 /*
  * Function to initialize deallog. Normally, it should be called at
- * the beginning of main() like
+ * the beginning of main() (after creating the MPI_InitFinalize object
+ * if there is one) like
  * @code
  * initlog();
  * @endcode
@@ -605,12 +606,21 @@ std::ofstream deallogfile;
  * This will open the correct output file, divert log output there and
  * switch off screen output. If screen output is desired, provide the
  * optional first argument as 'true'.
+ *
+ * If MPI has been initialized, only the process with rank 0 in
+ * MPI_COMM_WORLD opens the output file; deallog output on all other
+ * processes is discarded. Use MPILogInitAll if the output of all
+ * processes is to be recorded.
  */
 void
 initlog(const bool                    console = false,
         const std::ios_base::fmtflags flags   = std::ios::showpoint |
                                                 std::ios::left)
 {
+  if (Utilities::MPI::job_supports_mpi() &&
+      Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) != 0)
+    return;
+
   deallogname = "output";
   deallogfile.open(deallogname);
   deallog.attach(deallogfile, true, flags);
@@ -619,36 +629,17 @@ initlog(const bool                    console = false,
 
 
 /*
- * Function to initialize deallog. Normally, it should be called at
- * the beginning of main() like
- * @code
- * initlog();
- * @endcode
+ * Same as initlog().
  *
- * This will open the correct output file, divert log output there and
- * switch off screen output. If screen output is desired, provide the
- * optional first argument as 'true'.
+ * @deprecated Use initlog() instead.
  */
+DEAL_II_DEPRECATED_WITH_COMMENT("Use initlog() instead.")
 inline void
 mpi_initlog(const bool                    console = false,
             const std::ios_base::fmtflags flags   = std::ios::showpoint |
                                                     std::ios::left)
 {
-#ifdef DEAL_II_WITH_MPI
-  unsigned int myid = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-  if (myid == 0)
-    {
-      deallogname = "output";
-      deallogfile.open(deallogname.c_str());
-      deallog.attach(deallogfile, true, flags);
-      deallog.depth_console(console ? 10 : 0);
-    }
-#else
-  (void)console;
-  (void)flags;
-  // can't use this function if not using MPI
-  Assert(false, ExcInternalError());
-#endif
+  initlog(console, flags);
 }
 
 

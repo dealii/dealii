@@ -30,7 +30,7 @@ main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
 
-  mpi_initlog();
+  initlog();
   // create and free an amg preconditioner
   amg_c_dprec *psblas_preconditioner = amg_c_dprec_new();
   free(psblas_preconditioner);

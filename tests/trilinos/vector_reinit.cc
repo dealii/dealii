@@ -69,7 +69,7 @@ main(int argc, char *argv[])
   deallog.depth_console(0);
 
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  mpi_initlog();
+  initlog();
   {
     test();
   }

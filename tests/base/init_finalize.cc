@@ -24,7 +24,7 @@ main(int argc, char *argv[])
 {
   MPI_Init(&argc, &argv);
   Kokkos::initialize(argc, argv);
-  mpi_initlog();
+  initlog();
   {
     // Only initialize P4EST. If it tries to initialize MPI or Kokkos, we will
     // get an error.

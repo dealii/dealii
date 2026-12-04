@@ -469,7 +469,7 @@ main(int argc, char *argv[])
   using namespace MPI_nonlinear_solver_selector_test;
 
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  mpi_initlog();
+  initlog();
 
   MinimalSurfaceProblem<2> laplace_problem_2d;
   laplace_problem_2d.run();

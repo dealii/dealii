@@ -525,7 +525,7 @@ main(int argc, char **argv)
 #ifdef DEAL_II_WITH_MPI
   if (Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD) > 1)
     {
-      mpi_initlog();
+      initlog();
       check_parallel_output();
       return 0;
     }

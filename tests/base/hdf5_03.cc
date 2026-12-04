@@ -749,7 +749,7 @@ main(int argc, char **argv)
   try
     {
       Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-      mpi_initlog();
+      initlog();
 
       MPI_Comm mpi_communicator = MPI_COMM_WORLD;
 

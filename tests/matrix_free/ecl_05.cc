@@ -39,7 +39,7 @@ main(int argc, char **argv)
 {
   Utilities::MPI::MPI_InitFinalize mpi_init(argc, argv, 1);
 
-  mpi_initlog();
+  initlog();
   deallog.precision(10);
 
   test<2, 2, 3, double, VectorizedArray<double>>(0);
