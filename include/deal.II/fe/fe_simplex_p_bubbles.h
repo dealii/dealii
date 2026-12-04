@@ -56,9 +56,11 @@ DEAL_II_NAMESPACE_OPEN
  * nonzero only on element interiors), the polynomial degrees of the component
  * basis functions are higher than the actual approximation degree of the
  * element. For example, with a constructor argument <code>degree = 2</code>
- * in 3d, the polynomials are in fact cubic (degree 3) but the order of the
+ * in 3d, the polynomials are in fact quartic (degree 4, due to the cell
+ * bubble $\lambda_0 \lambda_1 \lambda_2 \lambda_3$) but the order of the
  * approximation is the same as if we were using quadratic (degree 2) finite
- * elements.
+ * elements. FiniteElement::tensor_degree() returns this larger value so that
+ * quadrature rules chosen with it are accurate enough for these polynomials.
  *
  * The 2d quadratic element was first described in @cite fried1975finite. The
  * 3d quadratic element implemented here was first described in
