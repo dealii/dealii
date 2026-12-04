@@ -5,15 +5,21 @@ DEAL:1d-2::N support points: 3 at degree 2
 DEAL:1d-2::30 checks passed.
 DEAL:1d-3::N support points: 4 at degree 3
 DEAL:1d-3::48 checks passed.
+DEAL:1d-4::N support points: 5 at degree 4
+DEAL:1d-4::70 checks passed.
 DEAL:2d-1::N support points: 3 at degree 1
 DEAL:2d-1::90 checks passed.
 DEAL:2d-2::N support points: 6 at degree 2
 DEAL:2d-2::234 checks passed.
 DEAL:2d-3::N support points: 10 at degree 3
 DEAL:2d-3::510 checks passed.
+DEAL:2d-4::N support points: 15 at degree 4
+DEAL:2d-4::990 checks passed.
 DEAL:3d-1::N support points: 4 at degree 1
 DEAL:3d-1::208 checks passed.
 DEAL:3d-2::N support points: 10 at degree 2
 DEAL:3d-2::760 checks passed.
 DEAL:3d-3::N support points: 20 at degree 3
 DEAL:3d-3::2320 checks passed.
+DEAL:3d-4::N support points: 35 at degree 4
+DEAL:3d-4::6160 checks passed.

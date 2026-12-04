@@ -120,6 +120,49 @@ BarycentricPolynomials<dim>::get_fe_p_basis(const unsigned int degree)
 
           break;
         }
+      case 4:
+        {
+          // vertices, then lines, then quads, then the interior of the cell:
+          for (const unsigned int v : reference_cell.vertex_indices())
+            polys.push_back(1.0 / 3.0 * M(v) * (4 * M(v) - 1) * (2 * M(v) - 1) *
+                            (4 * M(v) - 3));
+          for (const unsigned int l : reference_cell.line_indices())
+            {
+              const auto v0 = reference_cell.line_to_cell_vertices(l, 0);
+              const auto v1 = reference_cell.line_to_cell_vertices(l, 1);
+              polys.push_back(16.0 / 3.0 * M(v0) * M(v1) * (4 * M(v0) - 1) *
+                              (2 * M(v0) - 1));
+              polys.push_back(4 * M(v0) * M(v1) * (4 * M(v0) - 1) *
+                              (4 * M(v1) - 1));
+              polys.push_back(16.0 / 3.0 * M(v0) * M(v1) * (4 * M(v1) - 1) *
+                              (2 * M(v1) - 1));
+            }
+
+          // Each triangle has three support points: the kth one has
+          // barycentric coordinates 1/2 for the kth vertex and 1/4 for the
+          // other two vertices.
+          const auto add_triangle = [&](const std::array<unsigned int, 3> &v) {
+            for (const unsigned int k : v)
+              polys.push_back(32 * M(v[0]) * M(v[1]) * M(v[2]) *
+                              (4 * M(k) - 1));
+          };
+          if (dim == 2)
+            add_triangle({{0, 1, 2}});
+          else if (dim == 3)
+            {
+              for (const unsigned int f : reference_cell.face_indices())
+                {
+                  std::array<unsigned int, 3> vertices;
+                  for (unsigned int i = 0; i < 3; ++i)
+                    vertices[i] = reference_cell.face_to_cell_vertices(
+                      f, i, numbers::default_geometric_orientation);
+                  add_triangle(vertices);
+                }
+              polys.push_back(256 * M(0) * M(1) * M(2) * M(3));
+            }
+
+          break;
+        }
       default:
         DEAL_II_NOT_IMPLEMENTED();
     }
