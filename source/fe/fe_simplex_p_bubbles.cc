@@ -214,20 +214,6 @@ namespace FE_P_BubblesImplementation
             for (auto &p : bubble_functions)
               lump_polys.push_back(std::move(p));
 
-            // Sanity check:
-            if constexpr (running_in_debug_mode())
-              {
-                BarycentricPolynomial<dim> unity;
-                for (const auto &p : lump_polys)
-                  unity = unity + p;
-
-                Point<dim> test;
-                for (unsigned int d = 0; d < dim; ++d)
-                  test[d] = 2.0;
-                Assert(std::abs(unity.value(test) - 1.0) < 1e-10,
-                       ExcInternalError());
-              }
-
             return BarycentricPolynomials<dim>(lump_polys);
           }
         default:
@@ -271,7 +257,25 @@ FE_SimplexP_Bubbles<dim, spacedim>::FE_SimplexP_Bubbles(
       // Interface constraints are not yet implemented
       FullMatrix<double>())
   , approximation_degree(degree)
-{}
+{
+  // Sanity check: the shape functions should be a partition of unity.
+  if constexpr (running_in_debug_mode())
+    {
+      Point<dim> test;
+      for (unsigned int d = 0; d < dim; ++d)
+        test[d] = 2.0;
+
+      // The shape functions are large outside the cell, so scale the
+      // tolerance by the size of the terms in the sum.
+      double sum = 0.0, abs_sum = 0.0;
+      for (unsigned int i = 0; i < this->n_dofs_per_cell(); ++i)
+        {
+          sum += this->shape_value(i, test);
+          abs_sum += std::abs(this->shape_value(i, test));
+        }
+      Assert(std::abs(sum - 1.0) < 1e-12 * abs_sum, ExcInternalError());
+    }
+}
 
 
 
