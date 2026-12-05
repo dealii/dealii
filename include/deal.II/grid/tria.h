@@ -4185,7 +4185,9 @@ protected:
    * rebuilt by calling compute_line_to_adjacent_cells_map(). If
    * that function is not called, the map does not exist.
    */
-  std::optional<Table<2, std::set<active_cell_iterator>>>
+  // Note: This is a std::unique_ptr rather than a std::optional to work
+  // around a GCC 16 bug with C++20 module support.
+  std::unique_ptr<Table<2, std::set<active_cell_iterator>>>
     line_to_adjacent_cells_map;
 
   /**
