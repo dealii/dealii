@@ -359,6 +359,7 @@ namespace PSCToolkitWrappers
   IndexSet
   SparseMatrix::locally_owned_domain_indices() const
   {
+    Assert(m() == n(), ExcNotQuadratic());
     return locally_owned_range_indices();
   }
 
