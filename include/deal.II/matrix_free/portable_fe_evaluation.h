@@ -427,7 +427,7 @@ namespace Portable
                                                 cell_id);
             // Dirichlet constrained DoFs read as zero
             shared_data->values(i, c) =
-              (index == numbers::invalid_unsigned_int) ? Number(0) : src[index];
+              (index == numbers::invalid_dof_index) ? Number(0) : src[index];
           }
       });
     data->team_member.team_barrier();
@@ -479,7 +479,7 @@ namespace Portable
                                      precomputed_data->local_to_global(
                                        i + tensor_dofs_per_component * c,
                                        cell_id);
-                                   if (index != numbers::invalid_unsigned_int)
+                                   if (index != numbers::invalid_dof_index)
                                      dst[index] += shared_data->values(i, c);
                                  }
                              });
@@ -494,7 +494,7 @@ namespace Portable
                 const types::global_dof_index index =
                   precomputed_data->local_to_global(
                     i + tensor_dofs_per_component * c, cell_id);
-                if (index != numbers::invalid_unsigned_int)
+                if (index != numbers::invalid_dof_index)
                   Kokkos::atomic_add(&dst[index], shared_data->values(i, c));
               }
           });
