@@ -336,7 +336,6 @@ namespace MatrixFreeTools
    * Existing matrix entries are cleared. Constrained diagonal entries are set
    * to one and the matrix is compressed before returning.
    *
-   * Currently, only matrices on a single MPI process are supported.
    * @p quadrature_index and @p first_selected_component must be zero.
    */
   template <int dim,
@@ -1570,6 +1569,56 @@ namespace MatrixFreeTools
      * Assemble columns of a portable cell operator directly into a device
      * matrix. The maps translate MatrixFree's indices to Tpetra local indices.
      */
+    /**
+     * Count an upper bound for the number of matrix entries that a
+     * ComputeMatrixCellAction will produce for rows not owned by the current
+     * MPI process. MatrixFree's local indices at or above @p n_owned are ghosts.
+     */
+    template <int dim,
+              int fe_degree,
+              int n_q_points_1d,
+              int n_components,
+              typename Number>
+    struct CountGhostRowEntriesAction
+    {
+      static constexpr unsigned int n_q_points =
+        Utilities::pow(n_q_points_1d, dim);
+
+      unsigned int dof_handler_index;
+      unsigned int n_owned;
+      Kokkos::View<unsigned int, MemorySpace::Default::kokkos_space> count;
+
+      DEAL_II_HOST_DEVICE void
+      operator()(const typename Portable::MatrixFree<dim, Number>::Data *data,
+                 const Portable::DeviceVector<Number> &,
+                 Portable::DeviceVector<Number> &) const
+      {
+        constexpr unsigned int dofs_per_cell = Portable::
+          FEEvaluation<dim, fe_degree, n_q_points_1d, n_components, Number>::
+            tensor_dofs_per_cell;
+        const auto &team        = data->team_member;
+        const auto &cell_data   = data->precomputed_data[dof_handler_index];
+        const unsigned int cell = team.league_rank();
+
+        Kokkos::single(Kokkos::PerTeam(team), [&]() {
+          unsigned int n_valid = 0, n_ghost = 0;
+          for (unsigned int j = 0; j < dofs_per_cell; ++j)
+            {
+              const auto index = cell_data.local_to_global(j, cell);
+              if (index == numbers::invalid_dof_index)
+                continue;
+              ++n_valid;
+              if (index >= n_owned)
+                ++n_ghost;
+            }
+          if (n_ghost > 0)
+            Kokkos::atomic_add(&count(), n_ghost * n_valid);
+        });
+      }
+    };
+
+
+
     template <int dim,
               int fe_degree,
               int n_q_points_1d,
@@ -1580,6 +1629,7 @@ namespace MatrixFreeTools
               typename LocalMap>
     struct ComputeMatrixCellAction
     {
+      using DeviceSpace = MemorySpace::Default::kokkos_space;
       static constexpr unsigned int n_q_points =
         Utilities::pow(n_q_points_1d, dim);
 
@@ -1590,6 +1640,17 @@ namespace MatrixFreeTools
       LocalMatrix                      matrix;
       LocalMap                         row_map;
       LocalMap                         column_map;
+
+      // MatrixFree local index (owned DoFs first, then ghosts) -> global index.
+      Kokkos::View<const types::global_dof_index *, DeviceSpace> to_global;
+      unsigned int                                               n_owned;
+
+      // Entries in rows owned by other processes: (row, column, value).
+      Kokkos::View<types::global_dof_index *, DeviceSpace> ghost_rows;
+      Kokkos::View<types::global_dof_index *, DeviceSpace> ghost_columns;
+      Kokkos::View<Number *, DeviceSpace>                  ghost_values;
+      Kokkos::View<unsigned int, DeviceSpace>              ghost_count;
+      unsigned int                                         ghost_capacity;
 
       DEAL_II_HOST_DEVICE void
       operator()(const typename Portable::MatrixFree<dim, Number>::Data *data,
@@ -1654,18 +1715,38 @@ namespace MatrixFreeTools
                                   Kokkos::ALL,
                                   c));
 
-            const auto column = column_map.getLocalElement(index);
+            const auto global_column = to_global(index);
+            const auto column = column_map.getLocalElement(global_column);
             Kokkos::parallel_for(
               Kokkos::TeamThreadRange(team, dofs_per_cell),
               [&](const unsigned int i) {
                 const auto row_index = cell_data.local_to_global(i, cell);
                 if (row_index != numbers::invalid_unsigned_int)
                   {
-                    const auto   row = row_map.getLocalElement(row_index);
                     const Number value =
                       data->shared_data[dof_handler_index].values(
                         i % scalar_dofs, i / scalar_dofs);
-                    matrix.sumIntoValues(row, &column, 1, &value, false, true);
+                    if (row_index < n_owned)
+                      {
+                        const auto row =
+                          row_map.getLocalElement(to_global(row_index));
+                        matrix.sumIntoValues(
+                          row, &column, 1, &value, false, true);
+                      }
+                    else if (value != Number())
+                      {
+                        // Row owned by another process: buffer it.
+                        const unsigned int slot =
+                          Kokkos::atomic_fetch_add(&ghost_count(), 1u);
+#  ifdef DEBUG
+                        if (slot >= ghost_capacity)
+                          Kokkos::abort(
+                            "Internal error, ghost_capacity should never be exceeded!");
+#  endif
+                        ghost_rows(slot)    = to_global(row_index);
+                        ghost_columns(slot) = global_column;
+                        ghost_values(slot)  = value;
+                      }
                   }
               });
             // Do not overwrite the shared values until this column is read.
@@ -1697,23 +1778,67 @@ namespace MatrixFreeTools
   {
     AssertThrow(quadrature_index == 0, ExcNotImplemented());
     AssertThrow(first_selected_component == 0, ExcNotImplemented());
-    AssertThrow(
-      Utilities::MPI::n_mpi_processes(matrix.get_mpi_communicator()) == 1,
-      ExcMessage("Portable compute_matrix() currently requires a single MPI "
-                 "process."));
     static_assert(fe_degree >= 0);
     static_assert(n_q_points_1d >= fe_degree + 1);
 
     LinearAlgebra::distributed::Vector<Number, MemorySpace::Default> dst;
     matrix_free.initialize_dof_vector(dst, dof_handler_index);
+    // The kernels never read a source vector; an empty one avoids a ghost
+    // update that would leave dst ghosted and break the final compress().
+    const LinearAlgebra::distributed::Vector<Number, MemorySpace::Default>
+      no_src;
     AssertDimension(matrix.m(), dst.size());
     AssertDimension(matrix.n(), dst.size());
-    // MatrixFree indices must be global indices for the Tpetra map lookup.
     const auto &partitioner =
       matrix_free.get_vector_partitioner(dof_handler_index);
-    AssertThrow(!partitioner || partitioner->locally_owned_size() == dst.size(),
-                ExcMessage("Portable compute_matrix() requires all DoFs to be "
-                           "locally owned."));
+    AssertThrow(!partitioner || matrix.locally_owned_range_indices() ==
+                                  partitioner->locally_owned_range(),
+                ExcMessage("The row partitioning of the matrix must match the "
+                           "locally owned DoFs of the MatrixFree object."));
+
+    // MatrixFree uses local indices (owned first, then ghosts); Tpetra's
+    // device maps need global indices. Build the translation table.
+    using DeviceSpace          = MemorySpace::Default::kokkos_space;
+    const unsigned int n_owned = dst.locally_owned_size();
+    const unsigned int n_local =
+      n_owned + (partitioner ? partitioner->n_ghost_indices() : 0);
+    Kokkos::View<types::global_dof_index *, DeviceSpace> to_global(
+      Kokkos::view_alloc("compute_matrix to_global",
+                         Kokkos::WithoutInitializing),
+      n_local);
+    {
+      auto host = Kokkos::create_mirror_view(to_global);
+      for (unsigned int i = 0; i < n_local; ++i)
+        host(i) = partitioner ? partitioner->local_to_global(i) : i;
+      Kokkos::deep_copy(to_global, host);
+    }
+
+    // Upper bound for the number of entries in rows owned by other processes.
+    unsigned int ghost_capacity = 0;
+    if (partitioner && partitioner->n_ghost_indices() > 0)
+      {
+        Kokkos::View<unsigned int, DeviceSpace> count("ghost_count");
+        internal::CountGhostRowEntriesAction<dim,
+                                             fe_degree,
+                                             n_q_points_1d,
+                                             n_components,
+                                             Number>
+          counter{dof_handler_index, n_owned, count};
+        matrix_free.cell_loop(counter, no_src, dst);
+        Kokkos::fence();
+        ghost_capacity =
+          Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), count)();
+      }
+    Kokkos::View<types::global_dof_index *, DeviceSpace> ghost_rows(
+      Kokkos::view_alloc("ghost_rows", Kokkos::WithoutInitializing),
+      ghost_capacity);
+    Kokkos::View<types::global_dof_index *, DeviceSpace> ghost_columns(
+      Kokkos::view_alloc("ghost_columns", Kokkos::WithoutInitializing),
+      ghost_capacity);
+    Kokkos::View<Number *, DeviceSpace> ghost_values(
+      Kokkos::view_alloc("ghost_values", Kokkos::WithoutInitializing),
+      ghost_capacity);
+    Kokkos::View<unsigned int, DeviceSpace> ghost_count("ghost_count");
 
     matrix = 0.;
     matrix.resume_fill();
@@ -1737,8 +1862,15 @@ namespace MatrixFreeTools
                     integration_flags,
                     local_matrix,
                     row_map,
-                    column_map};
-      matrix_free.cell_loop(cell_action, dst, dst);
+                    column_map,
+                    to_global,
+                    n_owned,
+                    ghost_rows,
+                    ghost_columns,
+                    ghost_values,
+                    ghost_count,
+                    ghost_capacity};
+      matrix_free.cell_loop(cell_action, no_src, dst);
 
       // Use MatrixFree's stored constraints, just as compute_diagonal() does.
       // The cell action above leaves all entries as 0.
@@ -1752,13 +1884,34 @@ namespace MatrixFreeTools
         KOKKOS_LAMBDA(const unsigned int i) {
           if (constrained[i] != Number())
             {
-              const auto   row    = row_map.getLocalElement(i);
-              const auto   column = column_map.getLocalElement(i);
+              const auto   global = to_global(i);
+              const auto   row    = row_map.getLocalElement(global);
+              const auto   column = column_map.getLocalElement(global);
               const Number one    = Number(1.);
               local_matrix.replaceValues(row, &column, 1, &one);
             }
         });
       Kokkos::fence();
+    }
+
+    // Device views are released: hand contributions to rows owned by other
+    // processes to Tpetra, which communicates them in compress().
+    {
+      auto n_ghost_entries =
+        Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), ghost_count)();
+      AssertThrow(n_ghost_entries <= ghost_capacity, ExcInternalError());
+      auto rows =
+        Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), ghost_rows);
+      auto columns =
+        Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), ghost_columns);
+      auto values =
+        Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), ghost_values);
+      for (unsigned int k = 0; k < n_ghost_entries; ++k)
+        {
+          const types::global_dof_index column = columns(k);
+          const Number                  value  = values(k);
+          matrix.add(rows(k), 1, &column, &value, false);
+        }
     }
     matrix.compress(VectorOperation::add);
   }
