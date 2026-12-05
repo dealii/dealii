@@ -2596,6 +2596,29 @@ namespace GridTools
   copy_material_to_manifold_id(Triangulation<dim, spacedim> &tria,
                                const bool compute_face_ids = false);
 
+  namespace internal
+  {
+    /**
+     * The default disambiguation function of
+     * assign_co_dimensional_manifold_indicators(): return the manifold
+     * indicator contained in @p manifold_ids if it has exactly one element,
+     * and numbers::flat_manifold_id otherwise.
+     *
+     * This is a named function rather than a lambda in the default argument
+     * because a lambda there would be a TU-local entity, which a C++20 module
+     * interface must not expose.
+     */
+    inline types::manifold_id
+    default_manifold_id_disambiguation(
+      const std::set<types::manifold_id> &manifold_ids)
+    {
+      if (manifold_ids.size() == 1)
+        return *manifold_ids.begin();
+      else
+        return numbers::flat_manifold_id;
+    }
+  } // namespace internal
+
   /**
    * Propagate manifold indicators associated with the cells of the
    * Triangulation @p tria to their co-dimension one and two objects.
@@ -2626,12 +2649,7 @@ namespace GridTools
     Triangulation<dim, spacedim>             &tria,
     const std::function<types::manifold_id(
       const std::set<types::manifold_id> &)> &disambiguation_function =
-      [](const std::set<types::manifold_id> &manifold_ids) {
-        if (manifold_ids.size() == 1)
-          return *manifold_ids.begin();
-        else
-          return numbers::flat_manifold_id;
-      },
+      internal::default_manifold_id_disambiguation,
     bool overwrite_only_flat_manifold_ids = true);
   /** @} */
 
