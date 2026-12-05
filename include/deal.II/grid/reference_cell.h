@@ -541,6 +541,92 @@ public:
     const types::geometric_orientation combined_orientation) const;
 
   /**
+   * Same as above, but for a cell refined with @p cell_refinement_choice
+   * whose face @p face_no is refined with @p face_refinement_choice. The face
+   * refinement may be finer than the one induced by the cell's refinement
+   * (e.g., if a neighbor is refined): in that case @p subface refers to the
+   * finer refinement of the face and the returned child is the one which
+   * contains that subface.
+   *
+   * This is the equivalent of GeometryInfo::child_cell_on_face().
+   *
+   * @note Faces of one-dimensional cells (i.e., vertices) cannot be
+   * refined, so this function may only be called for dim > 1.
+   */
+  unsigned int
+  child_cell_on_face(
+    const unsigned int                 face_no,
+    const unsigned int                 subface,
+    const types::geometric_orientation combined_orientation,
+    const RefinementChoice<dim>       &cell_refinement_choice,
+    const RefinementChoice<dim - 1>   &face_refinement_choice) const;
+
+  /**
+   * Return the refinement of face @p face_no created by refining the current
+   * cell with @p cell_refinement_choice. The face's orientation relative to
+   * the cell is given by @p combined_orientation.
+   *
+   * Faces of cells which are refined isotropically (including the three
+   * tetrahedral refinements RefinementChoices::Cut49,
+   * RefinementChoices::Cut57, and RefinementChoices::Cut68) are refined
+   * isotropically.
+   *
+   * This is the equivalent of GeometryInfo::face_refinement_case().
+   *
+   * @note Faces of one-dimensional cells (i.e., vertices) cannot be
+   * refined, so this function may only be called for dim > 1.
+   */
+  RefinementChoice<dim - 1>
+  face_refinement_choice(
+    const RefinementChoice<dim>       &cell_refinement_choice,
+    const unsigned int                 face_no,
+    const types::geometric_orientation combined_orientation) const;
+
+  /**
+   * Return the minimal refinement of the current cell which refines face
+   * @p face_no (with orientation @p combined_orientation) at least with
+   * @p face_refinement_choice.
+   *
+   * @note Since a tetrahedron can be refined in three distinct ways, this
+   * function is not defined for tetrahedra.
+   *
+   * This is the equivalent of
+   * GeometryInfo::min_cell_refinement_case_for_face_refinement().
+   *
+   * @note Faces of one-dimensional cells (i.e., vertices) cannot be
+   * refined, so this function may only be called for dim > 1.
+   */
+  RefinementChoice<dim>
+  min_cell_refinement_choice_for_face_refinement(
+    const RefinementChoice<dim - 1>   &face_refinement_choice,
+    const unsigned int                 face_no,
+    const types::geometric_orientation combined_orientation) const;
+
+  /**
+   * Return the refinement of line @p line_no created by refining the current
+   * cell with @p cell_refinement_choice.
+   *
+   * This is the equivalent of GeometryInfo::line_refinement_case().
+   */
+  RefinementChoice<1>
+  line_refinement_choice(const RefinementChoice<dim> &cell_refinement_choice,
+                         const unsigned int           line_no) const;
+
+  /**
+   * Return the minimal refinement of the current cell which refines line
+   * @p line_no.
+   *
+   * @note Since a tetrahedron can be refined in three distinct ways, this
+   * function is not defined for tetrahedra.
+   *
+   * This is the equivalent of
+   * GeometryInfo::min_cell_refinement_case_for_line_refinement().
+   */
+  RefinementChoice<dim>
+  min_cell_refinement_choice_for_line_refinement(
+    const unsigned int line_no) const;
+
+  /**
    * For a given vertex in a cell, return a pair of a face index and a
    * vertex index within this face.
    *

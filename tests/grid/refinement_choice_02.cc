@@ -19,14 +19,14 @@
 // Test some less commonly used refinement functions (typically for anisotropic
 // refinement)
 
-// This function also implicitly tests face_refinement_case()
+// This function also implicitly tests face_refinement_choice()
 template <int dim>
 void
 test_child_cell_on_face(const ReferenceCell<dim> &reference_cell)
 {
   deallog << reference_cell.to_string() << std::endl;
-  for (const RefinementCase<dim> &cell_refinement :
-       reference_cell.refinement_cases())
+  for (const RefinementChoice<dim> &cell_refinement :
+       reference_cell.refinement_choices())
     {
       deallog << "refinement " << int(cell_refinement) << std::endl;
       for (const unsigned int &face_no : reference_cell.face_indices())
@@ -37,40 +37,32 @@ test_child_cell_on_face(const ReferenceCell<dim> &reference_cell)
             const auto face_reference_cell =
               reference_cell.face_reference_cell(face_no);
             deallog << face_no << "-" << int(orientation) << ":";
-            const auto [face_orientation, face_rotation, face_flip] =
-              internal::split_face_orientation(orientation);
             const auto present_face_refinement =
-              GeometryInfo<dim>::face_refinement_case(cell_refinement,
-                                                      face_no,
-                                                      face_orientation,
-                                                      face_flip,
-                                                      face_rotation);
+              reference_cell.face_refinement_choice(cell_refinement,
+                                                    face_no,
+                                                    orientation);
 
-            auto print = [&](const RefinementCase<dim - 1> &face_refinement) {
+            auto print = [&](const RefinementChoice<dim - 1> &face_refinement) {
               for (unsigned int subface_no = 0;
                    subface_no < face_reference_cell.n_children(face_refinement);
                    ++subface_no)
-                deallog
-                  << " "
-                  << GeometryInfo<dim>::child_cell_on_face(cell_refinement,
-                                                           face_no,
-                                                           subface_no,
-                                                           face_orientation,
-                                                           face_flip,
-                                                           face_rotation,
-                                                           face_refinement);
+                deallog << " "
+                        << reference_cell.child_cell_on_face(face_no,
+                                                             subface_no,
+                                                             orientation,
+                                                             cell_refinement,
+                                                             face_refinement);
             };
 
             // present_face_refinement is only the minimum refinement: check
             // more refined faces as well.
             if constexpr (dim == 2)
               {
-                if (present_face_refinement ==
-                    RefinementPossibilities<1>::no_refinement)
+                if (present_face_refinement == RefinementChoices::None<1>)
                   {
-                    print(RefinementPossibilities<1>::no_refinement);
+                    print(present_face_refinement);
                     for (const auto &face_refinement :
-                         face_reference_cell.refinement_cases())
+                         face_reference_cell.refinement_choices())
                       print(face_refinement);
                   }
                 else
@@ -78,24 +70,22 @@ test_child_cell_on_face(const ReferenceCell<dim> &reference_cell)
               }
             if constexpr (dim == 3)
               {
-                if (present_face_refinement ==
-                    RefinementPossibilities<2>::no_refinement)
+                if (present_face_refinement == RefinementChoices::None<2>)
                   {
-                    print(RefinementPossibilities<2>::no_refinement);
+                    print(present_face_refinement);
                     for (const auto &face_refinement :
-                         face_reference_cell.refinement_cases())
+                         face_reference_cell.refinement_choices())
                       print(face_refinement);
                   }
                 else if (present_face_refinement ==
-                           RefinementPossibilities<2>::cut_x ||
-                         present_face_refinement ==
-                           RefinementPossibilities<2>::cut_y)
+                           RefinementChoices::CutX<2> ||
+                         present_face_refinement == RefinementChoices::CutY<2>)
                   {
                     print(present_face_refinement);
-                    print(RefinementPossibilities<2>::cut_xy);
+                    print(RefinementChoices::Isotropic<2>);
                   }
                 else if (present_face_refinement ==
-                         RefinementPossibilities<2>::cut_xy)
+                         RefinementChoices::Isotropic<2>)
                   print(present_face_refinement);
                 else
                   DEAL_II_NOT_IMPLEMENTED();
@@ -108,7 +98,7 @@ test_child_cell_on_face(const ReferenceCell<dim> &reference_cell)
 
 template <int dim>
 void
-test_min_cell_refinement_case_for_face_refinement(
+test_min_cell_refinement_choice_for_face_refinement(
   const ReferenceCell<dim> &reference_cell)
 {
   deallog << reference_cell.to_string() << std::endl;
@@ -116,25 +106,17 @@ test_min_cell_refinement_case_for_face_refinement(
     {
       const auto face_reference_cell =
         reference_cell.face_reference_cell(face_no);
-      for (const auto &face_refinement_case :
-           face_reference_cell.refinement_cases())
+      for (const RefinementChoice<dim - 1> &face_refinement_choice :
+           face_reference_cell.refinement_choices())
         {
-          deallog << face_no << "-" << int(face_refinement_case) << ":";
+          deallog << face_no << "-" << int(face_refinement_choice) << ":";
           for (types::geometric_orientation orientation = 0;
                orientation < reference_cell.n_face_orientations(face_no);
                ++orientation)
-            {
-              const auto [face_orientation, face_rotation, face_flip] =
-                internal::split_face_orientation(orientation);
-              deallog << "  "
-                      << int(GeometryInfo<dim>::
-                               min_cell_refinement_case_for_face_refinement(
-                                 face_refinement_case,
-                                 face_no,
-                                 face_orientation,
-                                 face_flip,
-                                 face_rotation));
-            }
+            deallog << "  "
+                    << int(reference_cell
+                             .min_cell_refinement_choice_for_face_refinement(
+                               face_refinement_choice, face_no, orientation));
           deallog << std::endl;
         }
     }
@@ -143,31 +125,31 @@ test_min_cell_refinement_case_for_face_refinement(
 
 template <int dim>
 void
-test_min_cell_refinement_case_for_line_refinement(
+test_min_cell_refinement_choice_for_line_refinement(
   const ReferenceCell<dim> &reference_cell)
 {
   deallog << reference_cell.to_string();
   for (const unsigned int line_no : reference_cell.line_indices())
-    deallog
-      << "  "
-      << int(GeometryInfo<dim>::min_cell_refinement_case_for_line_refinement(
-           line_no));
+    deallog << "  "
+            << int(
+                 reference_cell.min_cell_refinement_choice_for_line_refinement(
+                   line_no));
   deallog << std::endl;
 }
 
 template <int dim>
 void
-test_line_refinement_case(const ReferenceCell<dim> &reference_cell)
+test_line_refinement_choice(const ReferenceCell<dim> &reference_cell)
 {
   deallog << reference_cell.to_string() << std::endl;
-  for (const RefinementCase<dim> &cell_refinement :
-       reference_cell.refinement_cases())
+  for (const RefinementChoice<dim> &cell_refinement :
+       reference_cell.refinement_choices())
     {
       deallog << "refinement " << int(cell_refinement) << ":";
       for (const unsigned int line_no : reference_cell.line_indices())
         deallog << "  "
-                << int(GeometryInfo<dim>::line_refinement_case(cell_refinement,
-                                                               line_no));
+                << int(reference_cell.line_refinement_choice(cell_refinement,
+                                                             line_no));
       deallog << std::endl;
     }
   deallog << std::endl;
@@ -182,21 +164,23 @@ main()
   test_child_cell_on_face(ReferenceCells::Quadrilateral);
   test_child_cell_on_face(ReferenceCells::Hexahedron);
 
-  deallog << "min_cell_refinement_case_for_face_refinement" << std::endl;
-  test_min_cell_refinement_case_for_face_refinement(
+  deallog << "min_cell_refinement_choice_for_face_refinement" << std::endl;
+  test_min_cell_refinement_choice_for_face_refinement(
     ReferenceCells::Quadrilateral);
-  test_min_cell_refinement_case_for_face_refinement(ReferenceCells::Hexahedron);
+  test_min_cell_refinement_choice_for_face_refinement(
+    ReferenceCells::Hexahedron);
 
-  deallog << "line_refinement_case" << std::endl;
-  test_line_refinement_case(ReferenceCells::Line);
-  test_line_refinement_case(ReferenceCells::Quadrilateral);
-  test_line_refinement_case(ReferenceCells::Hexahedron);
+  deallog << "line_refinement_choice" << std::endl;
+  test_line_refinement_choice(ReferenceCells::Line);
+  test_line_refinement_choice(ReferenceCells::Quadrilateral);
+  test_line_refinement_choice(ReferenceCells::Hexahedron);
 
-  deallog << "min_cell_refinement_case_for_line_refinement" << std::endl;
-  test_min_cell_refinement_case_for_line_refinement(ReferenceCells::Line);
-  test_min_cell_refinement_case_for_line_refinement(
+  deallog << "min_cell_refinement_choice_for_line_refinement" << std::endl;
+  test_min_cell_refinement_choice_for_line_refinement(ReferenceCells::Line);
+  test_min_cell_refinement_choice_for_line_refinement(
     ReferenceCells::Quadrilateral);
-  test_min_cell_refinement_case_for_line_refinement(ReferenceCells::Hexahedron);
+  test_min_cell_refinement_choice_for_line_refinement(
+    ReferenceCells::Hexahedron);
 
   deallog << "OK" << std::endl;
 }
