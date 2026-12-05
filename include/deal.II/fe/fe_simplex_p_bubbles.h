@@ -50,20 +50,24 @@ DEAL_II_NAMESPACE_OPEN
  * quadrature formula). Similarly, in 3d, the polynomial space of
  * FE_SimplexP<3>(2) is enriched with five additional degrees of freedom (where
  * four have support points at face centroids and one has a support point at the
- * centroid) to enable construction of valid nodal quadrature rule.
+ * centroid) to enable construction of valid nodal quadrature rule. Similarly,
+ * the enriched version of FE_SimplexP<3>(3) has a total of 32 DoFs.
  *
- * Since this FE space includes bubbles (i.e., extra functions which are
- * nonzero only on element interiors), the polynomial degrees of the component
- * basis functions are higher than the actual approximation degree of the
- * element. For example, with a constructor argument <code>degree = 2</code>
- * in 3d, the polynomials are in fact cubic (degree 3) but the order of the
- * approximation is the same as if we were using quadratic (degree 2) finite
- * elements.
+ * Since this FE space includes bubbles (i.e., extra functions which are nonzero
+ * only on element interiors), the polynomial degrees of the component basis
+ * functions are higher than the actual approximation degree of the element. For
+ * example, with a constructor argument <code>degree = 2</code> in 3d, the
+ * polynomials are in fact quartic (degree 4, due to the cell bubble $t_0 t_1
+ * t_2 t_3$) but the order of the approximation is the same as if we were using
+ * quadratic (degree 2) finite elements. FiniteElement::tensor_degree() returns
+ * this larger value so that quadrature rules chosen with it are accurate enough
+ * for these polynomials.
  *
- * The 2d quadratic element was first described in @cite fried1975finite. The
- * 3d quadratic element implemented here was first described in
- * @cite Geevers_2018. Higher degree elements amendable to lumping exist but
- * are not yet implemented in this class.
+ * The 2d quadratic element was first described in @cite fried1975finite. The 3d
+ * quadratic element implemented here was first described in @cite Geevers_2018.
+ * The 2d cubic element was first described in @cite cohen2001higher and the 3d
+ * cubic element in @cite Geevers_2018. Higher degree elements amenable to
+ * lumping exist but are not yet implemented in this class.
  */
 template <int dim, int spacedim = dim>
 class FE_SimplexP_Bubbles : public FE_SimplexPoly<dim, spacedim>
@@ -77,6 +81,8 @@ public:
    *
    * @note For <code>degree == 1</code> this element is equivalent to
    * FE_SimplexP(1).
+   *
+   * @note Only degrees zero through three are implemented.
    */
   FE_SimplexP_Bubbles(const unsigned int degree);
 
