@@ -2573,6 +2573,49 @@ FE_Nedelec<dim>::hp_quad_dof_identities(const FiniteElement<dim> &fe_other,
     }
 }
 
+template <int dim>
+void
+FE_Nedelec<dim>::get_interpolation_matrix(
+  const FiniteElement<dim> &source,
+  FullMatrix<double>       &interpolation_matrix) const
+{
+  AssertDimension(interpolation_matrix.m(), this->n_dofs_per_cell());
+  AssertDimension(interpolation_matrix.n(), source.n_dofs_per_cell());
+
+  if (const FE_Nedelec<dim> *source_fe =
+        dynamic_cast<const FE_Nedelec<dim> *>(&source))
+    {
+      interpolation_matrix = 0.0;
+
+      // FE_Nedelec uses a strictly hierarchical basis (Legendre x Lobatto
+      // tensor products with empty inverse_node_matrix). Interpolation from a
+      // lower- or equal-order FE_Nedelec is therefore exact hierarchical
+      // embedding, and interpolation from a higher-order FE_Nedelec truncates
+      // the higher-order hierarchical modes (matching FE_Q_Hierarchical).
+      if (this->degree >= source_fe->degree)
+        {
+          const std::vector<unsigned int> dof_map =
+            this->get_embedding_dofs(source_fe->degree);
+          for (unsigned int j = 0; j < dof_map.size(); ++j)
+            interpolation_matrix(dof_map[j], j) = 1.0;
+        }
+      else
+        {
+          const std::vector<unsigned int> dof_map =
+            source_fe->get_embedding_dofs(this->degree);
+          for (unsigned int i = 0; i < dof_map.size(); ++i)
+            interpolation_matrix(i, dof_map[i]) = 1.0;
+        }
+    }
+  else
+    {
+      AssertThrow(
+        false, typename FiniteElement<dim>::ExcInterpolationNotImplemented());
+    }
+}
+
+
+
 // In this function we compute the face
 // interpolation matrix. This is usually
 // done by projection-based interpolation,
@@ -4122,7 +4165,7 @@ std::vector<unsigned int>
 FE_Nedelec<dim>::get_embedding_dofs(const unsigned int sub_degree) const
 {
   Assert((sub_degree > 0) && (sub_degree <= this->degree),
-         ExcIndexRange(sub_degree, 1, this->degree));
+         ExcIndexRange(sub_degree, 1, this->degree + 1));
 
   switch (dim)
     {
@@ -4169,6 +4212,81 @@ FE_Nedelec<dim>::get_embedding_dofs(const unsigned int sub_degree) const
           Assert(i == (n_face_dofs_sub + n_cell_dofs_sub), ExcInternalError());
           return embedding_dofs;
         }
+
+      case 3:
+        {
+          const unsigned int p       = this->degree;
+          const unsigned int q       = sub_degree;
+          const unsigned int n_lines = GeometryInfo<dim>::lines_per_cell;
+          const unsigned int n_faces = GeometryInfo<dim>::faces_per_cell;
+
+          const unsigned int n_line_dofs_sub = n_lines * q;
+          const unsigned int n_face_dofs_sub = n_faces * 2 * (q - 1) * q;
+          const unsigned int n_cell_dofs_sub = 3 * q * (q - 1) * (q - 1);
+
+          std::vector<unsigned int> embedding_dofs(
+            n_line_dofs_sub + n_face_dofs_sub + n_cell_dofs_sub);
+
+          unsigned int idx = 0;
+
+          // Identify the Line (Edge) DoFs
+          for (unsigned int line = 0; line < n_lines; ++line)
+            for (unsigned int a = 0; a < q; ++a)
+              embedding_dofs[idx++] = line * p + a;
+
+          // Identify the Face (Quad) and Interior (Hex) DoFs
+          if (q >= 2)
+            {
+              const unsigned int face_base = n_lines * p;
+
+              for (unsigned int face = 0; face < n_faces; ++face)
+                {
+                  const unsigned int f_offset =
+                    face_base + 2 * face * p * (p - 1);
+
+                  for (unsigned int a = 0; a < q; ++a)
+                    for (unsigned int b = 0; b < q - 1; ++b)
+                      embedding_dofs[idx++] = f_offset + a * (p - 1) + b;
+
+                  for (unsigned int b = 0; b < q - 1; ++b)
+                    for (unsigned int a = 0; a < q; ++a)
+                      embedding_dofs[idx++] =
+                        f_offset + p * (p - 1) + b * p + a;
+                }
+
+              const unsigned int hex_base =
+                face_base + 2 * n_faces * p * (p - 1);
+              const unsigned int comp_size = p * (p - 1) * (p - 1);
+
+              // First component (x): (a, b, c) with a in [0, q), b,c in [0,
+              // q-1)
+              for (unsigned int a = 0; a < q; ++a)
+                for (unsigned int b = 0; b < q - 1; ++b)
+                  for (unsigned int c = 0; c < q - 1; ++c)
+                    embedding_dofs[idx++] =
+                      hex_base + (a * (p - 1) + b) * (p - 1) + c;
+
+              // Second component (y): (b, a, c) with b in [0, q-1), a in [0,
+              // q), c in [0, q-1)
+              for (unsigned int b = 0; b < q - 1; ++b)
+                for (unsigned int a = 0; a < q; ++a)
+                  for (unsigned int c = 0; c < q - 1; ++c)
+                    embedding_dofs[idx++] =
+                      hex_base + comp_size + (b * p + a) * (p - 1) + c;
+
+              // Third component (z): (c, b, a) with c,b in [0, q-1), a in [0,
+              // q)
+              for (unsigned int c = 0; c < q - 1; ++c)
+                for (unsigned int b = 0; b < q - 1; ++b)
+                  for (unsigned int a = 0; a < q; ++a)
+                    embedding_dofs[idx++] =
+                      hex_base + 2 * comp_size + (c * (p - 1) + b) * p + a;
+            }
+
+          AssertDimension(idx, embedding_dofs.size());
+          return embedding_dofs;
+        }
+
       default:
         DEAL_II_NOT_IMPLEMENTED();
         return std::vector<unsigned int>();
