@@ -1,0 +1,7 @@
+Fixed: On a parallel::shared::Triangulation, a DoFHandler with hp
+capabilities lost the active FE index of a cell during mesh refinement if
+the cell changed its owner. In particular, a coarsened cell whose new owner
+had owned none of its children got the active FE index 0. Now all processes
+determine the new active FE indices on all cells.
+<br>
+(Matthias Maier, 2026/12/01)
