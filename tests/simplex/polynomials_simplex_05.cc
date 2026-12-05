@@ -58,6 +58,7 @@ test(const unsigned int degree)
   for (unsigned int i = 0; i < quad.size(); ++i)
     points.emplace_back(quad.point(i));
 
+  unsigned int n_passed = 0;
   for (unsigned int i = 0; i < points.size(); ++i)
     for (unsigned int j = 0; j < fe_simplex.n_dofs_per_cell(); ++j)
       {
@@ -71,15 +72,14 @@ test(const unsigned int degree)
               is_same = false;
 
         if (is_same)
-          deallog << "ok ";
+          ++n_passed;
         else
           deallog << "Failure in 2nd derivative!!! at point " << i
                   << " at location " << points[i] << " for shape function " << j
                   << " poly gives " << d1 << " while barycentric gives " << d2
                   << std::endl;
-
-        deallog << std::endl;
       }
+  deallog << n_passed << " checks passed." << std::endl;
 }
 
 
@@ -99,6 +99,9 @@ main()
     deallog.push("1d-3");
     test<1>(3);
     deallog.pop();
+    deallog.push("1d-4");
+    test<1>(4);
+    deallog.pop();
 
 
     deallog.push("2d-1");
@@ -112,6 +115,9 @@ main()
     deallog.push("2d-3");
     test<2>(3);
     deallog.pop();
+    deallog.push("2d-4");
+    test<2>(4);
+    deallog.pop();
 
 
     deallog.push("3d-1");
@@ -124,6 +130,9 @@ main()
 
     deallog.push("3d-3");
     test<3>(3);
+    deallog.pop();
+    deallog.push("3d-4");
+    test<3>(4);
     deallog.pop();
   }
 }
