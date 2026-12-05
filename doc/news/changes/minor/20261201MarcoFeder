@@ -1,0 +1,6 @@
+New: PETScWrappers::MPI::BlockSparseMatrix::reinit() can now create
+PETSc MATIS blocks using separate locally owned and locally active
+index sets for rows and columns. Each MPI process can assemble its
+contributions to the blocks on an overlapping subdomain.
+<br>
+(Marco Feder, Luca Heltai, 2026/12/01)
