@@ -19,7 +19,23 @@
 
 #  include <deal.II/lac/exceptions.h>
 
-#  include <ginkgo/ginkgo.hpp>
+#  include <ginkgo/core/base/array.hpp>
+#  include <ginkgo/core/base/dim.hpp>
+#  include <ginkgo/core/base/executor.hpp>
+#  include <ginkgo/core/base/lin_op.hpp>
+#  include <ginkgo/core/base/utils.hpp>
+#  include <ginkgo/core/log/convergence.hpp>
+#  include <ginkgo/core/matrix/csr.hpp>
+#  include <ginkgo/core/matrix/dense.hpp>
+#  include <ginkgo/core/solver/bicgstab.hpp>
+#  include <ginkgo/core/solver/cg.hpp>
+#  include <ginkgo/core/solver/cgs.hpp>
+#  include <ginkgo/core/solver/fcg.hpp>
+#  include <ginkgo/core/solver/gmres.hpp>
+#  include <ginkgo/core/solver/ir.hpp>
+#  include <ginkgo/core/stop/combined.hpp>
+#  include <ginkgo/core/stop/iteration.hpp>
+#  include <ginkgo/core/stop/residual_norm.hpp>
 
 #  include <cmath>
 #  include <memory>
