@@ -923,8 +923,7 @@ namespace parallel
       template <int, int, class>
       friend class dealii::FETools::internal::ExtrapolateImplementation;
 
-      template <int, int>
-      friend class TemporarilyMatchRefineFlags;
+      friend class TemporarilyMatchRefineFlags<dim, spacedim>;
     };
 
 
@@ -1044,8 +1043,7 @@ namespace parallel
       coarse_cell_index_to_coarse_cell_id(
         const unsigned int coarse_cell_index) const override;
 
-      template <int, int>
-      friend class TemporarilyMatchRefineFlags;
+      friend class TemporarilyMatchRefineFlags<1, spacedim>;
     };
   } // namespace distributed
 } // namespace parallel
