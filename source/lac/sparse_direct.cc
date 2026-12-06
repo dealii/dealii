@@ -1700,6 +1700,7 @@ InstantiateUMFPACK(BlockSparseMatrix<std::complex<float>>);
 #ifdef DEAL_II_WITH_MUMPS
 
 #  ifdef DEAL_II_WITH_PSBLAS
+#    ifndef DOXYGEN
 template void
 SparseDirectMUMPS::initialize(const PSCToolkitWrappers::SparseMatrix &);
 template void
@@ -1708,6 +1709,7 @@ SparseDirectMUMPS::vmult(PSCToolkitWrappers::Vector &,
 template void
 SparseDirectMUMPS::Tvmult(PSCToolkitWrappers::Vector &,
                           const PSCToolkitWrappers::Vector &) const;
+#    endif
 #  endif
 
 #  define InstantiateMUMPSMatVec(VECTOR)                                    \
