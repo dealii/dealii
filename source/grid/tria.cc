@@ -13689,8 +13689,7 @@ void Triangulation<dim, spacedim>::compute_line_to_adjacent_cells_map()
 
       // Compute the line-neighbors
       if (this->line_to_adjacent_cells_map)
-        // If the std::optional ready has a value attached to it, just change
-        // the size of the table stored inside it.
+        // If the table already exists, just change its size.
         this->line_to_adjacent_cells_map->reinit(
           this->n_active_cells(),
           (is_mixed_mesh() ?
@@ -13702,14 +13701,12 @@ void Triangulation<dim, spacedim>::compute_line_to_adjacent_cells_map()
                            // mesh type used
         );
       else
-        // Else if the std::optional has no value attached to it, create a table
-        // of the corresponding size and store it inside the std::optional.
+        // Otherwise, create a table of the corresponding size.
         this->line_to_adjacent_cells_map =
-          std::make_optional<Table<2, std::set<active_cell_iterator>>>(
-            Table<2, std::set<active_cell_iterator>>(
-              this->n_active_cells(),
-              (is_mixed_mesh() ? GeometryInfo<dim>::lines_per_cell :
-                                 get_reference_cells()[0].n_lines())));
+          std::make_unique<Table<2, std::set<active_cell_iterator>>>(
+            this->n_active_cells(),
+            (is_mixed_mesh() ? GeometryInfo<dim>::lines_per_cell :
+                               get_reference_cells()[0].n_lines()));
 
 
       // Loop over all cells -> lines -> vertices
@@ -13733,11 +13730,10 @@ void Triangulation<dim, spacedim>::compute_line_to_adjacent_cells_map()
               adjacent_cells_to_vertex_0.end(),
               adjacent_cells_to_vertex_1.begin(),
               adjacent_cells_to_vertex_1.end(),
-              std::inserter(line_to_adjacent_cells_map
-                              .value()[cell->active_cell_index()][line],
-                            line_to_adjacent_cells_map
-                              .value()[cell->active_cell_index()][line]
-                              .begin()));
+              std::inserter(
+                (*line_to_adjacent_cells_map)[cell->active_cell_index()][line],
+                (*line_to_adjacent_cells_map)[cell->active_cell_index()][line]
+                  .begin()));
           }
     }
 }
