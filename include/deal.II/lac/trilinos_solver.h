@@ -598,6 +598,14 @@ namespace TrilinosWrappers
 
     /**
      * Solve the linear system <tt>Ax=b</tt> based on the package set in
+     * initialize() for deal.II's own serial vectors. Note the matrix is not
+     * refactored during this call.
+     */
+    void
+    vmult(dealii::Vector<double> &x, const dealii::Vector<double> &b) const;
+
+    /**
+     * Solve the linear system <tt>Ax=b</tt> based on the package set in
      * initialize() for deal.II's own parallel vectors. Note the matrix is not
      * refactored during this call.
      */

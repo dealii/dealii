@@ -766,6 +766,40 @@ namespace TrilinosWrappers
 
 
   void
+  SolverDirect::vmult(dealii::Vector<double>       &x,
+                      const dealii::Vector<double> &b) const
+  {
+    Epetra_Vector ep_x(View,
+                       linear_problem->GetOperator()->OperatorDomainMap(),
+                       x.begin());
+    Epetra_Vector ep_b(View,
+                       linear_problem->GetOperator()->OperatorRangeMap(),
+                       const_cast<double *>(b.begin()));
+
+    // Assign the empty LHS vector to the Epetra_LinearProblem object
+    linear_problem->SetLHS(&ep_x);
+
+    // Assign the RHS vector to the Epetra_LinearProblem object
+    linear_problem->SetRHS(&ep_b);
+
+    // First set whether we want to print the solver information to screen or
+    // not.
+    ConditionalOStream verbose_cout(std::cout,
+                                    additional_data.output_solver_details);
+
+    verbose_cout << "Starting solve" << std::endl;
+
+    // Fetch return value of Amesos Solver functions
+    int ierr = solver->Solve();
+    AssertThrow(ierr == 0, ExcTrilinosError(ierr));
+
+    // Finally, force the SolverControl object to report convergence
+    solver_control.check(0, 0);
+  }
+
+
+
+  void
   SolverDirect::vmult(
     dealii::LinearAlgebra::distributed::Vector<double>       &x,
     const dealii::LinearAlgebra::distributed::Vector<double> &b) const
