@@ -1086,7 +1086,26 @@ public:
    * destroyed during the usage of this object.
    */
   void
-  initialize(const Triangulation<dim, spacedim> &triangulation);
+  initialize(const Triangulation<dim, spacedim> &triangulation,
+             const int                           level_coarse = -1);
+
+  /**
+   * Check if initialize has been called with @p tria.
+   */
+  bool
+  check_triangulation(const Triangulation<dim, spacedim> &tria) const;
+
+  /**
+   * Check if class has been initialized.
+   */
+  bool
+  is_initialized() const;
+
+  /**
+   * Return the level for which the manifold was set up.
+   */
+  int
+  get_level_coarse() const;
 
   /**
    * Return the point which shall become the new vertex surrounded by the

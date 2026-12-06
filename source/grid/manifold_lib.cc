@@ -1658,7 +1658,8 @@ TransfiniteInterpolationManifold<dim, spacedim>::clone() const
 template <int dim, int spacedim>
 void
 TransfiniteInterpolationManifold<dim, spacedim>::initialize(
-  const Triangulation<dim, spacedim> &triangulation)
+  const Triangulation<dim, spacedim> &triangulation,
+  const int                           level_coarse_in)
 {
   this->triangulation = &triangulation;
   // In case the triangulation is cleared, remove the pointers by a signal:
@@ -1668,6 +1669,14 @@ TransfiniteInterpolationManifold<dim, spacedim>::initialize(
     this->level_coarse  = -1;
   });
   level_coarse = triangulation.last()->level();
+
+  if (level_coarse_in != -1)
+    {
+      Assert(level_coarse_in <= level_coarse, ExcInternalError());
+
+      level_coarse = level_coarse_in;
+    }
+
   coarse_cell_is_flat.resize(triangulation.n_cells(level_coarse), false);
   quadratic_approximation.clear();
 
@@ -1683,27 +1692,59 @@ TransfiniteInterpolationManifold<dim, spacedim>::initialize(
     QIterated<dim>(QTrapezoid<1>(), (dim == spacedim ? 2 : 1)).get_points();
   std::vector<Point<spacedim>> real_points(unit_points.size());
 
-  for (const auto &cell : triangulation.active_cell_iterators())
-    {
-      bool cell_is_flat = true;
-      for (const auto l : cell->line_indices())
-        if (cell->line(l)->manifold_id() != cell->manifold_id() &&
-            cell->line(l)->manifold_id() != numbers::flat_manifold_id)
-          cell_is_flat = false;
-      if constexpr (dim > 2)
-        for (const auto q : cell->face_indices())
-          if (cell->quad(q)->manifold_id() != cell->manifold_id() &&
-              cell->quad(q)->manifold_id() != numbers::flat_manifold_id)
+  for (const auto &cell : triangulation.cell_iterators())
+    if (cell->level() == level_coarse)
+      {
+        bool cell_is_flat = true;
+        for (const auto l : cell->line_indices())
+          if (cell->line(l)->manifold_id() != cell->manifold_id() &&
+              cell->line(l)->manifold_id() != numbers::flat_manifold_id)
             cell_is_flat = false;
-      AssertIndexRange(static_cast<unsigned int>(cell->index()),
-                       coarse_cell_is_flat.size());
-      coarse_cell_is_flat[cell->index()] = cell_is_flat;
+        if constexpr (dim > 2)
+          for (const auto q : cell->face_indices())
+            if (cell->quad(q)->manifold_id() != cell->manifold_id() &&
+                cell->quad(q)->manifold_id() != numbers::flat_manifold_id)
+              cell_is_flat = false;
+        AssertIndexRange(static_cast<unsigned int>(cell->index()),
+                         coarse_cell_is_flat.size());
+        coarse_cell_is_flat[cell->index()] = cell_is_flat;
 
-      // build quadratic interpolation
-      for (unsigned int i = 0; i < unit_points.size(); ++i)
-        real_points[i] = push_forward(cell, unit_points[i]);
-      quadratic_approximation.emplace_back(real_points, unit_points);
-    }
+        // build quadratic interpolation
+        for (unsigned int i = 0; i < unit_points.size(); ++i)
+          real_points[i] = push_forward(cell, unit_points[i]);
+        quadratic_approximation.emplace_back(real_points, unit_points);
+      }
+}
+
+
+
+template <int dim, int spacedim>
+bool
+TransfiniteInterpolationManifold<dim, spacedim>::check_triangulation(
+  const Triangulation<dim, spacedim> &triangulation) const
+{
+  if (this->triangulation == nullptr)
+    return false;
+  else
+    return this->triangulation == &triangulation;
+}
+
+
+
+template <int dim, int spacedim>
+bool
+TransfiniteInterpolationManifold<dim, spacedim>::is_initialized() const
+{
+  return this->triangulation != nullptr;
+}
+
+
+
+template <int dim, int spacedim>
+int
+TransfiniteInterpolationManifold<dim, spacedim>::get_level_coarse() const
+{
+  return level_coarse;
 }
 
 
