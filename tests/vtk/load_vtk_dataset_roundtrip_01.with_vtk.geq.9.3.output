@@ -1,0 +1,9 @@
+
+DEAL::Polydata loaded: 4 points, 3 cells
+DEAL::Polydata -> deal.II: 2 cells, 4 vertices
+DEAL::StructuredGrid loaded: 6 points, 2 cells
+DEAL::StructuredGrid -> deal.II: 2 cells, 6 vertices
+DEAL::RectilinearGrid loaded: 8 points, 1 cells
+DEAL::RectilinearGrid -> deal.II: 1 cells, 8 vertices
+DEAL::StructuredPoints loaded: 9 points, 4 cells
+DEAL::StructuredPoints -> deal.II: 4 cells, 9 vertices

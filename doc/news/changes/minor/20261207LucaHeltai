@@ -1,0 +1,5 @@
+Fixed: VTKWrappers now imports VTK_PIXEL and VTK_VOXEL cells as
+quadrilaterals and hexahedra. This fixes mesh import from rectilinear grids
+and structured points datasets containing these cell types.
+<br>
+(Luca Heltai, 2026/12/07)
