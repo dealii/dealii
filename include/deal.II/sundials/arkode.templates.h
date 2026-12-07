@@ -337,6 +337,9 @@ namespace SUNDIALS
     status = ARKStepSetInitStep(arkode_mem, current_time_step);
     AssertARKode(status);
 
+    status = ARKStepSetMinStep(arkode_mem, data.minimum_step_size);
+    AssertARKode(status);
+
     status = ARKStepSetStopTime(arkode_mem, data.final_time);
     AssertARKode(status);
 
