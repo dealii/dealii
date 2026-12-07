@@ -261,36 +261,47 @@ namespace TensorProductMatrixCreator
         }
     }
 
-    template <typename Number>
+    //
+    // This function is only ever used with dim == 1. The template argument
+    // dim makes the function body depend on a template parameter, so that
+    // the 1d Triangulation, FEValues, Tensor, etc. are only instantiated
+    // where the function is used. This works around an issue with GCC 16
+    // and module support: Instantiating them here makes GCC otherwise fail
+    // to import this header as a C++20 module partition ("recursive lazy
+    // load").
+    //
+    template <typename Number, int dim = 1>
     std::tuple<FullMatrix<Number>, FullMatrix<Number>, bool>
     create_reference_mass_and_stiffness_matrices(
-      const FiniteElement<1> &fe,
-      const Quadrature<1>    &quadrature)
+      const FiniteElement<dim> &fe,
+      const Quadrature<dim>    &quadrature)
     {
-      Triangulation<1> tria;
+      static_assert(dim == 1);
+
+      Triangulation<dim> tria;
       GridGenerator::hyper_cube(tria);
 
-      DoFHandler<1> dof_handler(tria);
+      DoFHandler<dim> dof_handler(tria);
       dof_handler.distribute_dofs(fe);
 
-      MappingQ1<1> mapping;
+      MappingQ1<dim> mapping;
 
       const unsigned int n_dofs_1D = fe.n_dofs_per_cell();
 
       FullMatrix<Number> mass_matrix_reference(n_dofs_1D, n_dofs_1D);
       FullMatrix<Number> derivative_matrix_reference(n_dofs_1D, n_dofs_1D);
 
-      FEValues<1> fe_values(mapping,
-                            fe,
-                            quadrature,
-                            update_values | update_gradients |
-                              update_JxW_values);
+      FEValues<dim> fe_values(mapping,
+                              fe,
+                              quadrature,
+                              update_values | update_gradients |
+                                update_JxW_values);
 
       fe_values.reinit(tria.begin());
 
       const auto lexicographic_to_hierarchic_numbering =
         Utilities::invert_permutation(
-          FETools::hierarchic_to_lexicographic_numbering<1>(
+          FETools::hierarchic_to_lexicographic_numbering<dim>(
             fe.tensor_degree()));
 
       for (const unsigned int q_index : fe_values.quadrature_point_indices())
