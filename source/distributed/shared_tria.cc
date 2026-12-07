@@ -26,6 +26,7 @@
 #include <deal.II/lac/sparsity_tools.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <map>
 #include <set>
 #include <tuple>
@@ -541,10 +542,11 @@ namespace parallel
       const unsigned int size_fixed = serializer.sizes_fixed_cumulative.back();
       const bool         variable_size = serializer.variable_size_data_stored;
 
-      // For every receiving process: the level and index of each cell,
+      // For every receiving process: the levels and indices of the cells,
       // followed by the fixed size data, the sizes of the variable size
       // data, and the variable size data of these cells.
-      using Message = std::tuple<std::vector<int>,
+      using Message = std::tuple<std::vector<std::uint8_t>,
+                                 std::vector<int>,
                                  std::vector<char>,
                                  std::vector<int>,
                                  std::vector<char>>;
@@ -574,9 +576,10 @@ namespace parallel
 
           for (const auto receiver : receivers)
             {
-              auto &[cells, fixed, sizes, data] = messages[receiver];
-              cells.push_back(cell->level());
-              cells.push_back(cell->index());
+              auto &[cell_levels, cell_indices, fixed, sizes, data] =
+                messages[receiver];
+              cell_levels.push_back(cell->level());
+              cell_indices.push_back(cell->index());
               fixed.insert(fixed.end(), data_fixed, data_fixed + size_fixed);
               if (variable_size)
                 {
@@ -602,10 +605,10 @@ namespace parallel
       serializer.dest_data_variable.clear();
       for (const auto &[sender, message] : received)
         {
-          const auto &[cells, fixed, sizes, data] = message;
-          for (unsigned int i = 0; i < cells.size(); i += 2)
+          const auto &[cell_levels, cell_indices, fixed, sizes, data] = message;
+          for (unsigned int i = 0; i < cell_levels.size(); ++i)
             {
-              const cell_iterator cell(this, cells[i], cells[i + 1]);
+              const cell_iterator cell(this, cell_levels[i], cell_indices[i]);
               this->local_cell_relations.emplace_back(cell,
                                                       CellStatus::cell_invalid);
             }
