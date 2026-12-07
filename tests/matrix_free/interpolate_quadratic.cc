@@ -55,7 +55,7 @@ public:
     return grad;
   }
   SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int) const override
+  hessian(const Point<dim> & /*p*/, const unsigned int) const override
   {
     SymmetricTensor<2, dim> hess;
     for (unsigned int d = 0; d < dim; ++d)

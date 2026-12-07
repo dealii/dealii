@@ -85,7 +85,7 @@ public:
     : data(data_in) {};
 
   MatrixFreeTest(const MatrixFree<dim, Number> &data_in,
-                 const Mapping<dim>            &mapping)
+                 const Mapping<dim> & /*mapping*/)
     : data(data_in) {};
 
   virtual ~MatrixFreeTest()

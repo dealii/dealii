@@ -51,7 +51,7 @@ test_view(const Vector<double>          &solution,
 // Scalar view
 template <typename NumberType, int dim>
 void
-test_view(const Vector<double>             &solution,
+test_view(const Vector<double> & /*solution*/,
           const FEValues<dim>              &fe_values,
           const unsigned int               &n_q_points,
           const FEValuesExtractors::Scalar &extractor,
@@ -97,7 +97,7 @@ test_view(const Vector<double>             &solution,
 // Vector view
 template <typename NumberType, int dim>
 void
-test_view(const Vector<double>             &solution,
+test_view(const Vector<double> & /*solution*/,
           const FEValues<dim>              &fe_values,
           const unsigned int               &n_q_points,
           const FEValuesExtractors::Vector &extractor,
@@ -162,7 +162,7 @@ test_view(const Vector<double>             &solution,
 // SymmetricTensor view
 template <typename NumberType, int dim>
 void
-test_view(const Vector<double>                         &solution,
+test_view(const Vector<double> & /*solution*/,
           const FEValues<dim>                          &fe_values,
           const unsigned int                           &n_q_points,
           const FEValuesExtractors::SymmetricTensor<2> &extractor,
@@ -194,7 +194,7 @@ test_view(const Vector<double>                         &solution,
 // Tensor view
 template <typename NumberType, int dim>
 void
-test_view(const Vector<double>                &solution,
+test_view(const Vector<double> & /*solution*/,
           const FEValues<dim>                 &fe_values,
           const unsigned int                  &n_q_points,
           const FEValuesExtractors::Tensor<2> &extractor,

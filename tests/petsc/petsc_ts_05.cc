@@ -78,12 +78,12 @@ public:
 
     if (!testcase)
       {
-        time_stepper.implicit_jacobian = [&](const real_type   t,
-                                             const VectorType &y,
-                                             const VectorType &y_dot,
-                                             const real_type   shift,
-                                             MatrixType       &A,
-                                             MatrixType       &P) -> void {
+        time_stepper.implicit_jacobian = [&](const real_type t,
+                                             const VectorType & /*y*/,
+                                             const VectorType & /*y_dot*/,
+                                             const real_type shift,
+                                             MatrixType & /*A*/,
+                                             MatrixType &P) -> void {
           deallog << "Evaluating implicit Jacobian at t=" << t << std::endl;
           if (throw_error)
             {
@@ -110,10 +110,10 @@ public:
       }
     else
       {
-        time_stepper.setup_jacobian = [&](const real_type   t,
-                                          const VectorType &y,
-                                          const VectorType &y_dot,
-                                          const real_type   shift) -> void {
+        time_stepper.setup_jacobian = [&](const real_type t,
+                                          const VectorType & /*y*/,
+                                          const VectorType & /*y_dot*/,
+                                          const real_type shift) -> void {
           deallog << "Setting up Jacobian at t=" << t << std::endl;
           myshift = shift;
           if (throw_error && testcase == 1)

@@ -76,7 +76,7 @@ public:
 
 
   virtual Tensor<1, (dim == 2 ? 1 : dim)>
-  curl(const Point<dim> &p) const
+  curl(const Point<dim> & /*p*/) const
   {
     Tensor<1, dim == 2 ? 1 : dim> curl;
     if (dim == 2)
@@ -156,8 +156,8 @@ public:
     , constFunction(Constant) {};
 
   MatrixFreeTest(const MatrixFree<dim, Number> &data_in,
-                 const Mapping<dim>            &mapping,
-                 bool                           Constant = false)
+                 const Mapping<dim> & /*mapping*/,
+                 bool Constant = false)
     : data(data_in)
     , constFunction(Constant) {};
 

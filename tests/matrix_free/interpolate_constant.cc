@@ -31,17 +31,17 @@ class CompareFunction : public Function<dim>
 {
 public:
   double
-  value(const Point<dim> &p, const unsigned int) const override
+  value(const Point<dim> & /*p*/, const unsigned int) const override
   {
     return 1;
   }
   Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int) const override
+  gradient(const Point<dim> & /*p*/, const unsigned int) const override
   {
     return Tensor<1, dim>();
   }
   SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int) const override
+  hessian(const Point<dim> & /*p*/, const unsigned int) const override
   {
     return SymmetricTensor<2, dim>();
   }

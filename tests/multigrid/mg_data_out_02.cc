@@ -66,7 +66,7 @@ do_test()
 
   deallog << "* all cells:" << std::endl;
   data_out.set_cell_selection(
-    [](const typename Triangulation<dim>::cell_iterator &cell) {
+    [](const typename Triangulation<dim>::cell_iterator & /*cell*/) {
       return true;
     });
   print(data_out, triangulation);

@@ -53,7 +53,7 @@ public:
   }
 
   void
-  vector_gradient(const Point<dim>            &p,
+  vector_gradient(const Point<dim> & /*p*/,
                   std::vector<Tensor<1, dim>> &v) const override
   {
     v[0]    = 0;

@@ -128,7 +128,8 @@ public:
     : Function<dim>()
   {}
   virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const override
+  value(const Point<dim> &p,
+        const unsigned int /*component*/ = 0) const override
   {
     if (dim == 3)
       return std::sin(p[0] + 1.) * std::sin(p[1] + 2.) * std::sin(p[2] + 3.);

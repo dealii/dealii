@@ -71,8 +71,8 @@ public:
 
 template <int dim>
 void
-SmoothSolution<dim>::value_list(const std::vector<Point<dim>> &points,
-                                std::vector<double>           &values,
+SmoothSolution<dim>::value_list(const std::vector<Point<dim>> & /*points*/,
+                                std::vector<double> &values,
                                 const unsigned int /*component*/) const
 {
   for (unsigned int i = 0; i < values.size(); ++i)
@@ -94,8 +94,8 @@ public:
 
 template <int dim>
 void
-SmoothRightHandSide<dim>::value_list(const std::vector<Point<dim>> &points,
-                                     std::vector<double>           &values,
+SmoothRightHandSide<dim>::value_list(const std::vector<Point<dim>> & /*points*/,
+                                     std::vector<double> &values,
                                      const unsigned int /*component*/) const
 {
   for (unsigned int i = 0; i < values.size(); ++i)

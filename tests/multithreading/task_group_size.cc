@@ -19,7 +19,7 @@
 
 
 void
-test(int i)
+test(int /*i*/)
 {
   std::this_thread::sleep_for(std::chrono::seconds(1));
 }

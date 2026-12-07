@@ -27,8 +27,8 @@ namespace taskflow_v1
       Copier                                      copier,
       const ScratchData                          &sample_scratch_data,
       const CopyData                             &sample_copy_data,
-      const unsigned int queue_length = 2 * MultithreadInfo::n_threads(),
-      const unsigned int chunk_size   = 8)
+      const unsigned int /*queue_length*/ = 2 * MultithreadInfo::n_threads(),
+      const unsigned int /*chunk_size*/   = 8)
   {
     if (MultithreadInfo::n_threads() == 1)
       {

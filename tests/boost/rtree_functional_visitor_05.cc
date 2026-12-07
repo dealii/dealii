@@ -37,10 +37,10 @@ main()
   auto tree = pack_rtree_of_indices<bgi::linear<2>>(pts);
 
   // internal node visitor
-  auto internal = [](std::size_t           level,
-                     auto                 &parent,
+  auto internal = [](std::size_t level,
+                     auto & /*parent*/,
                      const BoundingBox<2> &box,
-                     auto                 &child) {
+                     auto & /*child*/) {
     deallog << "Internal node (level " << level << ") box "
             << Patterns::Tools::to_string(box.get_boundary_points())
             << std::endl;

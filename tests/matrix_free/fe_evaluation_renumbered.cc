@@ -123,7 +123,7 @@ test(const unsigned int n_refinements, const unsigned int geometry_type)
   std::vector<std::vector<Number>> values_ref;
 
   matrix_free.template cell_loop<VectorType, VectorType>(
-    [&](const auto &matrix_free, auto &dst, const auto &src, auto range) {
+    [&](const auto &matrix_free, auto & /*dst*/, const auto &src, auto range) {
       FEEvaluation<dim, fe_degree, n_points, 1, Number, VectorizedArrayType>
         phi(matrix_free);
 

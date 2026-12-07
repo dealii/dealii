@@ -96,7 +96,7 @@ main()
   FullMatrix<double> J_inverse(2, 2);
 
   kinsol.setup_jacobian = [&J_inverse](const VectorType &u,
-                                       const VectorType &F) {
+                                       const VectorType & /*F*/) {
     deallog << "Setting up Jacobian system at u=(" << u[0] << ',' << u[1] << ')'
             << std::endl;
 

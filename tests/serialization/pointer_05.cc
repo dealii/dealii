@@ -47,7 +47,7 @@ public:
 
   template <typename Archive>
   void
-  serialize(Archive &ar, const unsigned int version)
+  serialize(Archive & /*ar*/, const unsigned int /*version*/)
   {
     deallog << "Serializing object number " << object_number << " via "
             << typeid(Archive).name() << std::endl;
@@ -75,7 +75,7 @@ struct P
   }
 
   bool
-  operator==(const P &p) const
+  operator==(const P & /*p*/) const
   {
     // there is no useful operation we
     // can do here for the purposes of

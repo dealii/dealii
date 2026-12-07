@@ -52,7 +52,7 @@ struct FunctionsTestVector
   }
 
   static Tensor<2, dim, NumberType>
-  d2psi_dv_dv(const Tensor<1, dim, NumberType> &v)
+  d2psi_dv_dv(const Tensor<1, dim, NumberType> & /*v*/)
   {
     const SymmetricTensor<2, dim, NumberType> I(unit_symmetric_tensor<dim>());
     const Tensor<2, dim, NumberType>          I_ns(I);

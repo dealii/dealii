@@ -21,7 +21,7 @@
 #include "../tests.h"
 
 Vector<double>
-f(const double t, const Vector<double> &y)
+f(const double /*t*/, const Vector<double> &y)
 {
   Vector<double> values(y);
   for (unsigned int i = 0; i < values.size(); ++i)

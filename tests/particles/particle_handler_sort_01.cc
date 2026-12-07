@@ -35,8 +35,8 @@
 template <int dim, int spacedim>
 void
 lost_particle_notification(
-  const typename Particles::ParticleIterator<dim, spacedim>         &particle,
-  const typename Triangulation<dim, spacedim>::active_cell_iterator &cell)
+  const typename Particles::ParticleIterator<dim, spacedim> &particle,
+  const typename Triangulation<dim, spacedim>::active_cell_iterator & /*cell*/)
 {
   deallog << "Particle <" << particle->get_id()
           << "> lost. Current position: " << particle->get_location()

@@ -136,7 +136,7 @@ test(const unsigned int geometry, const MPI_Comm comm = MPI_COMM_SELF)
    * Element-centric loop
    */
   matrix_free.template loop_cell_centric<VectorType, VectorType>(
-    [&](const auto &, auto &dst, const auto &src, const auto range) {
+    [&](const auto &, auto & /*dst*/, const auto &src, const auto range) {
       FEFaceEvaluation<dim, fe_degree, n_points, 1, Number, VectorizedArrayType>
         phi_m(matrix_free, true);
       FEFaceEvaluation<dim, fe_degree, n_points, 1, Number, VectorizedArrayType>

@@ -38,7 +38,7 @@ main()
   unsigned int n_nodes = 0;
   // internal node visitor
   auto internal =
-    [&n_nodes](std::size_t level, auto &, const BoundingBox<2> &, auto &) {
+    [&n_nodes](std::size_t /*level*/, auto &, const BoundingBox<2> &, auto &) {
       ++n_nodes;
     };
 

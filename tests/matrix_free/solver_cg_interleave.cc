@@ -66,7 +66,8 @@ public:
   }
 
   void
-  initialize(const Mapping<dim> &mapping, DoFHandler<dim> &dof_handler)
+  initialize(const Mapping<dim> & /*mapping*/,
+             DoFHandler<dim> & /*dof_handler*/)
   {
     n_calls_vmult = 0;
   }

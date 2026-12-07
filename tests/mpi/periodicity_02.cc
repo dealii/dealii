@@ -266,8 +266,8 @@ namespace Step22
     const InverseMatrix<TrilinosWrappers::SparseMatrix, Preconditioner>
                    &A_inverse,
     const IndexSet &owned_vel,
-    const IndexSet &relevant_vel,
-    const MPI_Comm  mpi_communicator)
+    const IndexSet & /*relevant_vel*/,
+    const MPI_Comm mpi_communicator)
     : system_matrix(&system_matrix)
     , A_inverse(&A_inverse)
     , tmp1(owned_vel, mpi_communicator)
@@ -619,7 +619,7 @@ namespace Step22
 
   template <int dim>
   void
-  StokesProblem<dim>::check_periodicity(const unsigned int cycle) const
+  StokesProblem<dim>::check_periodicity(const unsigned int /*cycle*/) const
   {}
 
   template <>

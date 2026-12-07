@@ -23,7 +23,7 @@
 #include "simplex.h"
 
 void
-test(int n)
+test(int /*n*/)
 {
   QTrianglePolar quad(QGauss<1>(10), QGauss<1>(5));
 

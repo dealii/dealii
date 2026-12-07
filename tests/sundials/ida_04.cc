@@ -91,10 +91,10 @@ public:
         dst[0] = src[0] / J;
       };
 
-    time_stepper.output_step = [&](const double       t,
-                                   const VectorType  &sol,
-                                   const VectorType  &sol_dot,
-                                   const unsigned int step_number) {
+    time_stepper.output_step = [&](const double      t,
+                                   const VectorType &sol,
+                                   const VectorType &sol_dot,
+                                   const unsigned int /*step_number*/) {
       deallog << "Intermediate output:" << std::endl;
       deallog << "  t =" << t << std::endl;
       deallog << "  y =" << sol[0] << "  (exact: " << std::exp(-kappa * t)

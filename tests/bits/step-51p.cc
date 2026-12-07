@@ -941,7 +941,7 @@ namespace Step51
 
   template <int dim>
   void
-  HDG<dim>::output_results(const unsigned int cycle)
+  HDG<dim>::output_results(const unsigned int /*cycle*/)
   {
     // not included in test
   }

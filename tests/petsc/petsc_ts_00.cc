@@ -78,7 +78,7 @@ public:
     // In this case we use the implicit form
     if (implicit)
       {
-        time_stepper.implicit_function = [&](const real_type   t,
+        time_stepper.implicit_function = [&](const real_type /*t*/,
                                              const VectorType &y,
                                              const VectorType &y_dot,
                                              VectorType       &res) -> void {
@@ -100,12 +100,12 @@ public:
             // A and P are the same matrix if not otherwise specified
             // PETSc can compute a Jacobian by finite-differencing the residual
             // evaluation, and it can be selected at command line.
-            time_stepper.implicit_jacobian = [&](const real_type   t,
-                                                 const VectorType &y,
-                                                 const VectorType &y_dot,
-                                                 const real_type   shift,
-                                                 MatrixType       &A,
-                                                 MatrixType       &P) -> void {
+            time_stepper.implicit_jacobian = [&](const real_type /*t*/,
+                                                 const VectorType & /*y*/,
+                                                 const VectorType & /*y_dot*/,
+                                                 const real_type shift,
+                                                 MatrixType & /*A*/,
+                                                 MatrixType &P) -> void {
               P.set(0, 0, shift);
               P.set(0, 1, -1);
               P.set(1, 0, kappa * kappa);
@@ -119,10 +119,10 @@ public:
             // setting up the Jacobian system and solve for it.
             // In this example we only store the solver shift
             // during setup.
-            time_stepper.setup_jacobian = [&](const real_type   t,
-                                              const VectorType &y,
-                                              const VectorType &y_dot,
-                                              const real_type   shift) -> void {
+            time_stepper.setup_jacobian = [&](const real_type /*t*/,
+                                              const VectorType & /*y*/,
+                                              const VectorType & /*y_dot*/,
+                                              const real_type shift) -> void {
               myshift = shift;
             };
 
@@ -141,8 +141,9 @@ public:
       { // Here we instead use the explicit form
         // This is the only function one would populate in case an explicit
         // solver is used.
-        time_stepper.explicit_function =
-          [&](const real_type t, const VectorType &y, VectorType &res) -> void {
+        time_stepper.explicit_function = [&](const real_type /*t*/,
+                                             const VectorType &y,
+                                             VectorType       &res) -> void {
           res(0) = y(1);
           res(1) = -kappa * kappa * y(0);
           res.compress(VectorOperation::insert);
@@ -154,10 +155,10 @@ public:
         // this test
         if (setjac)
           {
-            time_stepper.explicit_jacobian = [&](const real_type   t,
-                                                 const VectorType &y,
-                                                 MatrixType       &A,
-                                                 MatrixType       &P) -> void {
+            time_stepper.explicit_jacobian = [&](const real_type /*t*/,
+                                                 const VectorType & /*y*/,
+                                                 MatrixType & /*A*/,
+                                                 MatrixType &P) -> void {
               P.set(0, 0, 0);
               P.set(0, 1, 1);
               P.set(1, 0, -kappa * kappa);
@@ -169,9 +170,9 @@ public:
 
     // Monitoring routine. Here we print diagnostic for the exact
     // solution to the log file.
-    time_stepper.monitor = [&](const real_type    t,
-                               const VectorType  &y,
-                               const unsigned int step_number) -> void {
+    time_stepper.monitor = [&](const real_type   t,
+                               const VectorType &y,
+                               const unsigned int /*step_number*/) -> void {
       std::vector<real_type> exact(2);
       exact[0] = std::sin(kappa * t);
       exact[1] = kappa * std::cos(kappa * t);

@@ -90,7 +90,7 @@ test()
 
   auto cell_integrator = [&H1_norm, &solution, &scalar](const Iterator &cell,
                                                         ScratchData    &s,
-                                                        CopyData       &c) {
+                                                        CopyData & /*c*/) {
     s.reinit(cell);
     const auto &JxW = s.get_JxW_values();
 

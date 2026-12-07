@@ -137,7 +137,7 @@ public:
     : Function<dim>(totalDOF)
   {}
   void
-  vector_value(const Point<dim> &p, Vector<double> &values) const override
+  vector_value(const Point<dim> & /*p*/, Vector<double> &values) const override
   {
     Assert(values.size() == totalDOF,
            ExcDimensionMismatch(values.size(), totalDOF));

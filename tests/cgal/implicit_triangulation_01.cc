@@ -26,7 +26,7 @@ class ImplicitFunction : public Function<3>
 {
 public:
   virtual double
-  value(const Point<3> &p, const unsigned int component = 0) const override
+  value(const Point<3> &p, const unsigned int /*component*/ = 0) const override
   {
     return std::pow(1 - std::sqrt(p[0] * p[0] + p[1] * p[1]), 2) + p[2] * p[2] -
            .25;

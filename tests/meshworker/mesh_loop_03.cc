@@ -54,9 +54,10 @@ test()
 
 
 
-  auto cell_worker = [](const Iterator &cell, ScratchData &s, CopyData &c) {
-    deallog << "Cell worker on : " << cell << std::endl;
-  };
+  auto cell_worker =
+    [](const Iterator &cell, ScratchData & /*s*/, CopyData & /*c*/) {
+      deallog << "Cell worker on : " << cell << std::endl;
+    };
 
   auto boundary_worker =
     [](const Iterator &cell, const unsigned int &f, ScratchData &, CopyData &) {
@@ -70,8 +71,8 @@ test()
                         const Iterator     &ncell,
                         const unsigned int &nf,
                         const unsigned int &nsf,
-                        ScratchData        &s,
-                        CopyData           &c) {
+                        ScratchData & /*s*/,
+                        CopyData & /*c*/) {
     deallog << "Face worker on : " << cell << ", Neighbor cell : " << ncell
             << ", Face : " << f << ", Neighbor Face : " << nf
             << ", Subface: " << sf << ", Neighbor Subface: " << nsf

@@ -164,7 +164,7 @@ Step4<dim>::output_results(const unsigned int cycle) const
 
 template <int dim>
 void
-Step4<dim>::check_periodicity(const unsigned int cycle) const
+Step4<dim>::check_periodicity(const unsigned int /*cycle*/) const
 {}
 
 template <>

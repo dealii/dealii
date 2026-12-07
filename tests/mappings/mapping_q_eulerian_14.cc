@@ -139,7 +139,7 @@ template <int dim,
           typename NumberType      = double,
           typename LevelNumberType = NumberType>
 void
-test(const unsigned int n_ref = 0)
+test(const unsigned int /*n_ref*/ = 0)
 {
   Displacement<dim>  displacement_function;
   const unsigned int euler_fe_degree = 2;

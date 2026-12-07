@@ -25,7 +25,7 @@
 
 template <int dim>
 void
-check_found(const Triangulation<dim>      &tria,
+check_found(const Triangulation<dim> & /*tria*/,
             const GridTools::Cache<dim>   &cache,
             const std::vector<Point<dim>> &points)
 {

@@ -55,7 +55,7 @@ struct FunctionsTestVectorScalarCoupled
   };
 
   static Tensor<2, dim, NumberType>
-  d2psi_dv_dv(const Tensor<1, dim, NumberType> &v, const NumberType &s)
+  d2psi_dv_dv(const Tensor<1, dim, NumberType> & /*v*/, const NumberType &s)
   {
     static const Tensor<2, dim, NumberType> I(
       unit_symmetric_tensor<dim, NumberType>());

@@ -44,7 +44,7 @@ public:
   }
 
   virtual DerivativeForm<1, spacedim, spacedim>
-  push_forward_gradient(const Point<spacedim> &chart_point) const override
+  push_forward_gradient(const Point<spacedim> & /*chart_point*/) const override
   {
     DerivativeForm<1, spacedim, spacedim> x;
     for (unsigned int d = 0; d < spacedim; ++d)

@@ -105,7 +105,7 @@ test_spherical()
 }
 
 void
-test_cylinder(unsigned int ref = 1)
+test_cylinder(unsigned int /*ref*/ = 1)
 {
   const unsigned int dim = 3, spacedim = 3;
   deallog << "Testing with CylindricalManifold in 3d" << std::endl;

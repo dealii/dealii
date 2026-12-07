@@ -109,7 +109,7 @@ struct A
 
   template <class Archive>
   void
-  serialize(Archive &ar, const unsigned int)
+  serialize(Archive & /*ar*/, const unsigned int)
   {}
 };
 

@@ -76,16 +76,17 @@ test()
 
   using Iterator = decltype(cell);
 
-  auto cell_worker = [](const Iterator &cell, ScratchData &s, CopyData &c) {
-    deallog << "Cell worker on : " << cell->id()
-            << " is_locally_owned_on_level? "
-            << cell->is_locally_owned_on_level() << std::endl;
-    ++c.n_cells;
-    if (cell->is_locally_owned_on_level())
-      ++c.n_own_cells;
-    else
-      ++c.n_ghost_cells;
-  };
+  auto cell_worker =
+    [](const Iterator &cell, ScratchData & /*s*/, CopyData &c) {
+      deallog << "Cell worker on : " << cell->id()
+              << " is_locally_owned_on_level? "
+              << cell->is_locally_owned_on_level() << std::endl;
+      ++c.n_cells;
+      if (cell->is_locally_owned_on_level())
+        ++c.n_own_cells;
+      else
+        ++c.n_ghost_cells;
+    };
 
   auto boundary_worker =
     [](const Iterator &cell, const unsigned int &f, ScratchData &, CopyData &) {
@@ -99,8 +100,8 @@ test()
                         const Iterator     &ncell,
                         const unsigned int &nf,
                         const unsigned int &nsf,
-                        ScratchData        &s,
-                        CopyData           &c) {
+                        ScratchData & /*s*/,
+                        CopyData & /*c*/) {
     deallog << "Face worker on : " << cell << ", Neighbor cell : " << ncell
             << ", Face : " << f << ", Neighbor Face : " << nf
             << ", Subface: " << sf << ", Neighbor Subface: " << nsf

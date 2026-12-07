@@ -98,17 +98,20 @@ main()
     };
 
 
-  stepper.jacobian_times_vector_setup =
-    [&](SUNDIALS::realtype t, const VectorType &y, const VectorType &fy) {
-      J       = 0;
-      J(2, 2) = -1.0 / eps;
-    };
+  stepper.jacobian_times_vector_setup = [&](SUNDIALS::realtype /*t*/,
+                                            const VectorType & /*y*/,
+                                            const VectorType & /*fy*/) {
+    J       = 0;
+    J(2, 2) = -1.0 / eps;
+  };
 
   stepper.jacobian_times_vector = [&](const VectorType &v,
                                       VectorType       &Jv,
-                                      double            t,
-                                      const VectorType &y,
-                                      const VectorType &fy) { J.vmult(Jv, v); };
+                                      double /*t*/,
+                                      const VectorType & /*y*/,
+                                      const VectorType & /*fy*/) {
+    J.vmult(Jv, v);
+  };
 
   stepper.solve_linearized_system =
     [&](SUNDIALS::SundialsOperator<VectorType> &op,
@@ -121,11 +124,12 @@ main()
       solver_cg.solve(op, x, b, PreconditionIdentity());
     };
 
-  ode.output_step =
-    [&](const double t, const VectorType &sol, const unsigned int step_number) {
-      deallog << t << ' ' << sol[0] << ' ' << sol[1] << ' ' << sol[2]
-              << std::endl;
-    };
+  ode.output_step = [&](const double      t,
+                        const VectorType &sol,
+                        const unsigned int /*step_number*/) {
+    deallog << t << ' ' << sol[0] << ' ' << sol[1] << ' ' << sol[2]
+            << std::endl;
+  };
 
   // after 5.2.0 a special interpolation mode should be used for stiff problems
 #if DEAL_II_SUNDIALS_VERSION_GTE(5, 2, 0)

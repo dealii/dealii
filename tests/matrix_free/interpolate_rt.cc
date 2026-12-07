@@ -63,7 +63,8 @@ public:
   }
 
   Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component) const override
+  gradient(const Point<dim> & /*p*/,
+           const unsigned int component) const override
   {
     Tensor<1, dim> grad;
     grad[0] = 1.2 - 0.1 * component;
@@ -86,7 +87,7 @@ public:
     : data(data_in) {};
 
   MatrixFreeTest(const MatrixFree<dim, Number> &data_in,
-                 const Mapping<dim>            &mapping)
+                 const Mapping<dim> & /*mapping*/)
     : data(data_in) {};
 
   virtual ~MatrixFreeTest()
