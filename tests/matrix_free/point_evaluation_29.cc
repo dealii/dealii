@@ -78,7 +78,6 @@ do_test(unsigned int degree)
                                 n_lanes);
 
   // fill container for inner face batches
-  unsigned int face_batch = 0;
   for (unsigned int face_batch = 0;
        face_batch < matrix_free.n_inner_face_batches() +
                       matrix_free.n_boundary_face_batches();

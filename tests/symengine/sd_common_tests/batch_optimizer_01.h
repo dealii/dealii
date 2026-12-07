@@ -509,7 +509,6 @@ test_functions()
   const unsigned int n_independent_variables = 2;
 
   // Pure SD differentiation
-  number_t             psi_sd_sd = 0.0;
   Vector<number_t>     Dpsi_sd_sd(n_independent_variables);
   FullMatrix<number_t> D2psi_sd_sd(n_independent_variables,
                                    n_independent_variables);

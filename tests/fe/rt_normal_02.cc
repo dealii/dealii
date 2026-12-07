@@ -133,9 +133,7 @@ evaluate_normal_component(const DoFHandler<2> &dof_handler,
 
               for (const auto q_point : fe_v_face.quadrature_point_indices())
                 {
-                  const Tensor<1, 2> n  = fe_v_face.normal_vector(q_point);
-                  const double       nx = n[0];
-                  const double       ny = n[1];
+                  const Tensor<1, 2> n = fe_v_face.normal_vector(q_point);
 
                   const Tensor<1, 2> u({this_value[q_point + offset](0),
                                         this_value[q_point + offset](1)});

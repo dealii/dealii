@@ -130,9 +130,6 @@ test(const Triangulation<dim> &tr,
                   bulk_integral +=
                     fe_values[single_component].third_derivative(i, q) *
                     fe_values.JxW(q);
-
-                  Tensor<3, dim> third_derivative =
-                    fe_values[single_component].third_derivative(i, q);
                 }
 
               const Tensor<3, dim> boundary_integral = boundary_integrals(c, i);

@@ -41,9 +41,6 @@ template <int dim>
 double
 ForcingFunction<dim>::value(const Point<dim> &point, const unsigned int) const
 {
-  const double x = point[0];
-  const double y = point[1];
-
   return -exp(-alpha * (point - center).norm_square()) * 4 * alpha *
          (alpha * (point - center).norm_square() - 1);
 }

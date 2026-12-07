@@ -47,9 +47,8 @@ make_stokes_matrix(const DoFHandler<dim> &dof_handler,
                    const Quadrature<dim> &quadrature_formula,
                    SparseMatrix<double>  &system_matrix)
 {
-  const FiniteElement<dim> &fe     = dof_handler.get_fe();
-  const unsigned int        degree = fe.degree;
-  system_matrix                    = 0;
+  const FiniteElement<dim> &fe = dof_handler.get_fe();
+  system_matrix                = 0;
 
   AffineConstraints<double> constraints;
   constraints.close();

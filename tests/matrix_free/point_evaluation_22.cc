@@ -118,7 +118,7 @@ test(const unsigned int degree, const bool is_mapping_q = true)
       for (unsigned int qb = 0, q = 0; q < n_points; q += n_lanes, ++qb)
         for (unsigned int v = 0; v < n_lanes && q + v < n_points; ++v)
           {
-            const auto gradient = evaluator.get_gradient(q / n_lanes);
+            const auto gradient = evaluator.get_gradient(qb);
 
             Tensor<1, dim, Number> gradient_current_lane;
             for (unsigned int d = 0; d < dim; ++d)
@@ -126,10 +126,10 @@ test(const unsigned int degree, const bool is_mapping_q = true)
 
             deallog
               << mapping->transform_unit_to_real_cell(cell, unit_points[q + v])
-              << ": " << factor_float * evaluator.get_value(q / n_lanes)[v]
+              << ": " << factor_float * evaluator.get_value(qb)[v]
               << " error value "
-              << factor_float * (function_values[q + v] -
-                                 evaluator.get_value(q / n_lanes)[v])
+              << factor_float *
+                   (function_values[q + v] - evaluator.get_value(qb)[v])
               << " error grad "
               << factor_float *
                    (gradient_current_lane - function_gradients[q + v]).norm()

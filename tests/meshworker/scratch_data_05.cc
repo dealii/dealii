@@ -123,8 +123,8 @@ test()
     std::vector<Sdouble> residual(fev.dofs_per_cell, Sdouble(0));
 
     s.extract_local_dof_values("solution", solution, dummy);
-    const auto &u      = s.get_values("solution", scalar, dummy);
-    const auto &grad_u = s.get_gradients("solution", scalar, dummy);
+    [[maybe_unused]] const auto &u = s.get_values("solution", scalar, dummy);
+    const auto &grad_u             = s.get_gradients("solution", scalar, dummy);
 
     c.local_dof_indices[0] = s.get_local_dof_indices();
 

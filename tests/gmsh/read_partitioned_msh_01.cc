@@ -43,7 +43,6 @@ main(int argc, char **argv)
   const MPI_Comm                   mpi_comm = MPI_COMM_WORLD;
 
   const unsigned int rank = Utilities::MPI::this_mpi_process(mpi_comm);
-  const unsigned int size = Utilities::MPI::n_mpi_processes(mpi_comm);
 
 
   // Create fully distributed triangulation

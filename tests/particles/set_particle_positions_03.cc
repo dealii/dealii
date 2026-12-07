@@ -63,7 +63,6 @@ test()
 
   const unsigned int n_points = 2;
   const unsigned int my_cpu = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-  const unsigned int n_cpus = Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
   Testing::srand(my_cpu + 1);
 
   // Create the bounding boxes for the global insertion

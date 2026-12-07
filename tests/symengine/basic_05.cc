@@ -111,10 +111,9 @@ main(int argc, char *argv[])
   auto         t2 = std::chrono::high_resolution_clock::now();
   const double diff_symm_subs =
     std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
-  std::cout
-    << "Subs " << n_runs << " calls                  :"
-    << std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count()
-    << " us" << std::endl;
+  std::cout << "Subs " << n_runs
+            << " calls                  :" << diff_symm_subs << " us"
+            << std::endl;
 
   deallog << "Value (subs): " << r << std::endl;
 
@@ -126,10 +125,8 @@ main(int argc, char *argv[])
   t2 = std::chrono::high_resolution_clock::now();
   const double diff_lambda_real_double_setup =
     std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
-  std::cout
-    << "LambdaDoubleVisitor setup-time   :"
-    << std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count()
-    << " us" << std::endl;
+  std::cout << "LambdaDoubleVisitor setup-time   :"
+            << diff_lambda_real_double_setup << " us" << std::endl;
 
   t1 = std::chrono::high_resolution_clock::now();
   for (unsigned j = 0; j < n_runs; ++j)
@@ -143,10 +140,8 @@ main(int argc, char *argv[])
   t2 = std::chrono::high_resolution_clock::now();
   const double diff_lambda_real_double_call =
     std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
-  std::cout
-    << "LambdaDoubleVisitor run-time     :"
-    << std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count()
-    << " us" << std::endl;
+  std::cout << "LambdaDoubleVisitor run-time     :"
+            << diff_lambda_real_double_call << " us" << std::endl;
 
   deallog << "Value (lambda): " << r2 << std::endl;
 

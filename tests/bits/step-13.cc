@@ -439,10 +439,9 @@ namespace LaplaceSolver
     void (*mhnc_p)(const DoFHandler<dim> &, AffineConstraints<double> &) =
       &DoFTools::make_hanging_node_constraints;
 
-    std::thread mhnc_thread(
-      &DoFTools::make_hanging_node_constraints<dim, dim, double>,
-      std::ref(dof_handler),
-      std::ref(hanging_node_constraints));
+    std::thread mhnc_thread(mhnc_p,
+                            std::ref(dof_handler),
+                            std::ref(hanging_node_constraints));
 
     sparsity_pattern.reinit(dof_handler.n_dofs(),
                             dof_handler.n_dofs(),

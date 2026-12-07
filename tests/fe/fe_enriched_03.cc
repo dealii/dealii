@@ -96,7 +96,6 @@ test2()
     for (const unsigned int face : cell->face_indices())
       {
         fe_face_values.reinit(cell, face);
-        const unsigned int                     n_q_points = quadrature.size();
         const unsigned int                     dofs_per_cell = fe.dofs_per_cell;
         const std::vector<dealii::Point<dim>> &q_points =
           fe_face_values.get_quadrature_points();

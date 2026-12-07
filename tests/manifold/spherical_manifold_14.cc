@@ -90,6 +90,7 @@ main()
             {
               fe_face_values.reinit(cell, face_no);
               for (unsigned int i = 0; i < face_quadrature.size(); ++i)
+                [[maybe_unused]]
                 Tensor<1, dim> normal_vector =
                   (cell->face(face_no)->get_manifold().normal_vector(
                     cell->face(face_no), fe_face_values.quadrature_point(i)));

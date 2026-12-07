@@ -77,8 +77,7 @@ test()
   DoFHandler<dim, spacedim> space_dh(space_tria);
   space_dh.distribute_dofs(space_fe);
 
-  const IndexSet &locally_owned_dofs = space_dh.locally_owned_dofs();
-  const IndexSet  locally_relevant_dofs =
+  const IndexSet locally_relevant_dofs =
     DoFTools::extract_locally_relevant_dofs(space_dh);
 
   if (my_mpi_id == 0)

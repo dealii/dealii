@@ -58,11 +58,10 @@ test_incorrect_no_of_ind_vars()
       double s2 = 5.9;
 
       // Configure tape
-      const int  tape_no = 1;
-      const bool is_recording =
-        ad_helper.start_recording_operations(tape_no /*material_id*/,
-                                             true /*overwrite_tape*/,
-                                             true /*keep*/);
+      const int tape_no = 1;
+      ad_helper.start_recording_operations(tape_no /*material_id*/,
+                                           true /*overwrite_tape*/,
+                                           true /*keep*/);
 
       // Here, we would typically call
       // ad_helper.register_independent_variable(), but that triggers an array

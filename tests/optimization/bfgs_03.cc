@@ -91,8 +91,6 @@ test()
 
   */
 
-  bool first_step = true;
-
   int        iteration = 0;
   VectorType dx(x);
 
@@ -101,7 +99,6 @@ test()
       deallog << "-------------------" << std::endl
               << "Line search " << iteration++ << ':' << std::endl;
 
-      const number g_norm_sqr = g.norm_sqr();
 
       deallog << "Gradient:" << std::endl;
       g.print(deallog.get_file_stream(), 5, false);
@@ -124,7 +121,6 @@ test()
       x.add(step - 1., p);
       f = func(x, g);
 
-      first_step = false;
       deallog << "Function value: " << f_old << " stepsize: " << step
               << " new value: " << f << std::endl;
       deallog << "Change:" << std::endl;

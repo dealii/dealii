@@ -65,8 +65,6 @@ void
 test_int(const unsigned int n_global = 0, const unsigned int n_local = 0)
 {
   MPI_Comm           mpi_communicator(MPI_COMM_WORLD);
-  const unsigned int n_mpi_processes(
-    Utilities::MPI::n_mpi_processes(mpi_communicator));
   const unsigned int this_mpi_process(
     Utilities::MPI::this_mpi_process(mpi_communicator));
 

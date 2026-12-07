@@ -61,8 +61,7 @@ create_stokes_matrix_1(const DoFHandler<dim> &dof_handler,
   std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
   FullMatrix<double> local_matrix(dofs_per_cell, dofs_per_cell);
 
-  QGauss<dim>        quadrature(3);
-  const unsigned int n_q_points = quadrature.size();
+  QGauss<dim> quadrature(3);
 
   FEValues<dim> fe_values(fe,
                           quadrature,
@@ -131,8 +130,7 @@ create_stokes_matrix_2(const DoFHandler<dim> &dof_handler,
   std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
   FullMatrix<double> local_matrix(dofs_per_cell, dofs_per_cell);
 
-  QGauss<dim>        quadrature(3);
-  const unsigned int n_q_points = quadrature.size();
+  QGauss<dim> quadrature(3);
 
   FEValues<dim> fe_values(fe,
                           quadrature,
@@ -205,8 +203,7 @@ create_stokes_matrix_3(const DoFHandler<dim> &dof_handler,
   std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
   FullMatrix<double> local_matrix(dofs_per_cell, dofs_per_cell);
 
-  QGauss<dim>        quadrature(3);
-  const unsigned int n_q_points = quadrature.size();
+  QGauss<dim> quadrature(3);
 
   FEValues<dim> fe_values(fe,
                           quadrature,

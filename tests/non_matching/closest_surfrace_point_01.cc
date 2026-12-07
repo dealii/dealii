@@ -98,8 +98,6 @@ test()
       // Check if cell potentially intersects the unit sphere
       // (cell contains points both inside and outside unit sphere)
       std::vector<Point<dim>> vertices;
-      bool                    has_inside  = false;
-      bool                    has_outside = false;
 
       const NonMatching::LocationToLevelSet cell_location =
         mesh_classifier.location_to_level_set(cell);

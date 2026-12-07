@@ -77,8 +77,7 @@ public:
   {
     FEEvaluation<dim, -1, 0, dim, Number> fe_eval(data);
     MatrixFreeOperators::CellwiseInverseMassMatrix<dim, -1, dim, Number>
-                       mass_inv(fe_eval);
-    const unsigned int n_q_points = fe_eval.n_q_points;
+      mass_inv(fe_eval);
 
     for (unsigned int cell = cell_range.first; cell < cell_range.second; ++cell)
       {

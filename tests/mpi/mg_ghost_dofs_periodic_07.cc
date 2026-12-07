@@ -39,8 +39,6 @@ template <int dim>
 void
 test()
 {
-  const unsigned int myid = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-
   parallel::distributed::Triangulation<dim> tria(
     MPI_COMM_WORLD,
     dealii::Triangulation<dim>::limit_level_difference_at_vertices,

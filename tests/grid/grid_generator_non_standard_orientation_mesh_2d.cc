@@ -78,7 +78,6 @@ main(int /*argc*/, char ** /*argv*/)
     {
       tria_test.clear();
 
-      bool manipulate_first_cube = true;
 
       GridGenerator::non_standard_orientation_mesh(tria_test,
                                                    n_rotate_right_square);

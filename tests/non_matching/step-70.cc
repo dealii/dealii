@@ -1426,7 +1426,6 @@ namespace Step70
   void
   StokesImmersedProblem<dim, spacedim>::assemble_nitsche_restriction()
   {
-    const FEValuesExtractors::Vector velocities(0);
     const FEValuesExtractors::Scalar pressure(spacedim);
 
     SolidVelocity<spacedim> solid_velocity(par.angular_velocity);

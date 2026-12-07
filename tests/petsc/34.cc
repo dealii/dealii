@@ -26,11 +26,9 @@ void
 test(PETScWrappers::MPI::Vector &v)
 {
   // set some elements of the vector
-  double sum = 0;
   for (unsigned int i = 0; i < v.size(); i += 1 + i)
     {
       v(i) = i;
-      sum += i * i * i;
     }
   v.compress(VectorOperation::insert);
 

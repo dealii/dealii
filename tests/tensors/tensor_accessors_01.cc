@@ -157,7 +157,7 @@ main()
     // absolutely nothing?
 
     Tensor<1, 3, int> t;
-    TensorAccessors::internal::
+    [[maybe_unused]] TensorAccessors::internal::
       ReorderedIndexView<0, 1, Tensor<1, 3, int>> // auto ...
         foo = TensorAccessors::reordered_index_view<0, 1>(t);
   }

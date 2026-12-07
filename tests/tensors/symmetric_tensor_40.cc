@@ -129,9 +129,6 @@ main()
 {
   initlog();
 
-  const double e2 = 2.8;
-  const double e3 = 1.2;
-
   // Dim = 1
   {
     deallog.push("Test 1");

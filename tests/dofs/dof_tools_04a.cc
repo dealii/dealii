@@ -45,8 +45,6 @@ template <int dim>
 void
 check_this(const DoFHandler<dim> &dof_handler)
 {
-  const types::global_dof_index n_dofs = dof_handler.n_dofs();
-
   const IndexSet locally_relevant_dofs =
     DoFTools::extract_locally_relevant_dofs(dof_handler);
 

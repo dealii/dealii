@@ -33,8 +33,6 @@ void
 test(const unsigned int block_size_i, const unsigned int block_size_j)
 {
   MPI_Comm           mpi_communicator(MPI_COMM_WORLD);
-  const unsigned int n_mpi_processes(
-    Utilities::MPI::n_mpi_processes(mpi_communicator));
   const unsigned int this_mpi_process(
     Utilities::MPI::this_mpi_process(mpi_communicator));
 

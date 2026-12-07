@@ -75,7 +75,7 @@ test(const unsigned int degree)
   std::vector<Quadrature<dim>> quad_vec_cell;
   quad_vec_cell.reserve(tria.n_cells());
 
-  for (const auto &cell : tria.active_cell_iterators())
+  for ([[maybe_unused]] const auto &cell : tria.active_cell_iterators())
     quad_vec_cell.push_back(quad);
 
   mapping_info.reinit_cells(tria.active_cell_iterators(), quad_vec_cell);

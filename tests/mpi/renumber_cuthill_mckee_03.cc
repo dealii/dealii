@@ -46,9 +46,6 @@ template <int dim>
 void
 test()
 {
-  unsigned int myid   = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-  unsigned int nprocs = Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
-
   parallel::distributed::Triangulation<dim> tr(MPI_COMM_WORLD);
 
   GridGenerator::hyper_cube(tr, -1.0, 1.0);

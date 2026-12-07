@@ -71,7 +71,6 @@ public:
 
     const double r   = chart_point[0];
     const double phi = chart_point[1];
-    const double z   = chart_point[2];
 
     g[0][0] = std::cos(phi);
     g[0][1] = -r * std::sin(phi);

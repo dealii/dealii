@@ -35,7 +35,6 @@ test()
   GridGenerator::subdivided_hyper_cube_with_simplices(tria, 2);
 
   const unsigned int fe_degree = 2;
-  const unsigned int n_points  = 3;
 
   const FE_SimplexP<dim> fe_q(fe_degree);
   const FESystem<dim>    fe(fe_q, n_components);

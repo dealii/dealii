@@ -83,7 +83,8 @@ main(int argc, char *argv[])
     const auto lo_id_1 = identity_operator<TrilinosWrappers::MPI::Vector>(
       lo_A.reinit_range_vector);
     const auto lo_id_2 = identity_operator<TrilinosWrappers::MPI::Vector>(lo_A);
-    const auto lo_A_plus_id_1 = lo_A + lo_id_1; // Not a good idea. See below.
+    [[maybe_unused]] const auto lo_A_plus_id_1 =
+      lo_A + lo_id_1; // Not a good idea. See below.
     const auto lo_A_plus_id_2 = lo_A + lo_id_2;
 
     // u = lo_A_plus_id_1 * f; // This is not allowed -- different payloads
@@ -115,7 +116,8 @@ main(int argc, char *argv[])
         lo_A.reinit_range_vector);
     const auto lo_id_2 =
       identity_operator<LinearAlgebra::TpetraWrappers::Vector<double>>(lo_A);
-    const auto lo_A_plus_id_1 = lo_A + lo_id_1; // Not a good idea. See below.
+    [[maybe_unused]] const auto lo_A_plus_id_1 =
+      lo_A + lo_id_1; // Not a good idea. See below.
     const auto lo_A_plus_id_2 = lo_A + lo_id_2;
 
     // u = lo_A_plus_id_1 * f; // This is not allowed -- different payloads

@@ -68,7 +68,6 @@ test()
     particle_handler.sort_particles_into_subdomains_and_cells();
 
 
-    unsigned int counter = 0;
     // Set the properties of the particle to be a unique number
     for (auto particle = particle_handler.begin();
          particle != particle_handler.end();
@@ -82,7 +81,6 @@ test()
           2000 +
           100 * Utilities::MPI::this_mpi_process(tr.get_mpi_communicator()) +
           10 * particle->get_id();
-        counter++;
       }
 
 

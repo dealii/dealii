@@ -848,8 +848,6 @@ namespace StokesTests
 
         setup_dofs();
 
-        int assemble_type = 2;
-
         assemble_system_mesh_loop();
 
         solve();

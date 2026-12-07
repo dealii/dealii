@@ -59,11 +59,10 @@ test_overlapping_ind_var_components()
       Tensor<1, dim> v2;
 
       // Configure tape
-      const int  tape_no = 1;
-      const bool is_recording =
-        ad_helper.start_recording_operations(tape_no /*material_id*/,
-                                             true /*overwrite_tape*/,
-                                             true /*keep*/);
+      const int tape_no = 1;
+      ad_helper.start_recording_operations(tape_no /*material_id*/,
+                                           true /*overwrite_tape*/,
+                                           true /*keep*/);
 
       ad_helper.register_independent_variable(t1, t1_dof);
       ad_helper.register_independent_variable(v2, v2_dof);

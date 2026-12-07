@@ -33,8 +33,6 @@ void
 test()
 {
   {
-    const MPI_Comm comm = MPI_COMM_WORLD;
-
     parallel::shared::Triangulation<dim, spacedim> tria_shared(
       MPI_COMM_WORLD,
       typename Triangulation<dim, spacedim>::MeshSmoothing(

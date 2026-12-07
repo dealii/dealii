@@ -28,7 +28,7 @@ main()
   initlog();
   std::ostream &out = deallog.get_file_stream();
 
-  const int dim = 2, spacedim = 2;
+  const int spacedim = 2;
 
   PolarManifold<1, 2>       F;
   FunctionManifold<2, 2, 2> G("x;y+1", "x;y-1");

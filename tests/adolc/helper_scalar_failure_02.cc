@@ -59,11 +59,10 @@ test_overlapping_ind_var_components()
       double         s2 = 5.9;
 
       // Configure tape
-      const int  tape_no = 1;
-      const bool is_recording =
-        ad_helper.start_recording_operations(tape_no /*material_id*/,
-                                             true /*overwrite_tape*/,
-                                             true /*keep*/);
+      const int tape_no = 1;
+      ad_helper.start_recording_operations(tape_no /*material_id*/,
+                                           true /*overwrite_tape*/,
+                                           true /*keep*/);
 
       ad_helper.register_independent_variable(v1, v1_dof);
       ad_helper.register_independent_variable(s2, s2_dof);

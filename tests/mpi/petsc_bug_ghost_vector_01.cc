@@ -76,10 +76,6 @@
 void
 test()
 {
-  const unsigned int this_mpi_process =
-    Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-  const unsigned int n_mpi_processes =
-    Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
   MPI_Comm                                mpi_communicator = MPI_COMM_WORLD;
   parallel::distributed::Triangulation<2> fluid_triangulation(
     mpi_communicator,

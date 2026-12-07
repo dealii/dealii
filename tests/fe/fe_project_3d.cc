@@ -299,12 +299,11 @@ test(const FiniteElement<dim> &fe,
                                          update_quadrature_points |
                                          update_values | update_gradients |
                                          update_normal_vectors);
-      unsigned int      cell_index = 0;
 
       for (typename DoFHandler<dim>::active_cell_iterator cell =
              dof_handler.begin_active();
            cell != dof_handler.end();
-           ++cell, ++cell_index)
+           ++cell)
         {
           fe_values.reinit(cell);
           const std::vector<double> &JxW_values = fe_values.get_JxW_values();

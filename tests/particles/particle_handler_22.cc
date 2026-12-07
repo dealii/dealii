@@ -263,8 +263,6 @@ ParticleTracking<dim>::run()
 
       deallog << "Number of ghost particles after exchange: "
               << std::to_string(n_ghost_particles) << std::endl;
-
-      unsigned int n_part_after_sort = particle_handler.n_global_particles();
     }
 }
 

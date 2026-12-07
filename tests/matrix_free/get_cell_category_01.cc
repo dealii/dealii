@@ -209,8 +209,6 @@ test()
 
     matrix_free.template cell_loop<double, double>(
       [&](const auto &matrix_free, auto &, const auto &, const auto range) {
-        unsigned int max_category_range = 0;
-
         for (unsigned int cell = range.first; cell < range.second; ++cell)
           {
             for (unsigned int v = 0;

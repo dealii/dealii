@@ -135,7 +135,7 @@ do_test(const hp::FECollection<dim> &fe_fine,
 
   data_out.build_patches();
 
-  static unsigned int counter = 0;
+  [[maybe_unused]] static unsigned int counter = 0;
 
 #if 0
   data_out.write_vtu_with_pvtu_record(

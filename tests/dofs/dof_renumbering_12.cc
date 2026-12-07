@@ -78,8 +78,7 @@ template <int dim>
 void
 check_renumbering(DoFHandler<dim> &mgdof, bool discontinuous)
 {
-  const FiniteElement<dim> &element = mgdof.get_fe();
-  DoFHandler<dim>          &dof     = mgdof;
+  DoFHandler<dim> &dof = mgdof;
 
 
   // dof_renumbering.cc test uses the order setup from the commented out code

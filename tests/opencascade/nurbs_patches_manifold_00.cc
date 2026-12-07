@@ -44,7 +44,6 @@ main()
   const double v_max = 11.0000;
 
   deallog << "=======================================" << std::endl;
-  int len = 10;
   for (unsigned int i = 0; i <= 10; ++i)
     {
       double step = ((double)i) / 10;
@@ -56,7 +55,7 @@ main()
       Point<3> q = manifold.push_forward(uv);
       deallog << " q = " << q << std::endl;
       Point<2> uv_ = manifold.pull_back(q);
-      deallog << " uv = " << uv << std::endl;
+      deallog << " uv = " << uv_ << std::endl;
       deallog << "=======================================" << std::endl;
     }
 

@@ -69,7 +69,7 @@ test(const FiniteElement<dim, spacedim>                        &fe,
                            RightHandSideFunction<dim>(fe.n_components()),
                            solution);
 
-  static unsigned int counter = 0;
+  [[maybe_unused]] static unsigned int counter = 0;
 
   for (unsigned int i = 0; i <= 1; ++i)
     {

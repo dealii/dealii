@@ -111,7 +111,6 @@ test(const unsigned int n_ref = 0)
 
   deallog << "dim=" << dim << std::endl;
   MPI_Comm     mpi_communicator(MPI_COMM_WORLD);
-  unsigned int myid    = Utilities::MPI::this_mpi_process(mpi_communicator);
   unsigned int numproc = Utilities::MPI::n_mpi_processes(mpi_communicator);
 
   deallog << "numproc=" << numproc << std::endl;

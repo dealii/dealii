@@ -60,8 +60,6 @@ get_ref_cells_in_tria(const Triangulation<dim, spacedim> &tria,
 void
 log_gathered_string(const std::string &local_msg, const MPI_Comm &comm)
 {
-  const unsigned int mpi_process =
-    dealii::Utilities::MPI::this_mpi_process(comm);
   const auto process_logs = dealii::Utilities::MPI::all_gather(comm, local_msg);
 
   for (unsigned int r = 0; r < process_logs.size(); ++r)

@@ -23,8 +23,7 @@
 void
 test(const IndexSet &is)
 {
-  unsigned int double_size = 2;
-  unsigned int float_size  = 10;
+  unsigned int float_size = 10;
 
   LinearAlgebra::ReadWriteVector<double> double_vector(is);
   LinearAlgebra::ReadWriteVector<float>  float_vector(float_size);

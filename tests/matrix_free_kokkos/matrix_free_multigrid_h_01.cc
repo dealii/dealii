@@ -140,7 +140,6 @@ main(int argc, char **argv)
 
   deallog.precision(8);
 
-  constexpr unsigned int max_fe_degree = 4;
 
 
   for (unsigned int n_refinements = 2; n_refinements <= 4; ++n_refinements)

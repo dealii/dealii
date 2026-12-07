@@ -52,11 +52,10 @@ test()
   GridTools::distort_random(0.1, triangulation, false);
 
 
-  unsigned int index = 0;
   for (typename Triangulation<dim>::active_cell_iterator cell =
          triangulation.begin_active();
        cell != triangulation.end();
-       ++cell, ++index)
+       ++cell)
     {
       std::vector<typename Triangulation<dim>::active_cell_iterator>
         patch_cells =

@@ -29,7 +29,7 @@ main()
     AD::NumberTraits<double, AD::NumberTypes::sacado_dfad>::ad_type;
 
   const Tensor<2, 2, ADNumberType> F;
-  Tensor<2, 2>                     x = F;
+  [[maybe_unused]] Tensor<2, 2>    x = F;
 
   deallog << "OK" << std::endl;
 }

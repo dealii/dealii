@@ -101,7 +101,7 @@ test(const bool filtered_compression)
         tria.active_cell_iterators() | physical;
 
       unsigned int n_physical_cells = 0;
-      for (const auto &cell : physical_active_cell_iterators)
+      for ([[maybe_unused]] const auto &cell : physical_active_cell_iterators)
         {
           ++n_physical_cells;
         }

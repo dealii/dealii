@@ -92,8 +92,7 @@ main()
 {
   initlog();
 
-  Dummy<double>  dummy;
-  Dummy2<double> dummy2;
+  Dummy<double> dummy;
 
   deallog
     << "has_local_element:" << std::endl

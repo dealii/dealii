@@ -32,14 +32,13 @@ template <int dim>
 void
 test(const MPI_Comm comm, const bool do_revert, const unsigned int dir)
 {
-  const unsigned int degree           = 2;
-  const unsigned int n_refinements    = 2;
-  const unsigned int n_cells_1D       = Utilities::pow(2, n_refinements);
-  const unsigned int n_points_1D      = (degree + 1) * n_cells_1D;
-  const double       delta            = 1.0 / n_cells_1D;
-  const unsigned int n_points_cell_1D = degree + 1;
-  const unsigned int n_points_cell    = Utilities::pow(degree + 1, dim);
-  const unsigned int n_points_face    = Utilities::pow(n_points_1D, dim - 1);
+  const unsigned int degree        = 2;
+  const unsigned int n_refinements = 2;
+  const unsigned int n_cells_1D    = Utilities::pow(2, n_refinements);
+  const unsigned int n_points_1D   = (degree + 1) * n_cells_1D;
+  const double       delta         = 1.0 / n_cells_1D;
+  const unsigned int n_points_cell = Utilities::pow(degree + 1, dim);
+  const unsigned int n_points_face = Utilities::pow(n_points_1D, dim - 1);
 
   const unsigned int n_procs = Utilities::MPI::n_mpi_processes(comm);
   const unsigned int my_rank =
@@ -56,7 +55,6 @@ test(const MPI_Comm comm, const bool do_revert, const unsigned int dir)
   DoFHandler<dim> dof_handler(tria);
   dof_handler.distribute_dofs(fe);
 
-  const unsigned n_dofs = dof_handler.n_dofs();
 
 
   std::vector<types::global_dof_index> indices_has, indices_want;

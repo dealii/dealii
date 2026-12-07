@@ -198,7 +198,6 @@ namespace ResFlow
       constraints.reinit(dof_handler.locally_owned_dofs(),
                          locally_relevant_dofs);
 
-      const FEValuesExtractors::Vector velocities(0);
       DoFTools::make_hanging_node_constraints(dof_handler, constraints);
 
       VectorTools::project_boundary_values_div_conforming(

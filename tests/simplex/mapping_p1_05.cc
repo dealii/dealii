@@ -74,7 +74,6 @@ test()
 {
   deallog << "MappingP1<" << dim << ", " << spacedim << ">" << std::endl;
 
-  const auto reference_cell = ReferenceCells::get_simplex<dim>();
 
   Triangulation<dim, spacedim> tria;
   if constexpr (dim == 1)

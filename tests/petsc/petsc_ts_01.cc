@@ -71,8 +71,6 @@ main(int argc, char **argv)
   try
     {
       auto ts = myode.petsc_ts();
-      auto t0 = myode.get_time();
-      auto dt = myode.get_time_step();
       AssertThrow(ts == static_cast<TS>(myode), ExcInternalError());
       myode.solve(v, A);
     }

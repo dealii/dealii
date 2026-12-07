@@ -419,12 +419,11 @@ namespace Step44
                          const double          p_tilde_in,
                          const double          J_tilde_in)
     {
-      F                          = F_in;
-      det_F                      = determinant(F);
-      const Tensor<2, dim> F_iso = Physics::Elasticity::Kinematics::F_iso(F);
-      C_inv                      = symmetrize(invert(transpose(F) * F));
-      p_tilde                    = p_tilde_in;
-      J_tilde                    = J_tilde_in;
+      F       = F_in;
+      det_F   = determinant(F);
+      C_inv   = symmetrize(invert(transpose(F) * F));
+      p_tilde = p_tilde_in;
+      J_tilde = J_tilde_in;
       Assert(det_F > 0, ExcInternalError());
     }
     SymmetricTensor<2, dim>

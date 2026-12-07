@@ -539,8 +539,6 @@ namespace Step56
                                  1e-10 * system_rhs.l2_norm(),
                                  false,
                                  false);
-    unsigned int  n_iterations_A;
-    unsigned int  n_iterations_S;
 
     SolverGMRES<BlockVector<double>> solver(
       solver_control,
@@ -562,8 +560,6 @@ namespace Step56
 
       {
         solver.solve(system_matrix, solution, system_rhs, preconditioner);
-        n_iterations_A = preconditioner.n_iterations_A;
-        n_iterations_S = preconditioner.n_iterations_S;
       }
     }
 

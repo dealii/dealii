@@ -42,7 +42,6 @@ test(const types::geometric_orientation orientation)
 
   {
     const auto                   &face = dummy.begin()->face(face_no);
-    const auto                    face_reference_cell = face->reference_cell();
     std::array<unsigned int, 3>   v{{0, 1, 2}};
     ArrayView<const unsigned int> view(v.cbegin(), v.size());
     ;

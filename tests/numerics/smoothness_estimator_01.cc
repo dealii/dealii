@@ -270,7 +270,6 @@ main()
     const unsigned int coeff_1d = 3;
     const unsigned int p        = 2;
     Table<dim, double> coeff_in(coeff_1d, coeff_1d);
-    unsigned int       ind = 0;
     for (unsigned int i = 0; i < coeff_1d; ++i)
       coeff_in(i, 0) = exp(-k1 * i);
 

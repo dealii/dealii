@@ -43,8 +43,6 @@ test(const unsigned int size,
      const NumberType   tol)
 {
   MPI_Comm           mpi_communicator(MPI_COMM_WORLD);
-  const unsigned int n_mpi_processes(
-    Utilities::MPI::n_mpi_processes(mpi_communicator));
   const unsigned int this_mpi_process(
     Utilities::MPI::this_mpi_process(mpi_communicator));
 
@@ -57,7 +55,6 @@ test(const unsigned int size,
   pcout << size << ' ' << block_size << ' ' << grid->get_process_grid_rows()
         << ' ' << grid->get_process_grid_columns() << std::endl;
 
-  const unsigned int n_eigenvalues     = size;
   const unsigned int max_n_eigenvalues = 5;
 
   // Create SPD matrices of requested size:

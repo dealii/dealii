@@ -36,8 +36,6 @@ main(int argc, char **argv)
   const MPI_Comm     mpi_communicator = MPI_COMM_WORLD;
   const unsigned int this_mpi_process =
     Utilities::MPI::this_mpi_process(mpi_communicator);
-  const unsigned int n_mpi_processes =
-    Utilities::MPI::n_mpi_processes(mpi_communicator);
 
   const unsigned int n_blocks         = 2;
   const unsigned int n_dofs_per_block = 10;

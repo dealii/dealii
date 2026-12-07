@@ -23,14 +23,12 @@ void
 test()
 {
   DerivativeForm<1, dim, spacedim> dF;
-  double                           dF_norm_sqr = 0;
   for (unsigned int i = 0; i < spacedim; ++i)
     for (unsigned int j = 0; j < dim; ++j)
       dF[i][j] = (i + 2 * j + 1);
 
 
   DerivativeForm<2, dim, spacedim> ddF;
-  double                           ddF_norm_sqr = 0;
   for (unsigned int i = 0; i < spacedim; ++i)
     for (unsigned int j = 0; j < dim; ++j)
       for (unsigned int k = 0; k < dim; ++k)

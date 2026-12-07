@@ -27,8 +27,6 @@ template <typename T>
 void
 test_ctors()
 {
-  constexpr bool is_a = std::is_same_v<T, A>;
-
   deallog << "default ctor" << std::endl;
   {
     std_cxx26::inplace_vector<T, 16> vec;

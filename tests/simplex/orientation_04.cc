@@ -103,7 +103,6 @@ test()
 {
   const unsigned int dim = 3;
 
-  double previous_error = 1.0;
 
   for (unsigned int f = 0; f < 4; ++f)
     {

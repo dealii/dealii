@@ -273,11 +273,6 @@ SystemIntegrator<dim>::face(
   const FEValuesBase<dim> &fe2      = info2.fe_values(0);
   const unsigned int       n_points = fe1.n_quadrature_points;
   const unsigned int       n_dofs   = fe1.dofs_per_cell;
-  double                   h_e;
-  if (dim == 3)
-    h_e = std::sqrt(dinfo1.face->measure());
-  else
-    h_e = dinfo1.face->measure();
 
   for (unsigned int k = 0; k < n_points; ++k)
     {
@@ -295,10 +290,10 @@ SystemIntegrator<dim>::face(
               const double grad1j = -n * fe1.shape_grad(j, k);
               const double grad2j = n * fe2.shape_grad(j, k);
 
-              A11(i, j) += fe1.JxW(k) * (value1i * grad1j);
-              A12(i, j) += fe1.JxW(k) * (value1i * grad2j);
-              A21(i, j) += fe1.JxW(k) * (value2i * grad1j);
-              A22(i, j) += fe1.JxW(k) * (value2i * grad2j);
+              A11(i, j) += dx * (value1i * grad1j);
+              A12(i, j) += dx * (value1i * grad2j);
+              A21(i, j) += dx * (value2i * grad1j);
+              A22(i, j) += dx * (value2i * grad2j);
             }
         }
     }
@@ -376,11 +371,6 @@ MatrixIntegrator<dim>::face(
   const FEValuesBase<dim> &fe2      = info2.fe_values(0);
   const unsigned int       n_points = fe1.n_quadrature_points;
   const unsigned int       n_dofs   = fe1.dofs_per_cell;
-  double                   h_e;
-  if (dim == 3)
-    h_e = std::sqrt(dinfo1.face->measure());
-  else
-    h_e = dinfo1.face->measure();
 
   for (unsigned int k = 0; k < n_points; ++k)
     {
@@ -398,10 +388,10 @@ MatrixIntegrator<dim>::face(
               const double grad1j = -n * fe1.shape_grad(j, k);
               const double grad2j = n * fe2.shape_grad(j, k);
 
-              A11(i, j) += fe1.JxW(k) * (value1i * grad1j);
-              A12(i, j) += fe1.JxW(k) * (value1i * grad2j);
-              A21(i, j) += fe1.JxW(k) * (value2i * grad1j);
-              A22(i, j) += fe1.JxW(k) * (value2i * grad2j);
+              A11(i, j) += dx * (value1i * grad1j);
+              A12(i, j) += dx * (value1i * grad2j);
+              A21(i, j) += dx * (value2i * grad1j);
+              A22(i, j) += dx * (value2i * grad2j);
             }
         }
     }

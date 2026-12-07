@@ -116,7 +116,6 @@ factorial(unsigned int a)
 double
 newton_binomial(unsigned int a, unsigned int b)
 {
-  double c = 0.;
   if (a >= b)
     return factorial(a) / factorial(b) / factorial(a - b);
 

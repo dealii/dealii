@@ -22,7 +22,7 @@
 void
 test1()
 {
-  const int dim = 2, spacedim = 2 + 1;
+  const int spacedim = 2 + 1;
 
   FunctionManifold<1, 2, 1> F("x;x^2", "x");
   FunctionManifold<1, 1, 1> G("1.0+2*x", "0.5*(x-1.0)");

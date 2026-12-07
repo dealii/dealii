@@ -77,7 +77,6 @@ public:
 
     FEEvaluation<dim, fe_degree, fe_degree + 1, n_components, number> phi(data);
 
-    const unsigned int dofs_per_cell = phi.dofs_per_cell;
 
     AlignedVector<VectorizedArray<number>> coefficients(phi.dofs_per_cell);
     MatrixFreeOperators::

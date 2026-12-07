@@ -41,8 +41,6 @@ flatten_triangulation(Triangulation<dim> &tria_in, Triangulation<dim> &tria_out)
   // we start by extracting the number of vertices and cell is
   // the original triangulation
 
-  unsigned int n_vertices     = tria_in.n_vertices();
-  unsigned int n_cells        = tria_in.n_cells();
   unsigned int n_active_cells = tria_in.n_active_cells();
 
   // also get all vertices

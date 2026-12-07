@@ -57,7 +57,6 @@ test()
   Particles::ParticleHandler<dim, spacedim> particle_handler(space_tria,
                                                              mapping);
 
-  const unsigned int estimated_n_particles_per_processor = 1;
 
 
   FE_Q<dim, spacedim> space_fe(1);
@@ -72,8 +71,7 @@ test()
   DoFHandler<dim, spacedim> space_dh(space_tria);
   space_dh.distribute_dofs(space_fe);
 
-  const IndexSet &locally_owned_dofs = space_dh.locally_owned_dofs();
-  const IndexSet  locally_relevant_dofs =
+  const IndexSet locally_relevant_dofs =
     DoFTools::extract_locally_relevant_dofs(space_dh);
 
   if (my_mpi_id == 0)

@@ -39,11 +39,10 @@ test()
   triangulation.refine_global(1);
 
 
-  unsigned int index = 0;
   for (typename Triangulation<dim>::active_cell_iterator cell =
          triangulation.begin_active();
        cell != triangulation.end();
-       ++cell, ++index)
+       ++cell)
     {
       std::vector<typename Triangulation<dim>::active_cell_iterator>
         patch_cells =

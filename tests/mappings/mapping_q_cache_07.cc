@@ -88,7 +88,7 @@ test(const bool         vector_describes_relative_displacement,
       fe_degree + 1,
       DataOut<dim, spacedim>::CurvedCellRegion::curved_inner_cells);
 
-    static unsigned int counter = 0;
+    [[maybe_unused]] static unsigned int counter = 0;
 
 #if false
     std::ofstream output("test." + std::to_string(counter++) + ".vtk");

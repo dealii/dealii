@@ -30,8 +30,6 @@
 void
 do_refine(Triangulation<1> &tria)
 {
-  const int dim = 1;
-
   tria.refine_global(2);
   tria.begin_active()->set_refine_flag();
   tria.execute_coarsening_and_refinement();

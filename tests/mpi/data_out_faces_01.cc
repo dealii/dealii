@@ -133,7 +133,6 @@ namespace pdd
   PDDProblem<dim>::output_results()
   {
     // First generate an output for the cells
-    const unsigned int cycle = 1;
 
     PETScWrappers::MPI::Vector solution(locally_owned_dofs,
                                         locally_relevant_dofs,

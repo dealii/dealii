@@ -51,8 +51,6 @@
 void
 test()
 {
-  unsigned int myid = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-
   parallel::distributed::Triangulation<2, 3> tr(MPI_COMM_WORLD);
   GridGenerator::subdivided_hyper_rectangle(tr,
                                             std::vector<unsigned int>{{2, 2}},

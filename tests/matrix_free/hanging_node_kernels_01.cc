@@ -181,13 +181,6 @@ namespace dealii
 
                   if (constrained_face && constrained_dof)
                     {
-                      const unsigned int real_idx =
-                        index2(fe_degree + 1, x_idx, y_idx);
-
-                      // deallog << "dir=" << direction << " real=" << real_idx
-                      // << std::endl;
-
-
                       if (type)
                         {
                           for (unsigned int i = 0; i <= fe_degree; ++i)

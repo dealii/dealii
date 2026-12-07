@@ -43,7 +43,6 @@ main()
   initlog();
   deallog << std::setprecision(10);
 
-  static const int dim = 2;
 
   // Tests:
 

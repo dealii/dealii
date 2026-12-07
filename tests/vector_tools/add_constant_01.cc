@@ -93,7 +93,6 @@ test()
   Vector<double> cellwise_errors(tria.n_active_cells());
   QIterated<dim> quadrature(QTrapezoid<1>(), 5);
 
-  const dealii::Function<dim, double> *w = nullptr;
   VectorTools::integrate_difference(dofhandler,
                                     vec,
                                     Reference<dim>(),
@@ -134,8 +133,7 @@ test_simplex()
   Vector<double>     cellwise_errors(tria.n_active_cells());
   QGaussSimplex<dim> quadrature(2);
 
-  const dealii::Function<dim, double> *w = nullptr;
-  MappingFE<dim>                       mapping(FE_SimplexP<dim>(1));
+  MappingFE<dim> mapping(FE_SimplexP<dim>(1));
   VectorTools::integrate_difference(mapping,
                                     dofhandler,
                                     vec,
