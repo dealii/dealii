@@ -282,7 +282,7 @@ ReferenceCell<dim>::subface_vertex_location(
   AssertIndexRange(subface_vertex_no,
                    face_reference_cell(face_no).n_vertices());
 
-  Point<dim> p;
+  Tensor<1, dim> p;
   for (const unsigned int vertex_no :
        face_reference_cell(face_no).vertex_indices())
     p +=
@@ -296,7 +296,7 @@ ReferenceCell<dim>::subface_vertex_location(
                      face_refinement_case),
         vertex_no);
 
-  return p;
+  return static_cast<Point<dim>>(p);
 }
 
 
