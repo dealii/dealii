@@ -54,7 +54,6 @@ const double eps = 1e-10;
 // in the same way for FE_System and FEEnriched.
 // Same as fe_enriched_compare_to_fe_system.cc but now multiple enrichment
 // functions.
-const unsigned int patches = 10;
 
 
 template <int dim>

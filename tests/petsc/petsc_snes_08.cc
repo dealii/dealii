@@ -49,7 +49,7 @@ main(int argc, char *argv[])
   NonlinearSolverSelector<VectorType> nonlinear_solver(additional_data,
                                                        MPI_COMM_WORLD);
 
-  nonlinear_solver.reinit_vector = [N](VectorType &v) {
+  nonlinear_solver.reinit_vector = [](VectorType &v) {
     v.reinit(MPI_COMM_WORLD, N, N);
   };
 

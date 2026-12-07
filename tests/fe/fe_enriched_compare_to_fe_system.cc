@@ -52,7 +52,6 @@ const double eps = 1e-10;
 // elements and faces.
 // The comparison is straight forward because local dofs are enumerated
 // in the same way for FE_System and FEEnriched.
-const unsigned int patches = 10;
 
 
 template <int dim>

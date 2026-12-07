@@ -58,7 +58,7 @@ main()
 
   SUNDIALS::KINSOL<VectorType> kinsol(data);
 
-  kinsol.reinit_vector = [N](VectorType &v) { v.reinit(N); };
+  kinsol.reinit_vector = [](VectorType &v) { v.reinit(N); };
 
   kinsol.residual = [&](const VectorType &u, VectorType &F) {
     F = u;

@@ -173,8 +173,7 @@ namespace
       FEEval phi_1(*data, 1);
 
       auto local_apply =
-        [this,
-         &phi_0,
+        [&phi_0,
          &phi_1](const MatrixFree<dim, double> & /*data*/,
                  BlockVector                                 &dst,
                  const BlockVector                           &src,
@@ -231,9 +230,6 @@ namespace
                                            MGTransferMatrixFree<dim, double>>
   {
   public:
-    // This can be used for block vectors.
-    static const bool supports_dof_handler_vector = true;
-
     // Alias for the multigrid transfer type on each block.
     using TransferType = MGTransferMatrixFree<dim, double>;
 

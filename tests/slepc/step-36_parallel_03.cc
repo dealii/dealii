@@ -46,7 +46,6 @@
 
 const unsigned int dim = 2; // run in 2d to save time
 
-const double eps = 1e-10;
 
 void
 test(std::string solver_name, std::string preconditioner_name)

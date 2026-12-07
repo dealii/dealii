@@ -41,10 +41,6 @@
 
 #include "../tests.h"
 
-const double eps = 1e-10;
-
-// argument for build_patches()
-const unsigned int patches = 10;
 
 
 // uncomment when debugging
@@ -128,6 +124,7 @@ test4()
   for (unsigned int i = 0; i < shape_functions.size(); ++i)
     data_out.add_data_vector(shape_functions[i], names[i]);
 
+  const unsigned int patches = 10; // argument for build_patches()
   data_out.build_patches(patches);
 
   std::string filename =
