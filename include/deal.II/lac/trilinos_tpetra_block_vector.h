@@ -206,6 +206,17 @@ namespace LinearAlgebra
       reinit(const size_type num_blocks);
 
       /**
+       * Exchange the contents of this vector and @p v, including their block
+       * sizes and parallel partitioning. The vectors may have different
+       * numbers of blocks. This operation does not copy vector entries or
+       * allocate memory.
+       *
+       * The non-member swap() overload calls this function.
+       */
+      void
+      swap(BlockVector<Number, MemorySpace> &v) noexcept;
+
+      /**
        * Return if this Vector contains ghost elements.
        *
        * @see
@@ -223,6 +234,20 @@ namespace LinearAlgebra
             const bool         scientific = true,
             const bool         across     = true) const;
     };
+
+
+    /**
+     * Exchange the contents of @p u and @p v by calling <tt>u.swap(v)</tt>.
+     *
+     * @relatesalso BlockVector
+     */
+    template <typename Number, typename MemorySpace>
+    inline void
+    swap(BlockVector<Number, MemorySpace> &u,
+         BlockVector<Number, MemorySpace> &v) noexcept
+    {
+      u.swap(v);
+    }
   } // namespace TpetraWrappers
 
   /** @} */
