@@ -223,7 +223,7 @@ check_periodicity(const DoFHandler<2> &dof_handler,
 
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
 

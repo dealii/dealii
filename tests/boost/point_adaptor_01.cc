@@ -25,7 +25,7 @@ namespace bg = boost::geometry;
 using bgPoint = bg::model::point<double, 3, bg::cs::cartesian>;
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

@@ -122,7 +122,7 @@ create_triangulations()
 }
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

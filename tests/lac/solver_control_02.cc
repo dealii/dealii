@@ -63,7 +63,7 @@ check_solve(SolverControl      &solver_control,
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog.get_file_stream() << std::setprecision(4);

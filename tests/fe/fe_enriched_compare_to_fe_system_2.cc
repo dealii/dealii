@@ -369,7 +369,7 @@ test(const FiniteElement<dim>  &fe_base,
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4) << std::fixed;

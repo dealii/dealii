@@ -104,7 +104,7 @@ test()
 
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
   deallog << std::setprecision(1);

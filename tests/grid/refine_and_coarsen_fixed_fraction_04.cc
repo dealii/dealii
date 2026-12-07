@@ -97,7 +97,7 @@ test()
 
 
 int
-main(int argc, const char *argv[])
+main()
 {
   initlog();
 

@@ -206,7 +206,7 @@ test_explicit()
 
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
 

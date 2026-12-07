@@ -24,7 +24,7 @@ using bgPoint = bg::model::point<double, 3, bg::cs::cartesian>;
 using bgBox   = bg::model::box<bgPoint>;
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

@@ -39,7 +39,7 @@ template <int dim, int leaf_size = 16>
 using RstarPointRtree = bgi::rtree<Point<dim>, bgi::rstar<leaf_size>>;
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

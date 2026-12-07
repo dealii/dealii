@@ -79,7 +79,7 @@ test2cells(const unsigned int p1 = 2, const unsigned int p2 = 1)
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4) << std::fixed;

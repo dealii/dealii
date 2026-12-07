@@ -104,7 +104,7 @@ test(const unsigned int type)
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

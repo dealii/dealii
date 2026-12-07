@@ -24,7 +24,7 @@
 using namespace dealii;
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

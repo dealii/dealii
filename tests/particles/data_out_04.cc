@@ -142,7 +142,7 @@ test()
 
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
   deallog.push("2d/2d");

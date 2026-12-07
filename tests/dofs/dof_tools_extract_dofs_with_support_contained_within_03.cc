@@ -142,7 +142,7 @@ test(const bool left = true)
 }
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 
