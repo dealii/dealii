@@ -222,26 +222,41 @@ namespace parallel
       for (const auto &cell : this->active_cell_iterators())
         ++n_owned_cells[cell->subdomain_id()];
 
-      const auto is_active = [](const auto &cell) { return cell->is_active(); };
-
       // Sort candidates by the number of children they own (descending),
       // then by the number of cells they own overall (ascending):
       const auto better_owner = [&n_owned_cells](const auto &a, const auto &b) {
         if (a.second != b.second)
           return a.second > b.second;
-        return n_owned_cells[a.first] < n_owned_cells[b.first];
+        if (n_owned_cells[a.first] != n_owned_cells[b.first])
+          return n_owned_cells[a.first] < n_owned_cells[b.first];
+        return a.first < b.first;
       };
 
+      std::vector<std::pair<types::subdomain_id, unsigned int>> n_children;
       for (const auto &cell : this->cell_iterators())
         {
           const auto children = cell->child_iterators();
-          if (cell->is_active() ||
-              !std::all_of(children.begin(), children.end(), is_active))
+          if (cell->is_active() || !std::all_of(children.begin(),
+                                                children.end(),
+                                                [](const auto &child) {
+                                                  return child->is_active();
+                                                }))
             continue;
 
-          std::map<types::subdomain_id, unsigned int> n_children;
+          n_children.clear();
           for (const auto &child : children)
-            ++n_children[child->subdomain_id()];
+            {
+              const auto it =
+                std::find_if(n_children.begin(),
+                             n_children.end(),
+                             [&child](const auto &entry) {
+                               return entry.first == child->subdomain_id();
+                             });
+              if (it == n_children.end())
+                n_children.emplace_back(child->subdomain_id(), 1);
+              else
+                ++it->second;
+            }
 
           const types::subdomain_id owner =
             std::min_element(n_children.begin(), n_children.end(), better_owner)

@@ -507,6 +507,9 @@ SolutionTransfer<dim, VectorType, spacedim>::unpack_callback(
         "The transferred data was packed with a different number of dofs than "
         "the currently registered FE object assigned to the DoFHandler has."));
 
+  Vector<typename VectorType::value_type> child_values(
+    cell->is_active() ? 0 : dofs_per_cell);
+
   // When averaging, only add to locally owned cells. The contributions of
   // all other cells are added by the processes that own them.
   const auto distribute =
@@ -522,7 +525,6 @@ SolutionTransfer<dim, VectorType, spacedim>::unpack_callback(
         }
 
       const auto &fe = dof_handler->get_fe(fe_index);
-      Vector<typename VectorType::value_type> child_values(dofs_per_cell);
       for (unsigned int c = 0; c < cell->n_children(); ++c)
         if (cell->child(c)->is_locally_owned())
           {
