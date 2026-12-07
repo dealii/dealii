@@ -26,7 +26,7 @@
 
 template <int dim>
 void
-test(std::ostream &out)
+test(std::ostream & /*out*/)
 {
   deallog << "cylinder_shell colorized with default aspect ratio" << std::endl;
   {

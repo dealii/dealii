@@ -37,7 +37,8 @@ class TestFunction : public Function<2>
 {
 public:
   double
-  value(const dealii::Point<2> &p, const unsigned int component) const override
+  value(const dealii::Point<2> &p,
+        const unsigned int /*component*/) const override
   {
     return std::exp(10 - 10 * p[1]);
   }

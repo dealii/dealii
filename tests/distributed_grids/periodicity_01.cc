@@ -181,27 +181,27 @@ test()
   ScratchData scratch_data(fe, QGauss<dim>(1), update_values);
   CopyData    copy_data(fe.dofs_per_cell);
 
-  auto face_worker = [](const Iterator    &cell,
-                        const unsigned int f,
-                        const unsigned int sf,
-                        const Iterator    &ncell,
-                        const unsigned int nf,
-                        const unsigned int nsf,
-                        ScratchData       &scratch_data,
-                        CopyData          &copy_data) {
+  auto face_worker = [](const Iterator &cell,
+                        const unsigned int /*f*/,
+                        const unsigned int /*sf*/,
+                        const Iterator &ncell,
+                        const unsigned int /*nf*/,
+                        const unsigned int /*nsf*/,
+                        ScratchData & /*scratch_data*/,
+                        CopyData & /*copy_data*/) {
     deallog << "Interior face: (cell,neigh) = (" << cell->user_index() << ","
             << ncell->user_index() << ")" << std::endl;
   };
 
   auto boundary_worker = [](const Iterator    &cell,
                             const unsigned int f,
-                            ScratchData       &scratch_data,
-                            CopyData          &copy_data) {
+                            ScratchData & /*scratch_data*/,
+                            CopyData & /*copy_data*/) {
     deallog << "Boundary face: cell,f: " << cell->user_index() << " " << f
             << std::endl;
   };
 
-  auto copier = [](const CopyData &cd) {};
+  auto copier = [](const CopyData & /*cd*/) {};
 
   deallog << "Beginning of mesh_loop:\n\n";
   MeshWorker::mesh_loop(iterator_range,

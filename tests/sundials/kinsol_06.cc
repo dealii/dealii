@@ -73,7 +73,7 @@ main()
   double J_inverse;
 
   kinsol.setup_jacobian = [&J_inverse](const VectorType &u,
-                                       const VectorType &F) {
+                                       const VectorType & /*F*/) {
     deallog << "Setting up Jacobian system at u=" << u[0] << std::endl;
 
     const double J = 1. / (1 + u[0] * u[0]);

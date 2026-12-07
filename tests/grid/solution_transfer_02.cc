@@ -40,7 +40,7 @@ public:
   {}
 
   virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const
+  value(const Point<dim> &p, const unsigned int /*component*/ = 0) const
   {
     return p[0];
   }

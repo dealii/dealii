@@ -40,7 +40,7 @@ public:
     : Function<spacedim>()
   {}
   virtual double
-  value(const Point<spacedim> &p, const unsigned int component = 0) const
+  value(const Point<spacedim> &p, const unsigned int /*component*/ = 0) const
   {
     return p[0] * p[0];
   }

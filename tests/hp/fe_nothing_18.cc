@@ -159,15 +159,16 @@ public:
 
 template <int dim>
 inline void
-BoundaryValues<dim>::vector_value(const Point<dim> &p,
-                                  Vector<double>   &values) const
+BoundaryValues<dim>::vector_value(const Point<dim> & /*p*/,
+                                  Vector<double> &values) const
 {
   values(0) = -0.001;
 }
 
 template <int dim>
 inline double
-BoundaryValues<dim>::value(const Point<dim> &p, unsigned int component) const
+BoundaryValues<dim>::value(const Point<dim> & /*p*/,
+                           unsigned int /*component*/) const
 {
   return -0.001;
 }
@@ -200,8 +201,8 @@ ConstrainValues<dim>::ConstrainValues()
 
 template <int dim>
 inline void
-ConstrainValues<dim>::vector_value(const Point<dim> &p,
-                                   Vector<double>   &values) const
+ConstrainValues<dim>::vector_value(const Point<dim> & /*p*/,
+                                   Vector<double> &values) const
 {
   Assert(values.size() == dim,
          ExcDimensionMismatch(values.size(),

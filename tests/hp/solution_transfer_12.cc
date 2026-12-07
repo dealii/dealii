@@ -70,7 +70,7 @@ public:
 
 template <int dim>
 void
-transfer(std::ostream &out)
+transfer(std::ostream & /*out*/)
 {
   MyFunction<dim>    func;
   Triangulation<dim> tria;

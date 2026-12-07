@@ -194,7 +194,7 @@ public:
 
 template <int dim>
 double
-Coefficient<dim>::value(const Point<dim> &p, const unsigned int) const
+Coefficient<dim>::value(const Point<dim> & /*p*/, const unsigned int) const
 {
   //  if (p.square() < 0.5*0.5)
   //    return 20;

@@ -51,7 +51,7 @@ template <int dim>
 void
 test(const Triangulation<dim> &tr,
      const FiniteElement<dim> &fe,
-     const double              tolerance)
+     const double /*tolerance*/)
 {
   DoFHandler<dim> dof(tr);
   dof.distribute_dofs(fe);

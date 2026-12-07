@@ -23,7 +23,7 @@
 #include "simplex.h"
 
 void
-test(int n)
+test(int /*n*/)
 {
   const unsigned int dim = 2;
 

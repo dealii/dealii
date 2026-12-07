@@ -209,7 +209,7 @@ template <int dim,
           int n_q_points_1d>
 Number
 MatrixFreeTest<dim, fe_degree, Number, VectorType, n_q_points_1d>::el(
-  const unsigned int row,
+  const unsigned int /*row*/,
   const unsigned int col) const
 {
   (void)col;

@@ -347,7 +347,7 @@ namespace Step40
 
   template <int dim>
   void
-  LaplaceProblem<dim>::check_periodicity(const unsigned int cycle) const
+  LaplaceProblem<dim>::check_periodicity(const unsigned int /*cycle*/) const
   {}
 
   template <>

@@ -187,7 +187,7 @@ public:
   }
 
   virtual void
-  operator()(const unsigned int                                     level,
+  operator()(const unsigned int /*level*/,
              LinearAlgebra::distributed::BlockVector<Number>       &dst,
              const LinearAlgebra::distributed::BlockVector<Number> &src) const
   {

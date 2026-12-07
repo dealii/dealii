@@ -192,8 +192,8 @@ template <int dim>
 void
 assemble(const DoFHandler<dim>              &dof_handler,
          MGLevelObject<SparseMatrix<double>> matrix,
-         MGLevelObject<SparseMatrix<double>> dg_up,
-         MGLevelObject<SparseMatrix<double>> dg_down)
+         MGLevelObject<SparseMatrix<double>> /*dg_up*/,
+         MGLevelObject<SparseMatrix<double>> /*dg_down*/)
 {
   const FiniteElement<dim> &fe = dof_handler.get_fe();
   MappingQ<dim>             mapping(1);

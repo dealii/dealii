@@ -40,7 +40,7 @@
 
 template <int dim>
 void
-test(const unsigned int n_q)
+test(const unsigned int /*n_q*/)
 {}
 
 template <>

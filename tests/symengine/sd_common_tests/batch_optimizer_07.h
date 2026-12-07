@@ -118,7 +118,7 @@ struct CoupledFunction
   }
 
   static Tensor<2, dim, NumberType>
-  d2v_dot_v_dv_dv(const Tensor<1, dim, NumberType> &v)
+  d2v_dot_v_dv_dv(const Tensor<1, dim, NumberType> & /*v*/)
   {
     static const Tensor<2, dim, NumberType> I(unit_symmetric_tensor<dim>());
     return 2.0 * I;

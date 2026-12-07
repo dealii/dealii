@@ -166,7 +166,8 @@ NeumanBC<dim>::NeumanBC(const double c)
 
 template <int dim>
 double
-NeumanBC<dim>::value(const dealii::Point<dim> &point, const unsigned int) const
+NeumanBC<dim>::value(const dealii::Point<dim> & /*point*/,
+                     const unsigned int) const
 {
   return c;
 }

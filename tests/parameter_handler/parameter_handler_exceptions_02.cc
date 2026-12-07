@@ -28,7 +28,7 @@ std::string input = "set test_1 = 1\n"
 
 
 void
-check(const char *p)
+check()
 {
   ParameterHandler prm;
   prm.declare_entry("test_1", "0", Patterns::Integer(-1, 1));
@@ -74,7 +74,7 @@ main()
 {
   initlog();
 
-  check(SOURCE_DIR "/prm/parameter_handler_1.prm");
+  check();
 
   return 0;
 }

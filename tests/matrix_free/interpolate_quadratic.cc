@@ -55,7 +55,7 @@ public:
     return grad;
   }
   virtual SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int) const
+  hessian(const Point<dim> & /*p*/, const unsigned int) const
   {
     SymmetricTensor<2, dim> hess;
     for (unsigned int d = 0; d < dim; ++d)

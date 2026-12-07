@@ -399,7 +399,7 @@ test(const dealii::FE_Poly<dim> &fe)
 
   // fill dst vector
   matrix_free.template cell_loop<VectorType, VectorType>(
-    [&](const auto &, auto &dst, const auto &src, const auto range) {
+    [&](const auto &, auto &dst, const auto & /*src*/, const auto range) {
       for (unsigned int cell = range.first; cell < range.second; ++cell)
         {
           phi_m.reinit(cell);
@@ -422,7 +422,7 @@ test(const dealii::FE_Poly<dim> &fe)
 
   // read out dst vector and print cell solutions
   matrix_free.template loop_cell_centric<VectorType, VectorType>(
-    [&](const auto &, auto &dst, const auto &src, const auto range) {
+    [&](const auto &, auto &dst, const auto & /*src*/, const auto range) {
       for (unsigned int cell = range.first; cell < range.second; ++cell)
         {
           phi_m.reinit(cell);

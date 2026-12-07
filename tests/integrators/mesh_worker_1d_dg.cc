@@ -399,7 +399,7 @@ namespace Advection
 
   template <int dim>
   void
-  AdvectionProblem<dim>::output_results(int timestep) const
+  AdvectionProblem<dim>::output_results(int /*timestep*/) const
   {
     DataOut<dim> data_out;
     data_out.attach_dof_handler(dof_handler);

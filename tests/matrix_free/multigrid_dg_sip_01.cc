@@ -150,7 +150,7 @@ public:
   }
 
   number
-  el(const unsigned int row, const unsigned int col) const
+  el(const unsigned int /*row*/, const unsigned int /*col*/) const
   {
     AssertThrow(false,
                 ExcMessage("Matrix-free does not allow for entry access"));

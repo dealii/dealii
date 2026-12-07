@@ -96,14 +96,15 @@ public:
   {}
 
   double
-  value(const Point<1> &point, const unsigned int component = 0) const override
+  value(const Point<1> &point,
+        const unsigned int /*component*/ = 0) const override
   {
     return C * std::pow(point[0] - x_0, 2) + y_0;
   };
 
   Tensor<1, 1>
-  gradient(const Point<1>    &point,
-           const unsigned int component = 0) const override
+  gradient(const Point<1> &point,
+           const unsigned int /*component*/ = 0) const override
   {
     Tensor<1, 1> grad;
     grad[0] = 2 * C * (point[0] - x_0);
@@ -112,8 +113,8 @@ public:
   };
 
   SymmetricTensor<2, 1>
-  hessian(const Point<1>    &point,
-          const unsigned int component = 0) const override
+  hessian(const Point<1> & /*point*/,
+          const unsigned int /*component*/ = 0) const override
   {
     SymmetricTensor<2, 1> grad;
     grad[0][0] = 2 * C;

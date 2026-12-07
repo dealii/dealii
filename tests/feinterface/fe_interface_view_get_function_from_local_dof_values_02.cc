@@ -54,7 +54,7 @@ test_feiv_view(const Vector<double>          &solution,
 // Scalar view
 template <typename NumberType, int dim>
 void
-test_feiv_view(const Vector<double>             &solution,
+test_feiv_view(const Vector<double> & /*solution*/,
                const FEInterfaceValues<dim>     &fe_iv,
                const unsigned int               &n_q_points,
                const FEValuesExtractors::Scalar &extractor,
@@ -128,7 +128,7 @@ test_feiv_view(const Vector<double>             &solution,
 // Vector view
 template <typename NumberType, int dim>
 void
-test_feiv_view(const Vector<double>             &solution,
+test_feiv_view(const Vector<double> & /*solution*/,
                const FEInterfaceValues<dim>     &fe_iv,
                const unsigned int               &n_q_points,
                const FEValuesExtractors::Vector &extractor,

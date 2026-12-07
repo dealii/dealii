@@ -82,7 +82,7 @@ main()
   };
 
 
-  kinsol.setup_jacobian = [](const VectorType &u, const VectorType &F) {
+  kinsol.setup_jacobian = [](const VectorType &u, const VectorType & /*F*/) {
     // We don't do any kind of set-up in this program, but we can at least
     // say that we're here
     deallog << "Setting up Jacobian system at u=(" << u[0] << ',' << u[1] << ')'

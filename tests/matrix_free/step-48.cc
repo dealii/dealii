@@ -315,7 +315,7 @@ namespace Step48
 
   template <int dim>
   void
-  SineGordonProblem<dim>::output_results(const unsigned int timestep_number)
+  SineGordonProblem<dim>::output_results(const unsigned int /*timestep_number*/)
   {
     constraints.distribute(solution);
     solution.update_ghost_values();

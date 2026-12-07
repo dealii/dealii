@@ -85,12 +85,12 @@ public:
             // A and P are the same matrix if not otherwise specified
             // PETSc can compute a Jacobian by finite-differencing the residual
             // evaluation, and it can be selected at command line.
-            time_stepper.implicit_jacobian = [&](const real_type   t,
-                                                 const VectorType &y,
-                                                 const VectorType &y_dot,
-                                                 const real_type   shift,
-                                                 MatrixType       &A,
-                                                 MatrixType       &P) -> void {
+            time_stepper.implicit_jacobian = [&](const real_type t,
+                                                 const VectorType & /*y*/,
+                                                 const VectorType & /*y_dot*/,
+                                                 const real_type shift,
+                                                 MatrixType & /*A*/,
+                                                 MatrixType &P) -> void {
               deallog << "Evaluating implicit Jacobian at t=" << t << std::endl;
               P.set(0, 0, shift + kappa);
               P.compress(VectorOperation::insert);
@@ -102,10 +102,10 @@ public:
             // setting up the Jacobian system and solve for it.
             // In this example we only store the solver shift
             // during setup.
-            time_stepper.setup_jacobian = [&](const real_type   t,
-                                              const VectorType &y,
-                                              const VectorType &y_dot,
-                                              const real_type   shift) -> void {
+            time_stepper.setup_jacobian = [&](const real_type t,
+                                              const VectorType & /*y*/,
+                                              const VectorType & /*y_dot*/,
+                                              const real_type shift) -> void {
               deallog << "Setting up Jacobian at t=" << t << std::endl;
               myshift = shift;
             };
@@ -151,10 +151,10 @@ public:
         // this test
         if (setjac)
           {
-            time_stepper.explicit_jacobian = [&](const real_type   t,
-                                                 const VectorType &y,
-                                                 MatrixType       &A,
-                                                 MatrixType       &P) -> void {
+            time_stepper.explicit_jacobian = [&](const real_type t,
+                                                 const VectorType & /*y*/,
+                                                 MatrixType & /*A*/,
+                                                 MatrixType &P) -> void {
               deallog << "Evaluating explicit Jacobian at t=" << t << std::endl;
               P.set(0, 0, -kappa);
               P.compress(VectorOperation::insert);

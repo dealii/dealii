@@ -111,7 +111,8 @@ NeumanBC<dim>::NeumanBC(const double c)
 
 template <int dim>
 std::complex<double>
-NeumanBC<dim>::value(const dealii::Point<dim> &point, const unsigned int) const
+NeumanBC<dim>::value(const dealii::Point<dim> & /*point*/,
+                     const unsigned int) const
 {
   return std::complex<double>(0, c);
 }

@@ -97,35 +97,36 @@ test_point_to_point(const MatrixFree<dim, Number> &matrix_free)
   phi_remote_eval.gather_evaluate(src, EvaluationFlags::values);
 
   // 3) Access values at quadrature points
-  const auto boundary_function =
-    [&](const auto &data, auto &dst, const auto &src, const auto face_range) {
-      FEFaceEvaluation<dim, -1, 0, dim, Number> phi(matrix_free, true);
-      auto phi_remote = phi_remote_eval.get_data_accessor();
+  const auto boundary_function = [&](const auto & /*data*/,
+                                     auto & /*dst*/,
+                                     const auto & /*src*/,
+                                     const auto face_range) {
+    FEFaceEvaluation<dim, -1, 0, dim, Number> phi(matrix_free, true);
+    auto phi_remote = phi_remote_eval.get_data_accessor();
 
-      for (unsigned int face = face_range.first; face < face_range.second;
-           ++face)
-        {
-          if (matrix_free.get_boundary_id(face) == 1)
-            {
-              phi.reinit(face);
-              phi_remote.reinit(face);
+    for (unsigned int face = face_range.first; face < face_range.second; ++face)
+      {
+        if (matrix_free.get_boundary_id(face) == 1)
+          {
+            phi.reinit(face);
+            phi_remote.reinit(face);
 
-              for (unsigned int q : phi.quadrature_point_indices())
-                {
-                  const auto error =
-                    phi.quadrature_point(q) - phi_remote.get_value(q);
+            for (unsigned int q : phi.quadrature_point_indices())
+              {
+                const auto error =
+                  phi.quadrature_point(q) - phi_remote.get_value(q);
 
-                  // only consider active entries in global error
-                  for (unsigned int d = 0; d < dim; ++d)
-                    for (unsigned int v = 0;
-                         v < matrix_free.n_active_entries_per_face_batch(face);
-                         ++v)
-                      AssertThrow(std::abs(error[d][v]) < 1e-13,
-                                  ExcMessage("Error too large."));
-                }
-            }
-        }
-    };
+                // only consider active entries in global error
+                for (unsigned int d = 0; d < dim; ++d)
+                  for (unsigned int v = 0;
+                       v < matrix_free.n_active_entries_per_face_batch(face);
+                       ++v)
+                    AssertThrow(std::abs(error[d][v]) < 1e-13,
+                                ExcMessage("Error too large."));
+              }
+          }
+      }
+  };
 
   matrix_free.template loop<VectorType, VectorType>(
     {}, {}, boundary_function, dst, src, true);
@@ -184,43 +185,44 @@ test_nitsche_type_mortaring(const MatrixFree<dim, Number> &matrix_free)
   phi_remote_eval.gather_evaluate(src, EvaluationFlags::values);
 
   // 3) Access values at quadrature points
-  const auto boundary_function =
-    [&](const auto &data, auto &dst, const auto &src, const auto face_range) {
-      FEFacePointEvaluation<dim, dim, dim, Number> phi(
-        nm_mapping_info, matrix_free.get_dof_handler().get_fe());
-      auto phi_remote = phi_remote_eval.get_data_accessor();
+  const auto boundary_function = [&](const auto & /*data*/,
+                                     auto & /*dst*/,
+                                     const auto & /*src*/,
+                                     const auto face_range) {
+    FEFacePointEvaluation<dim, dim, dim, Number> phi(
+      nm_mapping_info, matrix_free.get_dof_handler().get_fe());
+    auto phi_remote = phi_remote_eval.get_data_accessor();
 
 
-      for (unsigned int face = face_range.first; face < face_range.second;
-           ++face)
-        {
-          if (matrix_free.get_boundary_id(face) == 1)
-            {
-              for (unsigned int v = 0;
-                   v < matrix_free.n_active_entries_per_face_batch(face);
-                   ++v)
-                {
-                  constexpr unsigned int n_lanes =
-                    VectorizedArray<Number>::size();
-                  phi.reinit(face * n_lanes + v);
-                  phi_remote.reinit(face * n_lanes + v);
+    for (unsigned int face = face_range.first; face < face_range.second; ++face)
+      {
+        if (matrix_free.get_boundary_id(face) == 1)
+          {
+            for (unsigned int v = 0;
+                 v < matrix_free.n_active_entries_per_face_batch(face);
+                 ++v)
+              {
+                constexpr unsigned int n_lanes =
+                  VectorizedArray<Number>::size();
+                phi.reinit(face * n_lanes + v);
+                phi_remote.reinit(face * n_lanes + v);
 
-                  for (unsigned int q : phi.quadrature_point_indices())
-                    {
-                      const auto             point = phi.quadrature_point(q);
-                      Tensor<1, dim, Number> temp;
-                      for (unsigned int i = 0; i < dim; ++i)
-                        temp[i] = point[i];
+                for (unsigned int q : phi.quadrature_point_indices())
+                  {
+                    const auto             point = phi.quadrature_point(q);
+                    Tensor<1, dim, Number> temp;
+                    for (unsigned int i = 0; i < dim; ++i)
+                      temp[i] = point[i];
 
-                      const auto error = temp - phi_remote.get_value(q);
-                      for (unsigned int d = 0; d < dim; ++d)
-                        AssertThrow(std::abs(error[d]) < 1e-13,
-                                    ExcMessage("Error too large."));
-                    }
-                }
-            }
-        }
-    };
+                    const auto error = temp - phi_remote.get_value(q);
+                    for (unsigned int d = 0; d < dim; ++d)
+                      AssertThrow(std::abs(error[d]) < 1e-13,
+                                  ExcMessage("Error too large."));
+                  }
+              }
+          }
+      }
+  };
 
   matrix_free.template loop<VectorType, VectorType>(
     {}, {}, boundary_function, dst, src, true);

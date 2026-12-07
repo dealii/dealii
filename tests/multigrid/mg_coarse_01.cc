@@ -612,7 +612,7 @@ namespace Step50
 
   template <int dim>
   void
-  LaplaceProblem<dim>::output_results(const unsigned int cycle) const
+  LaplaceProblem<dim>::output_results(const unsigned int /*cycle*/) const
   {}
 
 

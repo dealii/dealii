@@ -73,16 +73,18 @@ run_problem(const bool throw_recoverable_errors)
 
 
   stepper.explicit_function =
-    [&](double, const VectorType &y, VectorType &ydot) {
+    [&](double, const VectorType & /*y*/, VectorType &ydot) {
       ydot[0] = 1;
       ydot[1] = 2;
     };
 
   stepper.jacobian_times_vector = [&](const VectorType &v,
                                       VectorType       &Jv,
-                                      double            t,
-                                      const VectorType &y,
-                                      const VectorType &fy) { K.vmult(Jv, v); };
+                                      double /*t*/,
+                                      const VectorType & /*y*/,
+                                      const VectorType & /*fy*/) {
+    K.vmult(Jv, v);
+  };
 
   // Occasionally report a recoverable failure when solving with the mass
   // matrix to exercise ARKODE's recovery path.
@@ -133,26 +135,30 @@ run_problem(const bool throw_recoverable_errors)
   bool mass_preconditioner_solve_called = false;
   bool mass_preconditioner_setup_called = false;
 
-  stepper.mass_preconditioner_solve =
-    [&](double t, const VectorType &r, VectorType &z, double gamma, int lr) {
-      M_inv.vmult(z, r);
-      mass_preconditioner_solve_called = true;
-    };
+  stepper.mass_preconditioner_solve = [&](double /*t*/,
+                                          const VectorType &r,
+                                          VectorType       &z,
+                                          double /*gamma*/,
+                                          int /*lr*/) {
+    M_inv.vmult(z, r);
+    mass_preconditioner_solve_called = true;
+  };
 
-  stepper.mass_preconditioner_setup = [&](double t) {
+  stepper.mass_preconditioner_setup = [&](double /*t*/) {
     M_inv.invert(M);
     mass_preconditioner_setup_called = true;
   };
 
-  stepper.mass_times_vector = [&](const double      t,
+  stepper.mass_times_vector = [&](const double /*t*/,
                                   const VectorType &v,
                                   VectorType       &Mv) { M.vmult(Mv, v); };
 
 
-  ode.output_step =
-    [&](const double t, const VectorType &sol, const unsigned int step_number) {
-      deallog << t << ' ' << sol[0] << ' ' << sol[1] << std::endl;
-    };
+  ode.output_step = [&](const double      t,
+                        const VectorType &sol,
+                        const unsigned int /*step_number*/) {
+    deallog << t << ' ' << sol[0] << ' ' << sol[1] << std::endl;
+  };
 
   Vector<double> y(2);
   y[0] = 1;

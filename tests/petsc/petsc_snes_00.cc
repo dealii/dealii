@@ -75,7 +75,7 @@ main(int argc, char **argv)
     };
 
     // Test attaching a user-defined monitoring routine
-    solver.monitor = [&](const VectorType  &X,
+    solver.monitor = [&](const VectorType & /*X*/,
                          const unsigned int step,
                          const real_type    fval) -> void {
       out << "#    " << step << ": " << fval << std::endl;
@@ -112,7 +112,7 @@ main(int argc, char **argv)
     // will handle the case of users requesting Jacobian-free Newton
     // Krylov (i.e. using -snes_mf_operator)
     solver.jacobian =
-      [&](const VectorType &X, MatrixType &A, MatrixType &P) -> void {
+      [&](const VectorType &X, MatrixType & /*A*/, MatrixType &P) -> void {
       auto x    = X[0];
       auto y    = X[1];
       auto f0_x = 3 * std::pow(x - std::pow(y, 3) + 1, 2);

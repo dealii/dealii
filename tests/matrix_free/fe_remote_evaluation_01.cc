@@ -162,10 +162,10 @@ test_face_batches(const MatrixFree<dim, Number> &matrix_free,
       phi_remote_eval.gather_evaluate(src, EvaluationFlags::values);
 
       // 3) Access values at quadrature points
-      const auto boundary_function = [&](const auto &data,
-                                         auto       &dst,
-                                         const auto &src,
-                                         const auto  face_range) {
+      const auto boundary_function = [&](const auto & /*data*/,
+                                         auto & /*dst*/,
+                                         const auto & /*src*/,
+                                         const auto face_range) {
         FEFaceEvaluation<dim, -1, 0, dim, Number> phi(
           matrix_free, true, first_selected_comp, 0, first_selected_comp);
         auto phi_remote = phi_remote_eval.get_data_accessor();
@@ -304,10 +304,10 @@ test_cell_face_nos(const MatrixFree<dim, Number> &matrix_free,
       phi_remote_eval.gather_evaluate(src, EvaluationFlags::values);
 
       // 3) Access values at quadrature points
-      const auto boundary_function = [&](const auto &data,
-                                         auto       &dst,
-                                         const auto &src,
-                                         const auto  face_range) {
+      const auto boundary_function = [&](const auto & /*data*/,
+                                         auto & /*dst*/,
+                                         const auto & /*src*/,
+                                         const auto face_range) {
         FEFaceEvaluation<dim, -1, 0, dim, Number> phi(
           matrix_free, true, first_selected_comp, 0, first_selected_comp);
         auto phi_remote = phi_remote_eval.get_data_accessor();

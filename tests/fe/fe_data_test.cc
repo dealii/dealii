@@ -87,7 +87,7 @@ test_2d_3d(std::vector<FiniteElement<dim> *> &finite_elements)
 
 
 void
-test_2d_3d(std::vector<FiniteElement<1> *> &finite_elements)
+test_2d_3d(std::vector<FiniteElement<1> *> & /*finite_elements*/)
 {}
 
 

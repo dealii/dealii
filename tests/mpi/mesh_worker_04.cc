@@ -84,15 +84,15 @@ class DoNothingAssembler
 public:
   template <class DOFINFO>
   void
-  initialize_info(DOFINFO &info, bool face) const
+  initialize_info(DOFINFO & /*info*/, bool /*face*/) const
   {}
   template <class DOFINFO>
   void
-  assemble(const DOFINFO &info)
+  assemble(const DOFINFO & /*info*/)
   {}
   template <class DOFINFO>
   void
-  assemble(const DOFINFO &info1, const DOFINFO &info2)
+  assemble(const DOFINFO & /*info1*/, const DOFINFO & /*info2*/)
   {}
 };
 

@@ -43,8 +43,8 @@ monitor_norm(const unsigned int    iteration,
 
 
 SolverControl::State
-monitor_mean(const unsigned int    iteration,
-             const double          check_value,
+monitor_mean(const unsigned int /*iteration*/,
+             const double /*check_value*/,
              const Vector<double> &current_iterate)
 {
   deallog << "   Mean=" << current_iterate.mean_value() << std::endl;

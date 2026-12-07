@@ -419,7 +419,7 @@ Laplace<dim>::solve()
 
 template <int dim>
 void
-Laplace<dim>::refine_grid(const unsigned int cycle)
+Laplace<dim>::refine_grid(const unsigned int /*cycle*/)
 {
   pcout << "Refining mesh..." << std::endl;
 

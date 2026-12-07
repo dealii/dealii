@@ -41,7 +41,7 @@ public:
     //   x_dot = x
     //   z = x
     // with y = (x,z)
-    implicit_function = [&](const real_type   t,
+    implicit_function = [&](const real_type /*t*/,
                             const VectorType &y,
                             const VectorType &y_dot,
                             VectorType       &res) -> void {

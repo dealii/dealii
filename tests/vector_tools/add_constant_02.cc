@@ -55,7 +55,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int c) const
+  value(const Point<dim> & /*p*/, const unsigned int c) const
   {
     if (c == dim)
       return 1.0;

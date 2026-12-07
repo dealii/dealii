@@ -98,17 +98,20 @@ main()
     };
 
 
-  stepper.jacobian_times_vector_setup =
-    [&](SUNDIALS::realtype t, const VectorType &y, const VectorType &fy) {
-      J       = 0;
-      J(2, 2) = -1.0 / eps;
-    };
+  stepper.jacobian_times_vector_setup = [&](SUNDIALS::realtype /*t*/,
+                                            const VectorType & /*y*/,
+                                            const VectorType & /*fy*/) {
+    J       = 0;
+    J(2, 2) = -1.0 / eps;
+  };
 
   stepper.jacobian_times_vector = [&](const VectorType &v,
                                       VectorType       &Jv,
-                                      double            t,
-                                      const VectorType &y,
-                                      const VectorType &fy) { J.vmult(Jv, v); };
+                                      double /*t*/,
+                                      const VectorType & /*y*/,
+                                      const VectorType & /*fy*/) {
+    J.vmult(Jv, v);
+  };
 
   stepper.solve_linearized_system =
     [&](SUNDIALS::SundialsOperator<VectorType>       &op,
@@ -124,34 +127,35 @@ main()
   bool jacobian_preconditioner_setup_called = false;
   bool jacobian_preconditioner_solve_called = false;
 
-  stepper.jacobian_preconditioner_setup = [&](double            t,
-                                              const VectorType &y,
-                                              const VectorType &fy,
-                                              int               jok,
-                                              int              &jcur,
-                                              double            gamma) {
+  stepper.jacobian_preconditioner_setup = [&](double /*t*/,
+                                              const VectorType & /*y*/,
+                                              const VectorType & /*fy*/,
+                                              int /*jok*/,
+                                              int & /*jcur*/,
+                                              double /*gamma*/) {
     jacobian_preconditioner_setup_called = true;
   };
 
-  stepper.jacobian_preconditioner_solve = [&](double            t,
-                                              const VectorType &y,
-                                              const VectorType &fy,
+  stepper.jacobian_preconditioner_solve = [&](double /*t*/,
+                                              const VectorType & /*y*/,
+                                              const VectorType & /*fy*/,
                                               const VectorType &r,
                                               VectorType       &z,
-                                              double            gamma,
-                                              double            delta,
-                                              int               lr) {
+                                              double /*gamma*/,
+                                              double /*delta*/,
+                                              int /*lr*/) {
     jacobian_preconditioner_solve_called = true;
 
     z = r;
   };
 
 
-  ode.output_step =
-    [&](const double t, const VectorType &sol, const unsigned int step_number) {
-      deallog << t << ' ' << sol[0] << ' ' << sol[1] << ' ' << sol[2]
-              << std::endl;
-    };
+  ode.output_step = [&](const double      t,
+                        const VectorType &sol,
+                        const unsigned int /*step_number*/) {
+    deallog << t << ' ' << sol[0] << ' ' << sol[1] << ' ' << sol[2]
+            << std::endl;
+  };
 
   // after 5.2.0 a special interpolation mode should be used for stiff problems
 #if DEAL_II_SUNDIALS_VERSION_GTE(5, 2, 0)

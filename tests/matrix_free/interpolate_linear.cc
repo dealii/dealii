@@ -39,7 +39,7 @@ public:
     return value;
   }
   virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int) const
+  gradient(const Point<dim> & /*p*/, const unsigned int) const
   {
     Tensor<1, dim> grad;
     grad[0] = 1.2;
@@ -48,7 +48,7 @@ public:
     return grad;
   }
   virtual SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int) const
+  hessian(const Point<dim> & /*p*/, const unsigned int) const
   {
     return SymmetricTensor<2, dim>();
   }

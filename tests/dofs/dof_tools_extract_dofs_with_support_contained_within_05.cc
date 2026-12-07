@@ -102,7 +102,7 @@ test(Refine cell_to_refine)
           }
         triangulation.signals.weight.connect(
           [](const typename Triangulation<dim>::cell_iterator &cell,
-             const CellStatus                                  status) {
+             const CellStatus /*status*/) {
             // Give left unrefined cell a larger weight such that the mesh
             // partitions right down the middle. Consequently, process 0 owns
             // the unrefined cell on the left and process 1 the four refined
@@ -124,7 +124,7 @@ test(Refine cell_to_refine)
 
         triangulation.signals.weight.connect(
           [](const typename Triangulation<dim>::cell_iterator &cell,
-             const CellStatus                                  status) {
+             const CellStatus /*status*/) {
             // Give right unrefined cell a larger weight such that the mesh
             // partitions right down the middle. Consequently, process 0 owns
             // the four refined cells on the left and process 1 the one

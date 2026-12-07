@@ -50,7 +50,7 @@ public:
   {}
 
   virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int /*component*/) const
   {
     return p[0] * p[0] + 2.0 * p[0] * p[1];
   }
@@ -73,7 +73,7 @@ public:
   {}
 
   virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int /*component*/) const
   {
     double val = 0.0;
     if (std::abs(p[1] - 1.0) < 1e-5)

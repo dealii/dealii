@@ -49,7 +49,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int /*component*/) const
   {
     const double distance = distance_sphere.value(p);
 

@@ -90,7 +90,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int /*component*/) const
   {
     const double v = p.distance(Point<dim>()) - 0.5;
 

@@ -39,7 +39,7 @@ public:
   }
 
   virtual double
-  value(const dealii::Point<dim> &p, const unsigned int component = 0) const
+  value(const dealii::Point<dim> &p, const unsigned int /*component*/ = 0) const
   {
     double l2_inverse = std::numeric_limits<double>::max();
 

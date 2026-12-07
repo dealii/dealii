@@ -457,7 +457,7 @@ namespace Step12
 
   template <int dim>
   void
-  AdvectionProblem<dim>::output_results(const unsigned int cycle) const
+  AdvectionProblem<dim>::output_results(const unsigned int /*cycle*/) const
   {
 #if false
 #  ifdef HEX

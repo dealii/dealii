@@ -55,7 +55,7 @@ struct FunctionsTestTensorScalarCoupled
   };
 
   static Tensor<4, dim, NumberType>
-  d2psi_dt_dt(const Tensor<2, dim, NumberType> &t, const NumberType &s)
+  d2psi_dt_dt(const Tensor<2, dim, NumberType> & /*t*/, const NumberType &s)
   {
     // Non-symmetric fourth order identity tensor
     static const SymmetricTensor<2, dim, NumberType> I(

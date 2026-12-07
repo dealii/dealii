@@ -116,7 +116,7 @@ public:
     const int dummy = 0;
 
     matrix_free.template cell_loop<VectorType, int>(
-      [&](const auto &data, auto &dst, const auto &, const auto range) {
+      [&](const auto & /*data*/, auto &dst, const auto &, const auto range) {
         FECellIntegrator phi(matrix_free, range);
         Tensor<1, dim>   value;
         for (unsigned int d = 0; d < dim; d++)
@@ -139,7 +139,7 @@ public:
   vmult(VectorType &dst, const VectorType &src) const
   {
     matrix_free.template loop<VectorType, VectorType>(
-      [&](const auto &data, auto &dst, const auto &src, const auto range) {
+      [&](const auto & /*data*/, auto &dst, const auto &src, const auto range) {
         FECellIntegrator phi(matrix_free, range);
 
         for (unsigned int cell = range.first; cell < range.second; ++cell)

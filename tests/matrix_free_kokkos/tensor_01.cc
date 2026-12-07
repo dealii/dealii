@@ -59,7 +59,7 @@ class Functor
 {
 public:
   DEAL_II_HOST_DEVICE void
-  operator()(const long n) const
+  operator()(const long /*n*/) const
   {
     test_tensor();
     test_symmetric_tensor();

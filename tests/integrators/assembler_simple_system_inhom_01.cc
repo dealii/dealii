@@ -88,7 +88,7 @@ public:
 
 template <int dim>
 double
-RightHandSide<dim>::value(const Point<dim>  &p,
+RightHandSide<dim>::value(const Point<dim> & /*p*/,
                           const unsigned int component) const
 {
   Assert(component == 0, ExcNotImplemented());
@@ -115,7 +115,7 @@ public:
 
 template <int dim>
 double
-BoundaryValues<dim>::value(const Point<dim>  &p,
+BoundaryValues<dim>::value(const Point<dim> & /*p*/,
                            const unsigned int component) const
 {
   Assert(component == 0, ExcNotImplemented());
@@ -142,8 +142,8 @@ public:
 
 template <int dim>
 double
-FluxBoundaryValues<dim>::value(const Point<dim>  &p,
-                               const unsigned int component) const
+FluxBoundaryValues<dim>::value(const Point<dim> & /*p*/,
+                               const unsigned int /*component*/) const
 {
   double val = 1; // g = 1
   return val;
@@ -167,7 +167,7 @@ public:
 
 template <int dim>
 Tensor<1, dim>
-Advection<dim>::value(const Point<dim> &p) const
+Advection<dim>::value(const Point<dim> & /*p*/) const
 {
   Point<dim> value; // beta = (1,0)^t
   value[0] = 1;
@@ -355,8 +355,8 @@ MatrixIntegrator<dim>::cell(
 template <int dim>
 void
 MatrixIntegrator<dim>::boundary(
-  MeshWorker::DoFInfo<dim>                  &dinfo,
-  typename MeshWorker::IntegrationInfo<dim> &info) const
+  MeshWorker::DoFInfo<dim> & /*dinfo*/,
+  typename MeshWorker::IntegrationInfo<dim> & /*info*/) const
 {}
 
 

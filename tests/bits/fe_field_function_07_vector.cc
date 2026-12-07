@@ -53,7 +53,8 @@ public:
   }
 
   virtual void
-  vector_gradient(const Point<dim> &p, std::vector<Tensor<1, dim>> &v) const
+  vector_gradient(const Point<dim> & /*p*/,
+                  std::vector<Tensor<1, dim>> &v) const
   {
     v[0]    = 0;
     v[1]    = 0;

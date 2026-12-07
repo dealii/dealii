@@ -195,7 +195,7 @@ public:
 
 template <int dim>
 double
-Coefficient<dim>::value(const Point<dim> &p, const unsigned int) const
+Coefficient<dim>::value(const Point<dim> & /*p*/, const unsigned int) const
 {
   //  if (p.square() < 0.5*0.5)
   //    return 20;
@@ -491,7 +491,7 @@ LaplaceProblem<dim>::assemble_multigrid(bool use_mw)
 
 template <int dim>
 void
-LaplaceProblem<dim>::solve(bool use_mw)
+LaplaceProblem<dim>::solve(bool /*use_mw*/)
 {
   MGTransferPrebuilt<Vector<double>> mg_transfer(mg_constrained_dofs);
   mg_transfer.build(mg_dof_handler);

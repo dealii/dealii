@@ -59,7 +59,8 @@ myIntegrator<dim>::cell(MeshWorker::DoFInfo<dim> &info, CellInfo &) const
 
 template <int dim>
 void
-myIntegrator<dim>::boundary(MeshWorker::DoFInfo<dim> &info, CellInfo &) const
+myIntegrator<dim>::boundary(MeshWorker::DoFInfo<dim> & /*info*/,
+                            CellInfo &) const
 {
   // deallog << "B cell = " << info.cell->id() << " face = " << info.face_number
   // << std::endl;
@@ -84,15 +85,15 @@ class DoNothingAssembler
 public:
   template <class DOFINFO>
   void
-  initialize_info(DOFINFO &info, bool face) const
+  initialize_info(DOFINFO & /*info*/, bool /*face*/) const
   {}
   template <class DOFINFO>
   void
-  assemble(const DOFINFO &info)
+  assemble(const DOFINFO & /*info*/)
   {}
   template <class DOFINFO>
   void
-  assemble(const DOFINFO &info1, const DOFINFO &info2)
+  assemble(const DOFINFO & /*info1*/, const DOFINFO & /*info2*/)
   {}
 };
 

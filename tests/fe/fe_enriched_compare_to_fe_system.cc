@@ -64,13 +64,13 @@ public:
   {}
 
   virtual double
-  value(const Point<dim> &point, const unsigned int component = 0) const
+  value(const Point<dim> &point, const unsigned int /*component*/ = 0) const
   {
     return std::exp(-point.norm());
   }
 
   virtual Tensor<1, dim>
-  gradient(const Point<dim> &point, const unsigned int component = 0) const
+  gradient(const Point<dim> &point, const unsigned int /*component*/ = 0) const
   {
     Tensor<1, dim> res = point;
     Assert(point.norm() > 0,
@@ -80,7 +80,7 @@ public:
   }
 
   virtual SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int component = 0) const
+  hessian(const Point<dim> &p, const unsigned int /*component*/ = 0) const
   {
     Tensor<1, dim> dir = p;
     const double   r   = dir.norm();
