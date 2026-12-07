@@ -257,7 +257,8 @@ main()
          ExcMessage("Computation incorrect: First derivative of f"));
   Assert(std::fabs(d2f_dx_dx - d2f_dx_dx_ad) < tol &&
            std::fabs(d2f_dy_dy - d2f_dy_dy_ad) < tol &&
-           std::fabs(d2f_dy_dx - d2f_dy_dx_ad) < tol,
+           std::fabs(d2f_dy_dx - d2f_dy_dx_ad) < tol &&
+           std::fabs(d2f_dy_dx - d2f_dx_dy_ad) < tol,
          ExcMessage("Computation incorrect: Second derivative of f"));
   Assert(std::fabs(g - g_ad) < tol,
          ExcMessage("Computation incorrect: Value of g"));
@@ -265,7 +266,8 @@ main()
          ExcMessage("Computation incorrect: First derivative of g"));
   Assert(std::fabs(d2g_dx_dx - d2g_dx_dx_ad) < tol &&
            std::fabs(d2g_dy_dy - d2g_dy_dy_ad) < tol &&
-           std::fabs(d2g_dy_dx - d2g_dy_dx_ad) < tol,
+           std::fabs(d2g_dy_dx - d2g_dy_dx_ad) < tol &&
+           std::fabs(d2g_dy_dx - d2g_dx_dy_ad) < tol,
          ExcMessage("Computation incorrect: Second derivative of g"));
   Assert(std::fabs(h - h_ad) < tol,
          ExcMessage("Computation incorrect: Value of h"));
@@ -273,7 +275,8 @@ main()
          ExcMessage("Computation incorrect: First derivative of h"));
   Assert(std::fabs(d2h_dx_dx - d2h_dx_dx_ad) < tol &&
            std::fabs(d2h_dy_dy - d2h_dy_dy_ad) < tol &&
-           std::fabs(d2h_dy_dx - d2h_dy_dx_ad) < tol,
+           std::fabs(d2h_dy_dx - d2h_dy_dx_ad) < tol &&
+           std::fabs(d2h_dy_dx - d2h_dx_dy_ad) < tol,
          ExcMessage("Computation incorrect: Second derivative of h"));
 
   deallog << "OK" << std::endl;
