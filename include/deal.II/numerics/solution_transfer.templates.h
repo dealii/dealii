@@ -360,6 +360,30 @@ SolutionTransfer<dim, VectorType, spacedim>::pack_callback(
     cell_dof_values.get();
   dof_values.resize(input_vectors.size());
 
+  // We interpolate the parent's values from its children on this process,
+  // so all children must be locally owned. parallel::distributed and the
+  // built-in partitioners of parallel::shared guarantee this, but a custom
+  // partition of a parallel::shared triangulation might not do so. So let's
+  // check for this. (Without artificial cells, every process packs every
+  // cell, so the check does not apply.)
+  if constexpr (running_in_debug_mode())
+    {
+      if (status == CellStatus::children_will_be_coarsened)
+        {
+          const auto shared_tria = dynamic_cast<
+            const parallel::shared::Triangulation<dim, spacedim> *>(
+            &dof_handler->get_triangulation());
+          if (shared_tria == nullptr || shared_tria->with_artificial_cells())
+            for (const auto &child : cell->child_iterators())
+              Assert(child->is_locally_owned(),
+                     ExcMessage(
+                       "All children of a cell that is coarsened must be "
+                       "owned by the same process. If you use a custom "
+                       "partition for a parallel::shared::Triangulation, "
+                       "it has to assign such siblings to one process."));
+        }
+    }
+
   unsigned int fe_index = 0;
   if (dof_handler->has_hp_capabilities())
     {
@@ -483,14 +507,40 @@ SolutionTransfer<dim, VectorType, spacedim>::unpack_callback(
         "The transferred data was packed with a different number of dofs than "
         "the currently registered FE object assigned to the DoFHandler has."));
 
+  Vector<typename VectorType::value_type> child_values(
+    cell->is_active() ? 0 : dofs_per_cell);
+
+  // When averaging, only add to locally owned cells. The contributions of
+  // all other cells are added by the processes that own them.
+  const auto distribute =
+    [&](const Vector<typename VectorType::value_type> &local_values,
+        VectorType                                    &vector) {
+      if (cell->is_active())
+        {
+          if (cell->is_locally_owned())
+            cell->distribute_local_to_global_by_interpolation(local_values,
+                                                              vector,
+                                                              fe_index);
+          return;
+        }
+
+      const auto &fe = dof_handler->get_fe(fe_index);
+      for (unsigned int c = 0; c < cell->n_children(); ++c)
+        if (cell->child(c)->is_locally_owned())
+          {
+            fe.get_prolongation_matrix(c, cell->refinement_case())
+              .vmult(child_values, local_values);
+            cell->child(c)->distribute_local_to_global_by_interpolation(
+              child_values, vector, fe_index);
+          }
+    };
+
   // distribute data for each registered vector on mesh
   auto it_input  = cell_dof_values.cbegin();
   auto it_output = all_out.begin();
   for (; it_input != cell_dof_values.cend(); ++it_input, ++it_output)
     if (average_values)
-      cell->distribute_local_to_global_by_interpolation(*it_input,
-                                                        *(*it_output),
-                                                        fe_index);
+      distribute(*it_input, *(*it_output));
     else
       cell->set_dof_values_by_interpolation(*it_input,
                                             *(*it_output),
@@ -504,9 +554,7 @@ SolutionTransfer<dim, VectorType, spacedim>::unpack_callback(
       auto &ones = cell_dof_values.back();
       ones       = 1.0;
 
-      cell->distribute_local_to_global_by_interpolation(ones,
-                                                        valence,
-                                                        fe_index);
+      distribute(ones, valence);
     }
 }
 

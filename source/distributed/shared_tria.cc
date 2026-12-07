@@ -25,7 +25,13 @@
 
 #include <deal.II/lac/sparsity_tools.h>
 
+#include <algorithm>
+#include <cstdint>
+#include <map>
+#include <set>
+#include <tuple>
 #include <type_traits>
+#include <vector>
 
 
 DEAL_II_NAMESPACE_OPEN
@@ -154,6 +160,13 @@ namespace parallel
           AssertThrow(false, ExcInternalError());
         }
 
+      // With artificial cells, data attached to cells is only packed on
+      // locally owned cells. Children that are coarsened therefore need to
+      // have the same owner. A custom partition has to ensure this itself.
+      if (allow_artificial_cells &&
+          partition_settings != partition_custom_signal)
+        group_siblings();
+
       // do not partition multigrid levels if user is
       // defining a custom partition
       if ((settings & construct_multigrid_hierarchy) &&
@@ -192,6 +205,69 @@ namespace parallel
                 Utilities::MPI::sum(n_my_cells, this->get_mpi_communicator());
               Assert(total_cells == this->n_cells(),
                      ExcMessage("Not all cells are assigned to a processor."));
+            }
+        }
+    }
+
+
+
+    template <int dim, int spacedim>
+    DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+    void Triangulation<dim, spacedim>::group_siblings()
+    {
+      // Keep track of the number of active cells owned by each process, so
+      // that ties are broken in favor of the process with fewer cells.
+      // Otherwise, ties would always be resolved in favor of the process
+      // with the lowest rank and the partition would become unbalanced.
+      std::vector<unsigned int> n_owned_cells(this->n_subdomains, 0);
+      for (const auto &cell : this->active_cell_iterators())
+        ++n_owned_cells[cell->subdomain_id()];
+
+      // Sort candidates by the number of children they own (descending),
+      // then by the number of cells they own overall (ascending):
+      const auto better_owner = [&n_owned_cells](const auto &a, const auto &b) {
+        if (a.second != b.second)
+          return a.second > b.second;
+        if (n_owned_cells[a.first] != n_owned_cells[b.first])
+          return n_owned_cells[a.first] < n_owned_cells[b.first];
+        return a.first < b.first;
+      };
+
+      std::vector<std::pair<types::subdomain_id, unsigned int>> n_children;
+      for (const auto &cell : this->cell_iterators())
+        {
+          const auto children = cell->child_iterators();
+          if (cell->is_active() || !std::all_of(children.begin(),
+                                                children.end(),
+                                                [](const auto &child) {
+                                                  return child->is_active();
+                                                }))
+            continue;
+
+          n_children.clear();
+          for (const auto &child : children)
+            {
+              const auto it =
+                std::find_if(n_children.begin(),
+                             n_children.end(),
+                             [&child](const auto &entry) {
+                               return entry.first == child->subdomain_id();
+                             });
+              if (it == n_children.end())
+                n_children.emplace_back(child->subdomain_id(), 1);
+              else
+                ++it->second;
+            }
+
+          const types::subdomain_id owner =
+            std::min_element(n_children.begin(), n_children.end(), better_owner)
+              ->first;
+
+          for (const auto &child : children)
+            {
+              --n_owned_cells[child->subdomain_id()];
+              ++n_owned_cells[owner];
+              child->set_subdomain_id(owner);
             }
         }
     }
@@ -449,6 +525,103 @@ namespace parallel
       dealii::Triangulation<dim, spacedim>::execute_coarsening_and_refinement();
       partition();
       this->update_number_cache();
+
+      if (allow_artificial_cells &&
+          this->cell_attached_data.n_attached_data_sets > 0)
+        execute_transfer();
+    }
+
+
+
+    template <int dim, int spacedim>
+    DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+    void Triangulation<dim, spacedim>::execute_transfer()
+    {
+      auto &serializer = this->data_serializer;
+
+      const unsigned int size_fixed = serializer.sizes_fixed_cumulative.back();
+      const bool         variable_size = serializer.variable_size_data_stored;
+
+      // For every receiving process: the levels and indices of the cells,
+      // followed by the fixed size data, the sizes of the variable size
+      // data, and the variable size data of these cells.
+      using Message = std::tuple<std::vector<std::uint8_t>,
+                                 std::vector<int>,
+                                 std::vector<char>,
+                                 std::vector<int>,
+                                 std::vector<char>>;
+      std::map<unsigned int, Message> messages;
+
+      // local_cell_relations holds the cells packed by this process. For
+      // refined cells it holds the first child, for coarsened cells the
+      // parent.
+      auto data_variable = serializer.src_data_variable.cbegin();
+      for (unsigned int i = 0; i < this->local_cell_relations.size(); ++i)
+        {
+          const auto &[cell, status] = this->local_cell_relations[i];
+
+          std::set<types::subdomain_id> receivers;
+          if (status == CellStatus::cell_will_be_refined)
+            for (const auto &child : cell->parent()->child_iterators())
+              receivers.insert(
+                true_subdomain_ids_of_cells[child->active_cell_index()]);
+          else if (status != CellStatus::cell_invalid)
+            receivers.insert(
+              true_subdomain_ids_of_cells[cell->active_cell_index()]);
+
+          const auto data_fixed =
+            serializer.src_data_fixed.cbegin() + i * size_fixed;
+          const int size_variable =
+            variable_size ? serializer.src_sizes_variable[i] : 0;
+
+          for (const auto receiver : receivers)
+            {
+              auto &[cell_levels, cell_indices, fixed, sizes, data] =
+                messages[receiver];
+              cell_levels.push_back(cell->level());
+              cell_indices.push_back(cell->index());
+              fixed.insert(fixed.end(), data_fixed, data_fixed + size_fixed);
+              if (variable_size)
+                {
+                  sizes.push_back(size_variable);
+                  data.insert(data.end(),
+                              data_variable,
+                              data_variable + size_variable);
+                }
+            }
+
+          data_variable += size_variable;
+        }
+
+      const auto received =
+        Utilities::MPI::some_to_some(this->get_mpi_communicator(), messages);
+
+      // Rebuild the cell relations and the receive buffers in the order of
+      // the received messages. The cell status is part of the fixed size
+      // data.
+      this->local_cell_relations.clear();
+      serializer.dest_data_fixed.clear();
+      serializer.dest_sizes_variable.clear();
+      serializer.dest_data_variable.clear();
+      for (const auto &[sender, message] : received)
+        {
+          const auto &[cell_levels, cell_indices, fixed, sizes, data] = message;
+          for (unsigned int i = 0; i < cell_levels.size(); ++i)
+            {
+              const cell_iterator cell(this, cell_levels[i], cell_indices[i]);
+              this->local_cell_relations.emplace_back(cell,
+                                                      CellStatus::cell_invalid);
+            }
+          serializer.dest_data_fixed.insert(serializer.dest_data_fixed.end(),
+                                            fixed.begin(),
+                                            fixed.end());
+          serializer.dest_sizes_variable.insert(
+            serializer.dest_sizes_variable.end(), sizes.begin(), sizes.end());
+          serializer.dest_data_variable.insert(
+            serializer.dest_data_variable.end(), data.begin(), data.end());
+        }
+
+      serializer.unpack_cell_status(this->local_cell_relations);
     }
 
 
