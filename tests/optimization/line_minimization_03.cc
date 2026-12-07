@@ -182,7 +182,7 @@ test()
 
 
 int
-main(int argc, char **argv)
+main()
 {
   std::ofstream logfile("output");
   deallog.attach(logfile, /*do not print job id*/ false);

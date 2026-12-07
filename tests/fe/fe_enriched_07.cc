@@ -192,7 +192,7 @@ test6(const bool         do_href,
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4) << std::fixed;

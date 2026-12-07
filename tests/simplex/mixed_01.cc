@@ -23,7 +23,7 @@
 // wedges and pyramids.
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

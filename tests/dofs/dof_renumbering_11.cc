@@ -73,7 +73,7 @@ test(const unsigned int fe_degree, unsigned int n_components)
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

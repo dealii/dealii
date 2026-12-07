@@ -326,7 +326,7 @@ namespace Step36
 } // namespace Step36
 
 int
-main(int argc, char **argv)
+main()
 {
   try
     {

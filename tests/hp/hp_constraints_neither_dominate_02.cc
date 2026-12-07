@@ -303,7 +303,7 @@ test2cells(const FiniteElement<dim> &fe_0,
   dof_handler.clear();
 }
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4);

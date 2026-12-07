@@ -46,7 +46,7 @@ test(TriangulationType &triangulation)
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

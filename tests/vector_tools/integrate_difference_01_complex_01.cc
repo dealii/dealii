@@ -114,7 +114,7 @@ test()
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   test<2>();

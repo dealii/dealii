@@ -29,7 +29,7 @@
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   const unsigned int dim = 3;

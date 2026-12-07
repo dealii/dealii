@@ -207,7 +207,7 @@ do_test(unsigned int degree)
 }
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
 

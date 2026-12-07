@@ -58,7 +58,7 @@ test(const unsigned int ref = 2, const unsigned int n_points = 10)
 }
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

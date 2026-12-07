@@ -117,7 +117,7 @@ test(const unsigned int flag)
 }
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

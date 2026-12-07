@@ -209,7 +209,7 @@ Step4<dim>::run()
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog(true);
 

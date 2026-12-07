@@ -143,7 +143,7 @@ test(const bool apply_constrains, const unsigned int hp)
 }
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
 

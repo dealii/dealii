@@ -38,7 +38,7 @@ test(const int n_refinements, const int n_partitions, const bool blocked)
 }
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
 
