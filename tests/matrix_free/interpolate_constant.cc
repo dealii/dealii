@@ -30,18 +30,18 @@ template <int dim>
 class CompareFunction : public Function<dim>
 {
 public:
-  virtual double
-  value(const Point<dim> &p, const unsigned int) const
+  double
+  value(const Point<dim> &p, const unsigned int) const override
   {
     return 1;
   }
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int) const
+  Tensor<1, dim>
+  gradient(const Point<dim> &p, const unsigned int) const override
   {
     return Tensor<1, dim>();
   }
-  virtual SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int) const
+  SymmetricTensor<2, dim>
+  hessian(const Point<dim> &p, const unsigned int) const override
   {
     return SymmetricTensor<2, dim>();
   }

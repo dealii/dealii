@@ -56,7 +56,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     if (p.distance(Point<dim>()) < 1e-8)
       return 0.0;
@@ -74,7 +74,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     (void)p;
     (void)component;

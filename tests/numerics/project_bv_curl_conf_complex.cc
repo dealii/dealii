@@ -34,8 +34,9 @@ class BoundaryFunction : public Function<dim, std::complex<double>>
 {
 public:
   BoundaryFunction();
-  virtual void
-  vector_value(const Point<dim> &p, Vector<std::complex<double>> &values) const;
+  void
+  vector_value(const Point<dim>             &p,
+               Vector<std::complex<double>> &values) const override;
 };
 
 template <int dim>

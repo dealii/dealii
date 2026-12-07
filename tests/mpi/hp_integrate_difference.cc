@@ -84,7 +84,7 @@ class CheckFunction : public Function<dim>
 {
 public:
   double
-  value(const Point<dim> &p, const unsigned int) const
+  value(const Point<dim> &p, const unsigned int) const override
   {
     const double x = p[0];
     const double y = p[1];

@@ -195,11 +195,11 @@ namespace Step18
   {
   public:
     BodyForce();
-    virtual void
-    vector_value(const Point<dim> &p, Vector<double> &values) const;
-    virtual void
+    void
+    vector_value(const Point<dim> &p, Vector<double> &values) const override;
+    void
     vector_value_list(const std::vector<Point<dim>> &points,
-                      std::vector<Vector<double>>   &value_list) const;
+                      std::vector<Vector<double>>   &value_list) const override;
   };
   template <int dim>
   BodyForce<dim>::BodyForce()
@@ -234,11 +234,11 @@ namespace Step18
   public:
     IncrementalBoundaryValues(const double present_time,
                               const double present_timestep);
-    virtual void
-    vector_value(const Point<dim> &p, Vector<double> &values) const;
-    virtual void
+    void
+    vector_value(const Point<dim> &p, Vector<double> &values) const override;
+    void
     vector_value_list(const std::vector<Point<dim>> &points,
-                      std::vector<Vector<double>>   &value_list) const;
+                      std::vector<Vector<double>>   &value_list) const override;
 
   private:
     const double velocity;

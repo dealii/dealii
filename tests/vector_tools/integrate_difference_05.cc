@@ -53,7 +53,7 @@ public:
   {}
 
   void
-  vector_value(const Point<dim> &p, Vector<double> &values) const
+  vector_value(const Point<dim> &p, Vector<double> &values) const override
   {
     switch (dim)
       {

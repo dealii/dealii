@@ -35,7 +35,7 @@ class Explicit : public OperatorBase
 public:
   Explicit(const FullMatrix<double> &matrix);
   void
-  operator()(AnyData &out, const AnyData &in);
+  operator()(AnyData &out, const AnyData &in) override;
 
 private:
   ObserverPointer<const FullMatrix<double>, Explicit> matrix;
@@ -48,7 +48,7 @@ class Implicit : public OperatorBase
 public:
   Implicit(const FullMatrix<double> &matrix);
   void
-  operator()(AnyData &out, const AnyData &in);
+  operator()(AnyData &out, const AnyData &in) override;
 
 private:
   ObserverPointer<const FullMatrix<double>, Implicit> matrix;

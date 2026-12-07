@@ -43,8 +43,8 @@ template <int dim>
 class F : public Function<dim>
 {
 public:
-  virtual double
-  value(const Point<dim> &p, const unsigned int = 0) const
+  double
+  value(const Point<dim> &p, const unsigned int = 0) const override
   {
     double s = 1;
     for (unsigned int i = 0; i < dim; ++i)

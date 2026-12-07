@@ -95,8 +95,8 @@ template <int dim>
 class BoundaryFunction : public Function<dim>
 {
 public:
-  virtual double
-  value(const Point<dim> &p, const unsigned int) const
+  double
+  value(const Point<dim> &p, const unsigned int) const override
   {
     return p[0] + 0.2 * p[1];
   }

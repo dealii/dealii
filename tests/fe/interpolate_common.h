@@ -93,7 +93,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int c) const
+  value(const Point<dim> &p, const unsigned int c) const override
   {
     double result = 1.;
     for (unsigned int d = 0; d < dim; ++d)
@@ -105,7 +105,7 @@ public:
   void
   value_list(const std::vector<Point<dim>> &points,
              std::vector<double>           &values,
-             const unsigned int             c) const
+             const unsigned int             c) const override
   {
     Assert(values.size() == points.size(),
            ExcDimensionMismatch(values.size(), points.size()));
@@ -123,7 +123,7 @@ public:
 
   void
   vector_value_list(const std::vector<Point<dim>> &points,
-                    std::vector<Vector<double>>   &values) const
+                    std::vector<Vector<double>>   &values) const override
   {
     Assert(values.size() == points.size(),
            ExcDimensionMismatch(values.size(), points.size()));
@@ -168,7 +168,7 @@ public:
   }
 
   double
-  value(const Point<dim> &p, const unsigned int c) const
+  value(const Point<dim> &p, const unsigned int c) const override
   {
     return poly->value(p, 0) + c;
   }
@@ -176,7 +176,7 @@ public:
   void
   value_list(const std::vector<Point<dim>> &points,
              std::vector<double>           &values,
-             const unsigned int             c) const
+             const unsigned int             c) const override
   {
     Assert(values.size() == points.size(),
            ExcDimensionMismatch(values.size(), points.size()));
@@ -191,7 +191,7 @@ public:
 
   void
   vector_value_list(const std::vector<Point<dim>> &points,
-                    std::vector<Vector<double>>   &values) const
+                    std::vector<Vector<double>>   &values) const override
   {
     Assert(values.size() == points.size(),
            ExcDimensionMismatch(values.size(), points.size()));

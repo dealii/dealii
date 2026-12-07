@@ -65,8 +65,8 @@ public:
     , q(q)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  double
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     Assert((component == 0) && (this->n_components == 1), ExcInternalError());
     double val = 0;
@@ -77,8 +77,8 @@ public:
   }
 
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &v) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &v) const override
   {
     for (unsigned int c = 0; c < v.size(); ++c)
       {

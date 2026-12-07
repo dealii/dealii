@@ -41,14 +41,14 @@ public:
     , names(names)
   {}
 
-  virtual const std::vector<::DataOutBase::Patch<dim, spacedim>> &
-  get_patches() const
+  const std::vector<::DataOutBase::Patch<dim, spacedim>> &
+  get_patches() const override
   {
     return patches;
   }
 
-  virtual std::vector<std::string>
-  get_dataset_names() const
+  std::vector<std::string>
+  get_dataset_names() const override
   {
     return names;
   }

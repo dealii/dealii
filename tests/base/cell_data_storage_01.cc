@@ -45,7 +45,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int comp = 0) const
+  value(const Point<dim> &p, const unsigned int comp = 0) const override
   {
     const double x = p[0];
     const double y = p[1];

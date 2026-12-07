@@ -71,8 +71,8 @@ template <int dim>
 class HardManufacturedSolution : public Function<dim>
 {
 public:
-  virtual double
-  value(const Point<dim> &point, const unsigned int) const
+  double
+  value(const Point<dim> &point, const unsigned int) const override
   {
     const double &x = point[0];
     const double &y = point[1];
@@ -91,8 +91,8 @@ template <int dim>
 class HardManufacturedForcing : public Function<dim>
 {
 public:
-  virtual double
-  value(const Point<dim> &point, const unsigned int) const
+  double
+  value(const Point<dim> &point, const unsigned int) const override
   {
     const double &x = point[0];
     const double &y = point[1];
@@ -129,7 +129,8 @@ public:
   {}
 
   double
-  value(const Point<dim> &point, const unsigned int component = 0) const
+  value(const Point<dim>  &point,
+        const unsigned int component = 0) const override
   {
     switch (component)
       {
@@ -156,7 +157,8 @@ public:
   {}
 
   double
-  value(const Point<dim> &point, const unsigned int component = 0) const
+  value(const Point<dim>  &point,
+        const unsigned int component = 0) const override
   {
     switch (component)
       {

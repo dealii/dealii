@@ -45,7 +45,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int comp) const
+  value(const Point<dim> &p, const unsigned int comp) const override
   {
     const double x = p[0];
     const double y = p[1];
@@ -70,7 +70,7 @@ struct MyData : public MyDataBase
   double value2;
 
   unsigned int
-  number_of_values() const
+  number_of_values() const override
   {
     return 2;
   }
@@ -79,16 +79,16 @@ struct MyData : public MyDataBase
   MyData() {};
   virtual ~MyData() {};
 
-  virtual void
-  pack_values(std::vector<double> &scalars) const
+  void
+  pack_values(std::vector<double> &scalars) const override
   {
     Assert(scalars.size() == 2, ExcInternalError());
     scalars[0] = value1;
     scalars[1] = value2;
   }
 
-  virtual void
-  unpack_values(const std::vector<double> &scalars)
+  void
+  unpack_values(const std::vector<double> &scalars) override
   {
     Assert(scalars.size() == 2, ExcInternalError());
     value1 = scalars[0];

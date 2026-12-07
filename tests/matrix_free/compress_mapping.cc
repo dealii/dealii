@@ -181,22 +181,22 @@ class DeformedManifold : public ChartManifold<dim, dim, dim>
 public:
   DeformedManifold() = default;
 
-  virtual std::unique_ptr<Manifold<dim, dim>>
-  clone() const
+  std::unique_ptr<Manifold<dim, dim>>
+  clone() const override
   {
     return std::make_unique<DeformedManifold<dim>>();
   }
 
-  virtual Point<dim>
-  push_forward(const Point<dim> &chart_point) const
+  Point<dim>
+  push_forward(const Point<dim> &chart_point) const override
   {
     Point<dim> result = chart_point;
     result[0]         = std::tanh(2.0 * result[0]) / std::tanh(2.0);
     return result;
   }
 
-  virtual Point<dim>
-  pull_back(const Point<dim> &space_point) const
+  Point<dim>
+  pull_back(const Point<dim> &space_point) const override
   {
     Point<dim> result = space_point;
     result[0]         = 0.5 * std::atanh(result[0] * std::tanh(2.0));

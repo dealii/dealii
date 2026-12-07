@@ -257,9 +257,10 @@ public:
                                  update_gradients | update_quadrature_points)
   {}
 
-  virtual void
-  evaluate_scalar_field(const DataPostprocessorInputs::Scalar<dim> &input_data,
-                        std::vector<Vector<double>> &computed_quantities) const
+  void
+  evaluate_scalar_field(
+    const DataPostprocessorInputs::Scalar<dim> &input_data,
+    std::vector<Vector<double>> &computed_quantities) const override
   {
     AssertDimension(input_data.solution_gradients.size(),
                     computed_quantities.size());

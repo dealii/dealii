@@ -51,8 +51,8 @@ public:
     : Function<dim>(n_components)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override
   {
     double result = 1. + component;
     for (unsigned int d = 0; d < dim; ++d)

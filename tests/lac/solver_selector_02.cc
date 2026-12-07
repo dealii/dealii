@@ -27,8 +27,8 @@
 class MySolverControl : public SolverControl
 {
 public:
-  virtual State
-  check(const unsigned int step, const double)
+  State
+  check(const unsigned int step, const double) override
   {
     deallog << "MySolverControl " << step << std::endl;
     return SolverControl::check(step, 0);

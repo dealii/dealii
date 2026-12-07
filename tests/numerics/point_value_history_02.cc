@@ -52,13 +52,14 @@ class Postprocess : public DataPostprocessor<dim>
 {
 public:
   void
-  evaluate_vector_field(const DataPostprocessorInputs::Vector<dim> &inputs,
-                        std::vector<Vector<double>> &computed_quantities) const;
+  evaluate_vector_field(
+    const DataPostprocessorInputs::Vector<dim> &inputs,
+    std::vector<Vector<double>> &computed_quantities) const override;
 
   std::vector<std::string>
-  get_names() const;
+  get_names() const override;
   UpdateFlags
-  get_needed_update_flags() const;
+  get_needed_update_flags() const override;
   unsigned int
   n_output_variables() const;
 };

@@ -52,15 +52,15 @@ public:
     : Function<dim, VectorType::value_type>()
   {}
 
-  virtual VectorType::value_type
-  value(const Point<dim> &p, const unsigned int component = 0) const
+  VectorType::value_type
+  value(const Point<dim> &p, const unsigned int component = 0) const override
   {
     return (component + 1) * p.square() + 1;
   }
 
-  virtual void
+  void
   vector_value(const Point<dim>               &p,
-               Vector<VectorType::value_type> &values) const
+               Vector<VectorType::value_type> &values) const override
   {
     values(0) = value(p, 0);
   }

@@ -29,8 +29,9 @@ public:
     , center(center)
   {}
 
-  virtual double
-  value(const Point<dim> &point, const unsigned int component = 0) const;
+  double
+  value(const Point<dim>  &point,
+        const unsigned int component = 0) const override;
 
 private:
   const double     alpha;
@@ -57,11 +58,13 @@ public:
     , alpha(alpha)
     , center(center) {};
 
-  virtual double
-  value(const Point<dim> &point, const unsigned int component = 0) const;
+  double
+  value(const Point<dim>  &point,
+        const unsigned int component = 0) const override;
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &point, const unsigned int component = 0) const;
+  Tensor<1, dim>
+  gradient(const Point<dim>  &point,
+           const unsigned int component = 0) const override;
 
 private:
   const double     alpha;
@@ -98,13 +101,13 @@ public:
 
 private:
   void
-  setup_geometry();
+  setup_geometry() override;
   void
-  estimate_error();
+  estimate_error() override;
   void
-  mark_h_cells();
+  mark_h_cells() override;
   void
-  substitute_h_for_p();
+  substitute_h_for_p() override;
 
   hp::QCollection<dim - 1> quadrature_face;
 

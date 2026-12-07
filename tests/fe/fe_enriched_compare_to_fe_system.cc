@@ -63,14 +63,16 @@ public:
     : Function<dim>(1)
   {}
 
-  virtual double
-  value(const Point<dim> &point, const unsigned int component = 0) const
+  double
+  value(const Point<dim>  &point,
+        const unsigned int component = 0) const override
   {
     return std::exp(-point.norm());
   }
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &point, const unsigned int component = 0) const
+  Tensor<1, dim>
+  gradient(const Point<dim>  &point,
+           const unsigned int component = 0) const override
   {
     Tensor<1, dim> res = point;
     Assert(point.norm() > 0,
@@ -79,8 +81,8 @@ public:
     return res;
   }
 
-  virtual SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int component = 0) const
+  SymmetricTensor<2, dim>
+  hessian(const Point<dim> &p, const unsigned int component = 0) const override
   {
     Tensor<1, dim> dir = p;
     const double   r   = dir.norm();

@@ -46,17 +46,20 @@ public:
 
   void
   cell(MeshWorker::DoFInfo<dim, spacedim>                  &dinfo,
-       typename MeshWorker::IntegrationInfo<dim, spacedim> &info) const {};
+       typename MeshWorker::IntegrationInfo<dim, spacedim> &info)
+    const override {};
 
   void
   boundary(MeshWorker::DoFInfo<dim, spacedim>                  &dinfo,
-           typename MeshWorker::IntegrationInfo<dim, spacedim> &info) const {};
+           typename MeshWorker::IntegrationInfo<dim, spacedim> &info)
+    const override {};
 
   void
   face(MeshWorker::DoFInfo<dim, spacedim>                  &dinfo1,
        MeshWorker::DoFInfo<dim, spacedim>                  &dinfo2,
        typename MeshWorker::IntegrationInfo<dim, spacedim> &info1,
-       typename MeshWorker::IntegrationInfo<dim, spacedim> &info2) const {};
+       typename MeshWorker::IntegrationInfo<dim, spacedim> &info2)
+    const override {};
 };
 
 template <int dim, int spacedim>

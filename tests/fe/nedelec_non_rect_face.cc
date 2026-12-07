@@ -82,9 +82,9 @@ namespace Maxwell
   public:
     ExactSolution();
 
-    virtual void
+    void
     vector_value_list(const std::vector<Point<dim>> &points,
-                      std::vector<Vector<double>>   &values) const;
+                      std::vector<Vector<double>>   &values) const override;
 
 
     void

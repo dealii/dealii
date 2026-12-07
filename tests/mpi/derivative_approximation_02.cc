@@ -43,7 +43,7 @@ class Quadratic : public Function<dim>
 {
 public:
   double
-  value(const Point<dim> &p, const unsigned int) const
+  value(const Point<dim> &p, const unsigned int) const override
   {
     return p * p;
   }

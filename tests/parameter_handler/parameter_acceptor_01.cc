@@ -20,14 +20,14 @@ template <int dim>
 class Test : public ParameterAcceptor
 {
 public:
-  virtual void
-  declare_parameters(ParameterHandler &prm)
+  void
+  declare_parameters(ParameterHandler &prm) override
   {
     prm.declare_entry("A double", "0.0", Patterns::Double(), "Documentation");
   };
 
-  virtual void
-  parse_parameters(ParameterHandler &prm)
+  void
+  parse_parameters(ParameterHandler &prm) override
   {
     deallog << "Double: " << prm.get_double("A double") << std::endl;
   };

@@ -131,13 +131,13 @@ namespace Step50
       , K(K)
     {}
 
-    virtual double
-    value(const Point<dim> &p, const unsigned int component = 0) const;
+    double
+    value(const Point<dim> &p, const unsigned int component = 0) const override;
 
-    virtual void
+    void
     value_list(const std::vector<Point<dim>> &points,
                std::vector<double>           &values,
-               const unsigned int             component = 0) const;
+               const unsigned int             component = 0) const override;
 
   private:
     int K;
@@ -438,8 +438,10 @@ namespace Step50
       precondition_amg.initialize(coarse_matrix, additional_data);
     }
 
-    virtual void
-    operator()(const unsigned int, VECTOR &dst, const VECTOR &src) const
+    void
+    operator()(const unsigned int,
+               VECTOR       &dst,
+               const VECTOR &src) const override
     {
       ++count;
       precondition_amg.vmult(dst, src);

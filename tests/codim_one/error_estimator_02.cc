@@ -49,14 +49,14 @@ public:
     : Function<dim>(1)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  double
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     return p[0] * p[0] + 2.0 * p[0] * p[1];
   }
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override
   {
     values(0) = value(p, 0);
   }
@@ -72,8 +72,8 @@ public:
     : Function<dim>(1)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  double
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     double val = 0.0;
     if (std::abs(p[1] - 1.0) < 1e-5)
@@ -84,8 +84,8 @@ public:
     return val;
   }
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override
   {
     values(0) = value(p, 0);
   }

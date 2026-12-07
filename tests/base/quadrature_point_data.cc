@@ -47,7 +47,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int comp = 0) const
+  value(const Point<dim> &p, const unsigned int comp = 0) const override
   {
     const double x = p[0];
     const double y = p[1];
@@ -63,22 +63,22 @@ public:
   virtual ~MyQData() {};
 
   unsigned int
-  number_of_values() const
+  number_of_values() const override
   {
     return 1;
   }
 
   double value;
 
-  virtual void
-  pack_values(std::vector<double> &scalars) const
+  void
+  pack_values(std::vector<double> &scalars) const override
   {
     Assert(scalars.size() == 1, ExcInternalError());
     scalars[0] = value;
   }
 
-  virtual void
-  unpack_values(const std::vector<double> &scalars)
+  void
+  unpack_values(const std::vector<double> &scalars) override
   {
     Assert(scalars.size() == 1, ExcInternalError());
     value = scalars[0];

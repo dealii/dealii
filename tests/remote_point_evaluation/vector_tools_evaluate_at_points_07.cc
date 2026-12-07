@@ -107,8 +107,8 @@ public:
     : Function<dim>(n_components)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  double
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     return p[component] * p[component];
   }

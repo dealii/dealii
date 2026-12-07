@@ -109,11 +109,11 @@ namespace Step22
       : Function<dim>(dim + 1)
     {}
 
-    virtual double
-    value(const Point<dim> &p, const unsigned int component = 0) const;
+    double
+    value(const Point<dim> &p, const unsigned int component = 0) const override;
 
-    virtual void
-    vector_value(const Point<dim> &p, Vector<double> &value) const;
+    void
+    vector_value(const Point<dim> &p, Vector<double> &value) const override;
   };
 
 
@@ -152,11 +152,11 @@ namespace Step22
       : Function<dim>(dim + 1)
     {}
 
-    virtual double
-    value(const Point<dim> &p, const unsigned int component = 0) const;
+    double
+    value(const Point<dim> &p, const unsigned int component = 0) const override;
 
-    virtual void
-    vector_value(const Point<dim> &p, Vector<double> &value) const;
+    void
+    vector_value(const Point<dim> &p, Vector<double> &value) const override;
   };
 
 

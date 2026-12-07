@@ -24,8 +24,8 @@ public:
   BoundaryValues()
     : Function<dim>(dim)
   {}
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &value) const;
+  void
+  vector_value(const Point<dim> &p, Vector<double> &value) const override;
 };
 template <int dim>
 void

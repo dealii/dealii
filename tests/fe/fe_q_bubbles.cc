@@ -55,11 +55,12 @@ class BubbleFunction : public Function<dim>
 public:
   BubbleFunction(unsigned int degree, unsigned int direction);
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component = 0) const;
+  Tensor<1, dim>
+  gradient(const Point<dim>  &p,
+           const unsigned int component = 0) const override;
 
 private:
   unsigned int m_degree;

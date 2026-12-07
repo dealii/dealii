@@ -103,9 +103,9 @@ class MyFunction : public dealii::Function<dim>
 public:
   MyFunction(const double k);
 
-  virtual double
+  double
   value(const dealii::Point<dim> &point,
-        const unsigned int        component = 0) const;
+        const unsigned int        component = 0) const override;
 
   double
   get_k() const;
@@ -147,9 +147,9 @@ class NeumanBC : public dealii::Function<dim>
 public:
   NeumanBC(const double c);
 
-  virtual double
+  double
   value(const dealii::Point<dim> &point,
-        const unsigned int        component = 0) const;
+        const unsigned int        component = 0) const override;
 
   double
   get_c() const;
@@ -609,9 +609,9 @@ class MySecondFunction : public dealii::Function<dim>
 public:
   MySecondFunction();
 
-  virtual double
+  double
   value(const dealii::Point<dim> &point,
-        const unsigned int        component = 0) const;
+        const unsigned int        component = 0) const override;
 };
 
 template <int dim>

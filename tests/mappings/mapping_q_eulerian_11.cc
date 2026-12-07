@@ -65,13 +65,13 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     return p[component] * p[0] / 2;
   }
 
   void
-  vector_value(const Point<dim> &p, Vector<double> &v) const
+  vector_value(const Point<dim> &p, Vector<double> &v) const override
   {
     for (unsigned int i = 0; i < dim; ++i)
       v(i) = p[i] * p[0] / 2;

@@ -40,7 +40,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     return p[component];
   }

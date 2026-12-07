@@ -99,11 +99,11 @@ template <int dim>
 class Geometry : public ChartManifold<dim>
 {
 public:
-  virtual Point<dim>
+  Point<dim>
   pull_back(const Point<dim> &space_point) const override;
-  virtual Point<dim>
+  Point<dim>
   push_forward(const Point<dim> &chart_point) const override;
-  virtual std::unique_ptr<Manifold<dim>>
+  std::unique_ptr<Manifold<dim>>
   clone() const override;
 };
 
@@ -161,8 +161,8 @@ template <int dim>
 class TranscendentalManufacturedSolution : public Function<dim>
 {
 public:
-  virtual double
-  value(const Point<dim> &p, const unsigned int /*component*/) const
+  double
+  value(const Point<dim> &p, const unsigned int /*component*/) const override
   {
     return std::cos(p[0]) + 2.0 * std::sin(2 * p[1]);
   }

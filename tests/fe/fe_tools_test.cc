@@ -52,8 +52,8 @@ public:
   virtual ~TestFunction()
   {}
 
-  virtual double
-  value(const Point<2> &p, const unsigned int component) const;
+  double
+  value(const Point<2> &p, const unsigned int component) const override;
 };
 
 

@@ -49,11 +49,11 @@ template <int dim>
 class Geometry : public ChartManifold<dim>
 {
 public:
-  virtual Point<dim>
+  Point<dim>
   pull_back(const Point<dim> &space_point) const override;
-  virtual Point<dim>
+  Point<dim>
   push_forward(const Point<dim> &chart_point) const override;
-  virtual std::unique_ptr<Manifold<dim>>
+  std::unique_ptr<Manifold<dim>>
   clone() const override;
 };
 
@@ -113,12 +113,12 @@ public:
   VectorFunction(unsigned n_components)
     : Function<dim>(n_components)
   {}
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const;
+  double
+  value(const Point<dim> &p, const unsigned int component) const override;
   virtual void
   value(const Point<dim> &p, Vector<double> &values) const;
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const;
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override;
 };
 
 template <>

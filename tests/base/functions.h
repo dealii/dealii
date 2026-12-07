@@ -107,13 +107,13 @@ public:
   DerivativeTestFunction(const Function<dim> &, const double h);
   ~DerivativeTestFunction();
 
-  virtual void
-  vector_value(const Point<dim> &points, Vector<double> &value) const;
-  virtual double
-  value(const Point<dim> &points, const unsigned int component) const;
-  virtual void
+  void
+  vector_value(const Point<dim> &points, Vector<double> &value) const override;
+  double
+  value(const Point<dim> &points, const unsigned int component) const override;
+  void
   vector_value_list(const std::vector<Point<dim>> &points,
-                    std::vector<Vector<double>>   &values) const;
+                    std::vector<Vector<double>>   &values) const override;
 
 private:
   const Function<dim> &func;

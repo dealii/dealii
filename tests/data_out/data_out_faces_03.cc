@@ -32,13 +32,13 @@ class XDataOut : public DataOutFaces<dim>
 {
 public:
   const std::vector<typename ::DataOutBase::Patch<dim - 1, dim>> &
-  get_patches() const
+  get_patches() const override
   {
     return DataOutFaces<dim>::get_patches();
   }
 
   std::vector<std::string>
-  get_dataset_names() const
+  get_dataset_names() const override
   {
     return DataOutFaces<dim>::get_dataset_names();
   }
@@ -51,13 +51,13 @@ class XDataOutReader : public DataOutReader<dim - 1, dim>
 {
 public:
   const std::vector<typename ::DataOutBase::Patch<dim - 1, dim>> &
-  get_patches() const
+  get_patches() const override
   {
     return DataOutReader<dim - 1, dim>::get_patches();
   }
 
   std::vector<std::string>
-  get_dataset_names() const
+  get_dataset_names() const override
   {
     return DataOutReader<dim - 1, dim>::get_dataset_names();
   }

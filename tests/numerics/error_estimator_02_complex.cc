@@ -48,9 +48,9 @@ class MyFunction : public dealii::Function<dim, std::complex<double>>
 public:
   MyFunction(const double k);
 
-  virtual std::complex<double>
+  std::complex<double>
   value(const dealii::Point<dim> &point,
-        const unsigned int        component = 0) const;
+        const unsigned int        component = 0) const override;
 
   double
   get_k() const;
@@ -92,9 +92,9 @@ class NeumanBC : public dealii::Function<dim, std::complex<double>>
 public:
   NeumanBC(const double c);
 
-  virtual std::complex<double>
+  std::complex<double>
   value(const dealii::Point<dim> &point,
-        const unsigned int        component = 0) const;
+        const unsigned int        component = 0) const override;
 
   double
   get_c() const;
@@ -554,9 +554,9 @@ class MySecondFunction : public dealii::Function<dim, std::complex<double>>
 public:
   MySecondFunction();
 
-  virtual std::complex<double>
+  std::complex<double>
   value(const dealii::Point<dim> &point,
-        const unsigned int        component = 0) const;
+        const unsigned int        component = 0) const override;
 };
 
 template <int dim>

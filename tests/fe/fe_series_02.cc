@@ -48,9 +48,9 @@ public:
     , coefficients(coefficients)
   {}
 
-  virtual double
+  double
   value(const dealii::Point<dim> &point,
-        const unsigned int        component = 0) const;
+        const unsigned int        component = 0) const override;
 
   const std::vector<double> &
   get_coefficients() const

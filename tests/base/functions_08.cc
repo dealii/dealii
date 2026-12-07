@@ -25,8 +25,8 @@ template <int dim>
 class X : public TensorFunction<1, dim>
 {
 public:
-  virtual Tensor<1, dim>
-  value(const Point<dim> &p) const
+  Tensor<1, dim>
+  value(const Point<dim> &p) const override
   {
     return p;
   }

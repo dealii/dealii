@@ -26,15 +26,15 @@
 class HelperClass : public MultipleParameterLoop::UserClass
 {
 public:
-  virtual void
-  create_new(unsigned int run_no)
+  void
+  create_new(unsigned int run_no) override
   {
     this->run_no = run_no;
   }
   virtual void
   declare_parameters(ParameterHandler &prm);
-  virtual void
-               run(ParameterHandler &prm);
+  void
+               run(ParameterHandler &prm) override;
   unsigned int run_no;
 };
 

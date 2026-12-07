@@ -40,8 +40,8 @@ public:
     , component(component)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int i = 0) const
+  double
+  value(const Point<dim> &p, const unsigned int i = 0) const override
   {
     if (component == numbers::invalid_unsigned_int)
       return p[i];

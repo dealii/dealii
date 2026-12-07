@@ -50,8 +50,8 @@ public:
     : Function<dim>()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int) const
+  double
+  value(const Point<dim> &p, const unsigned int) const override
   {
     return sin(p[0] * a) * cos(p[1] * b);
   }

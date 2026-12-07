@@ -93,13 +93,14 @@ public:
              const double      &sigma,
              const std::string &func_expr);
   double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
   Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component = 0) const;
-  virtual void
+  gradient(const Point<dim>  &p,
+           const unsigned int component = 0) const override;
+  void
   value_list(const std::vector<Point<dim>> &points,
              std::vector<double>           &value_list,
-             const unsigned int             component = 0) const;
+             const unsigned int             component = 0) const override;
 };
 
 template <int dim>
@@ -230,16 +231,17 @@ public:
 
 
 
-  virtual double
-  value(const Point<dim> &point, const unsigned int component = 0) const
+  double
+  value(const Point<dim>  &point,
+        const unsigned int component = 0) const override
   {
     Tensor<1, dim> dist = point - origin;
     const double   r    = dist.norm();
     return cspline.value(Point<1>(r), component);
   }
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component = 0) const
+  Tensor<1, dim>
+  gradient(const Point<dim> &p, const unsigned int component = 0) const override
   {
     Tensor<1, dim> dist = p - origin;
     const double   r    = dist.norm();

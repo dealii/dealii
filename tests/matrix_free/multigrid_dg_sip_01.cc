@@ -480,10 +480,11 @@ public:
     coarse_matrix = &matrix;
   }
 
-  virtual void
-  operator()(const unsigned int,
-             LinearAlgebra::distributed::Vector<double>       &dst,
-             const LinearAlgebra::distributed::Vector<double> &src) const
+  void
+  operator()(
+    const unsigned int,
+    LinearAlgebra::distributed::Vector<double>       &dst,
+    const LinearAlgebra::distributed::Vector<double> &src) const override
   {
     ReductionControl solver_control(1e4, 1e-50, 1e-10, false, false);
     SolverCG<LinearAlgebra::distributed::Vector<double>> solver_coarse(

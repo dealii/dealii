@@ -38,8 +38,8 @@ main()
   {
     MyFE()
       : FE_Nedelec<3>(0) {};
-    virtual bool
-    hp_constraints_are_implemented() const
+    bool
+    hp_constraints_are_implemented() const override
     {
       return false;
     }

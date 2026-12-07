@@ -43,7 +43,7 @@ class Fu : public Function<dim>
 {
 public:
   double
-  value(const Point<dim> &point, const unsigned int = 0) const
+  value(const Point<dim> &point, const unsigned int = 0) const override
   {
     return std::sin(point[0] * 2 * numbers::PI) *
            std::sin(point[1] * 2 * numbers::PI);

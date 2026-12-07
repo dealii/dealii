@@ -30,14 +30,14 @@ std::vector<std::string>              names;
 
 class DataOutX : public DataOutInterface<2, 2>
 {
-  virtual const std::vector<::DataOutBase::Patch<2, 2>> &
-  get_patches() const
+  const std::vector<::DataOutBase::Patch<2, 2>> &
+  get_patches() const override
   {
     return patches;
   }
 
-  virtual std::vector<std::string>
-  get_dataset_names() const
+  std::vector<std::string>
+  get_dataset_names() const override
   {
     return names;
   }

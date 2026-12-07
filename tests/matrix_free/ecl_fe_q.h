@@ -37,7 +37,7 @@ class CosineFunction : public Function<dim, Number>
 {
 public:
   Number
-  value(const Point<dim> &p, const unsigned int component = 0) const
+  value(const Point<dim> &p, const unsigned int component = 0) const override
   {
     (void)component;
     return std::cos(2 * numbers::PI * p[0]);

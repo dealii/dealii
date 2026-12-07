@@ -93,9 +93,9 @@ namespace Evaluation
   public:
     PointValueEvaluation(const Point<dim> &evaluation_point);
 
-    virtual void
+    void
     operator()(const DoFHandler<dim> &dof_handler,
-               const Vector<double>  &solution) const;
+               const Vector<double>  &solution) const override;
 
     DeclException1(ExcEvaluationPointNotFound,
                    Point<dim>,
@@ -224,9 +224,9 @@ namespace Evaluation
   public:
     GridOutput(const std::string &output_name_base);
 
-    virtual void
+    void
     operator()(const DoFHandler<dim> &dof_handler,
-               const Vector<double>  &solution) const;
+               const Vector<double>  &solution) const override;
 
   private:
     const std::string output_name_base;
@@ -323,14 +323,15 @@ namespace LaplaceSolver
            const Function<dim>       &boundary_values);
     virtual ~Solver();
 
-    virtual void
-    solve_problem();
+    void
+    solve_problem() override;
 
-    virtual void
-    postprocess(const Evaluation::EvaluationBase<dim> &postprocessor) const;
+    void
+    postprocess(
+      const Evaluation::EvaluationBase<dim> &postprocessor) const override;
 
-    virtual unsigned int
-    n_dofs() const;
+    unsigned int
+    n_dofs() const override;
 
   protected:
     const ObserverPointer<const FiniteElement<dim>>  fe;
@@ -566,22 +567,23 @@ namespace LaplaceSolver
                  const Function<dim>       &rhs_function,
                  const Function<dim>       &boundary_values);
 
-    virtual void
-    solve_problem();
+    void
+    solve_problem() override;
 
-    virtual unsigned int
-    n_dofs() const;
+    unsigned int
+    n_dofs() const override;
 
-    virtual void
-    postprocess(const Evaluation::EvaluationBase<dim> &postprocessor) const;
+    void
+    postprocess(
+      const Evaluation::EvaluationBase<dim> &postprocessor) const override;
 
-    virtual void
-    output_solution() const;
+    void
+    output_solution() const override;
 
   protected:
     const ObserverPointer<const Function<dim>> rhs_function;
-    virtual void
-    assemble_rhs(Vector<double> &rhs) const;
+    void
+    assemble_rhs(Vector<double> &rhs) const override;
 
     friend class WeightedResidual<dim>;
   };
@@ -699,8 +701,8 @@ namespace LaplaceSolver
                      const Function<dim>       &rhs_function,
                      const Function<dim>       &boundary_values);
 
-    virtual void
-    refine_grid();
+    void
+    refine_grid() override;
   };
 
 
@@ -744,8 +746,8 @@ namespace LaplaceSolver
                     const Function<dim>       &rhs_function,
                     const Function<dim>       &boundary_values);
 
-    virtual void
-    refine_grid();
+    void
+    refine_grid() override;
   };
 
 
@@ -802,8 +804,8 @@ namespace LaplaceSolver
                             const Function<dim>       &boundary_values,
                             const Function<dim>       &weighting_function);
 
-    virtual void
-    refine_grid();
+    void
+    refine_grid() override;
 
   private:
     const ObserverPointer<const Function<dim>> weighting_function;
@@ -883,15 +885,15 @@ namespace Data
     SetUp()
     {}
 
-    virtual const Function<dim> &
-    get_boundary_values() const;
+    const Function<dim> &
+    get_boundary_values() const override;
 
-    virtual const Function<dim> &
-    get_right_hand_side() const;
+    const Function<dim> &
+    get_right_hand_side() const override;
 
 
-    virtual void
-    create_coarse_grid(Triangulation<dim> &coarse_grid) const;
+    void
+    create_coarse_grid(Triangulation<dim> &coarse_grid) const override;
 
   private:
     static const typename Traits::BoundaryValues boundary_values;
@@ -1110,8 +1112,9 @@ namespace DualFunctional
   public:
     PointValueEvaluation(const Point<dim> &evaluation_point);
 
-    virtual void
-    assemble_rhs(const DoFHandler<dim> &dof_handler, Vector<double> &rhs) const;
+    void
+    assemble_rhs(const DoFHandler<dim> &dof_handler,
+                 Vector<double>        &rhs) const override;
 
     DeclException1(ExcEvaluationPointNotFound,
                    Point<dim>,
@@ -1243,20 +1246,21 @@ namespace LaplaceSolver
                const Quadrature<dim - 1>                     &face_quadrature,
                const DualFunctional::DualFunctionalBase<dim> &dual_functional);
 
-    virtual void
-    solve_problem();
+    void
+    solve_problem() override;
 
-    virtual unsigned int
-    n_dofs() const;
+    unsigned int
+    n_dofs() const override;
 
-    virtual void
-    postprocess(const Evaluation::EvaluationBase<dim> &postprocessor) const;
+    void
+    postprocess(
+      const Evaluation::EvaluationBase<dim> &postprocessor) const override;
 
   protected:
     const ObserverPointer<const DualFunctional::DualFunctionalBase<dim>>
       dual_functional;
-    virtual void
-    assemble_rhs(Vector<double> &rhs) const;
+    void
+    assemble_rhs(Vector<double> &rhs) const override;
 
     static const Functions::ZeroFunction<dim> boundary_values;
 
@@ -1333,20 +1337,21 @@ namespace LaplaceSolver
       const Function<dim>                           &boundary_values,
       const DualFunctional::DualFunctionalBase<dim> &dual_functional);
 
-    virtual void
-    solve_problem();
+    void
+    solve_problem() override;
 
-    virtual void
-    postprocess(const Evaluation::EvaluationBase<dim> &postprocessor) const;
+    void
+    postprocess(
+      const Evaluation::EvaluationBase<dim> &postprocessor) const override;
 
-    virtual unsigned int
-    n_dofs() const;
+    unsigned int
+    n_dofs() const override;
 
-    virtual void
-    refine_grid();
+    void
+    refine_grid() override;
 
-    virtual void
-    output_solution() const;
+    void
+    output_solution() const override;
 
   private:
     void

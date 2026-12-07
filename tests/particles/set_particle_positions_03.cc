@@ -36,8 +36,8 @@ public:
     : Function<spacedim>(n_components)
   {}
 
-  virtual double
-  value(const Point<spacedim> &p, unsigned int component = 0) const
+  double
+  value(const Point<spacedim> &p, unsigned int component = 0) const override
   {
     if (component == 0)
       return p[component] + 0.2;

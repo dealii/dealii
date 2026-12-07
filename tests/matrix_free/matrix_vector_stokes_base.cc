@@ -42,14 +42,14 @@ public:
   using Base   = typename MatrixFreeOperators::Base<dim, BlockVectorType>;
 
   void
-  compute_diagonal()
+  compute_diagonal() override
   {
     AssertThrow(false, ExcNotImplemented());
   }
 
 protected:
   void
-  apply_add(BlockVectorType &dst, const BlockVectorType &src) const
+  apply_add(BlockVectorType &dst, const BlockVectorType &src) const override
   {
     Base::data->cell_loop(&MatrixFreeTest::local_apply_cell, this, dst, src);
   }

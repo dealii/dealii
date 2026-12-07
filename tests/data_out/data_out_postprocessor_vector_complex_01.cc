@@ -102,7 +102,7 @@ public:
   {}
 
   std::complex<double>
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     switch (component)
       {
@@ -138,9 +138,10 @@ public:
     : DataPostprocessorVector<dim>("magnitude_times_d", update_values)
   {}
 
-  virtual void
-  evaluate_vector_field(const DataPostprocessorInputs::Vector<dim> &input_data,
-                        std::vector<Vector<double>> &computed_quantities) const
+  void
+  evaluate_vector_field(
+    const DataPostprocessorInputs::Vector<dim> &input_data,
+    std::vector<Vector<double>> &computed_quantities) const override
   {
     for (unsigned int q = 0; q < input_data.solution_values.size(); ++q)
       {

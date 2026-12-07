@@ -35,13 +35,13 @@ class XDataOut : public DataOutRotation<dim>
 {
 public:
   const std::vector<typename ::DataOutBase::Patch<dim + 1, dim + 1>> &
-  get_patches() const
+  get_patches() const override
   {
     return DataOutRotation<dim>::get_patches();
   }
 
   std::vector<std::string>
-  get_dataset_names() const
+  get_dataset_names() const override
   {
     return DataOutRotation<dim>::get_dataset_names();
   }
@@ -51,7 +51,7 @@ public:
                unsigned int,
                std::string,
                DataComponentInterpretation::DataComponentInterpretation>>
-  get_nonscalar_data_ranges() const
+  get_nonscalar_data_ranges() const override
   {
     return DataOutRotation<dim>::get_nonscalar_data_ranges();
   }
@@ -64,13 +64,13 @@ class XDataOutReader : public DataOutReader<dim + 1>
 {
 public:
   const std::vector<typename ::DataOutBase::Patch<dim + 1, dim + 1>> &
-  get_patches() const
+  get_patches() const override
   {
     return DataOutReader<dim + 1>::get_patches();
   }
 
   std::vector<std::string>
-  get_dataset_names() const
+  get_dataset_names() const override
   {
     return DataOutReader<dim + 1>::get_dataset_names();
   }
@@ -80,7 +80,7 @@ public:
                unsigned int,
                std::string,
                DataComponentInterpretation::DataComponentInterpretation>>
-  get_nonscalar_data_ranges() const
+  get_nonscalar_data_ranges() const override
   {
     return DataOutReader<dim + 1>::get_nonscalar_data_ranges();
   }

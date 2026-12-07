@@ -90,10 +90,10 @@ namespace Step22
     BoundaryValues()
       : Function<dim>(dim + 1)
     {}
-    virtual double
-    value(const Point<dim> &p, const unsigned int component = 0) const;
-    virtual void
-    vector_value(const Point<dim> &p, Vector<double> &value) const;
+    double
+    value(const Point<dim> &p, const unsigned int component = 0) const override;
+    void
+    vector_value(const Point<dim> &p, Vector<double> &value) const override;
   };
 
   template <int dim>
@@ -124,10 +124,10 @@ namespace Step22
     RightHandSide()
       : Function<dim>(dim + 1)
     {}
-    virtual double
-    value(const Point<dim> &p, const unsigned int component = 0) const;
-    virtual void
-    vector_value(const Point<dim> &p, Vector<double> &value) const;
+    double
+    value(const Point<dim> &p, const unsigned int component = 0) const override;
+    void
+    vector_value(const Point<dim> &p, Vector<double> &value) const override;
   };
 
   template <int dim>

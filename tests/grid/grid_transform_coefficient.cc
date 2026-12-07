@@ -30,8 +30,8 @@ template <int dim>
 class Coefficient : public Function<dim>
 {
 public:
-  virtual double
-  value(const Point<dim> &p, const unsigned int) const
+  double
+  value(const Point<dim> &p, const unsigned int) const override
   {
     return (p[0] > 0 ? 10 : 1);
   }

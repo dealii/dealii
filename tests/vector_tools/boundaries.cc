@@ -49,14 +49,14 @@ public:
     : Function<dim>(2)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  double
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     return 100 * (component + 1) * p.square() * std::sin(p.square());
   }
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override
   {
     for (unsigned int d = 0; d < this->n_components; ++d)
       values(d) = value(p, d);

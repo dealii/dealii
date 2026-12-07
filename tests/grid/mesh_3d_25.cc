@@ -50,8 +50,8 @@ public:
     : q(q)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int) const
+  double
+  value(const Point<dim> &p, const unsigned int) const override
   {
     double v = 0;
     for (unsigned int d = 0; d < dim; ++d)

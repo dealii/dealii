@@ -32,7 +32,7 @@ template <int dim>
 class Ball : public FlatManifold<dim>
 {
 public:
-  virtual Point<dim>
+  Point<dim>
   get_new_point(const ArrayView<const Point<dim>> &surrounding_points,
                 const ArrayView<const double>     &weights) const override
   {
@@ -49,7 +49,7 @@ public:
     return middle;
   }
 
-  virtual std::unique_ptr<Manifold<dim, dim>>
+  std::unique_ptr<Manifold<dim, dim>>
   clone() const override
   {
     return std::unique_ptr<Manifold<dim, dim>>(new Ball<dim>());
@@ -61,13 +61,13 @@ template <int dim>
 class CurvedLine : public FlatManifold<dim>
 {
 public:
-  virtual Point<dim>
+  Point<dim>
   get_new_point_on_line(
-    const typename Triangulation<dim>::line_iterator &line) const;
+    const typename Triangulation<dim>::line_iterator &line) const override;
 
-  virtual Point<dim>
+  Point<dim>
   get_new_point_on_quad(
-    const typename Triangulation<dim>::quad_iterator &quad) const;
+    const typename Triangulation<dim>::quad_iterator &quad) const override;
 };
 
 
