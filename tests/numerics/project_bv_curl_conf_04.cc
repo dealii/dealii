@@ -88,7 +88,7 @@ test_boundary_values(DoFHandler<dim>    &dof_handler,
     {
       // For testing we take only one cell! Otherwise, local to global is
       // missing
-      assert(num_cells == 0);
+      AssertThrow(num_cells == 0, ExcInternalError());
       for (const unsigned int face : cell->face_indices())
         {
           if (cell->face(face)->at_boundary())

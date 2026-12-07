@@ -507,13 +507,13 @@ check(Epetra_FECrsMatrix     &mat,
     ML_Epetra::MultiLevelPreconditioner prec(mat, parameter_list);
     x1.PutScalar(0);
     ierr = prec.ApplyInverse(b, x1);
-    assert(ierr == 0);
+    AssertThrow(ierr == 0, ExcInternalError());
   }
   {
     ML_Epetra::MultiLevelPreconditioner prec(mat, parameter_list);
     x2.PutScalar(0);
     ierr = prec.ApplyInverse(b, x2);
-    assert(ierr == 0);
+    AssertThrow(ierr == 0, ExcInternalError());
   }
   for (unsigned int j = 0; j < 5; ++j)
     {
@@ -538,14 +538,14 @@ run()
   for (unsigned int i = 0; i < n; ++i)
     {
       ierr = mat.InsertGlobalValues(mati[i], 1, &matv[i], (int *)&matj[i]);
-      assert(ierr == 0);
+      AssertThrow(ierr == 0, ExcInternalError());
     }
 
   ierr = mat.GlobalAssemble(map, map, true);
-  assert(ierr == 0);
+  AssertThrow(ierr == 0, ExcInternalError());
 
   ierr = mat.OptimizeStorage();
-  assert(ierr == 0);
+  AssertThrow(ierr == 0, ExcInternalError());
   Epetra_FEVector x1(map);
   Epetra_FEVector x2(map);
   Epetra_FEVector b(map);

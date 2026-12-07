@@ -46,7 +46,7 @@ test_intersection_inside(Triangulation<3> &tria0, Triangulation<1, 3> &tria1)
   const auto   quad = QGaussSimplex<1>(1).mapped_quadrature(vec_of_arrays);
   const double sum =
     std::accumulate(quad.get_weights().begin(), quad.get_weights().end(), 0.);
-  assert(std::abs(sum - expected_measure) < 1e-15);
+  AssertThrow(std::abs(sum - expected_measure) < 1e-15, ExcInternalError());
   deallog << "OK" << std::endl;
 }
 
@@ -68,7 +68,7 @@ test_intersection(Triangulation<3> &tria0, Triangulation<1, 3> &tria1)
   const auto   quad = QGaussSimplex<1>(1).mapped_quadrature(vec_of_arrays);
   const double sum =
     std::accumulate(quad.get_weights().begin(), quad.get_weights().end(), 0.);
-  assert(std::abs(sum - expected_measure) < 1e-15);
+  AssertThrow(std::abs(sum - expected_measure) < 1e-15, ExcInternalError());
   deallog << "OK" << std::endl;
 }
 
@@ -90,7 +90,7 @@ test_failing_intersection(Triangulation<3> &tria0, Triangulation<1, 3> &tria1)
   const auto   quad = QGaussSimplex<1>(1).mapped_quadrature(vec_of_arrays);
   const double sum =
     std::accumulate(quad.get_weights().begin(), quad.get_weights().end(), 0.);
-  assert(std::abs(sum - expected_measure) < 1e-15);
+  AssertThrow(std::abs(sum - expected_measure) < 1e-15, ExcInternalError());
   deallog << "OK" << std::endl;
 }
 
