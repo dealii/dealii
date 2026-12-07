@@ -111,6 +111,8 @@ module;
 #include <boost/variant.hpp>
 #include <boost/version.hpp>
 
+#include "boost_has_result_type.h"
+
 
 export module dealii.external.boost;
 export {
