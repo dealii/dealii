@@ -16,7 +16,6 @@
 
 #include "../tests.h"
 
-const double eps = 1e-10;
 DeclException3(ExcWrongValue,
                double,
                double,

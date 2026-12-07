@@ -22,6 +22,7 @@
 // Like the _05 test but in addition, this test checks that an optional
 // custom_setup callback is called correctly.
 
+#if DEAL_II_SUNDIALS_VERSION_LT(7, 0, 0)
 namespace
 {
   /**
@@ -38,6 +39,7 @@ namespace
             << std::endl;
   }
 } // namespace
+#endif
 
 int
 main()

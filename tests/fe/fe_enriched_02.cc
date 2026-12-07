@@ -41,10 +41,6 @@
 
 #include "../tests.h"
 
-const double eps = 1e-10;
-
-// argument for build_patches()
-const unsigned int patches = 10;
 
 
 // uncomment when debugging

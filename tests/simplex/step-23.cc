@@ -59,7 +59,6 @@
 
 // #define HEX
 
-const unsigned int degree = 1;
 
 namespace Step23
 {

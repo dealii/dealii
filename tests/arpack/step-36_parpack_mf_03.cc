@@ -55,7 +55,6 @@
 const unsigned int dim = 2;
 
 
-const double eps = 1e-10;
 
 const unsigned int fe_degree = 1;
 

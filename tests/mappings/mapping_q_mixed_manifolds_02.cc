@@ -42,7 +42,6 @@ const double R   = D / 2.0;
 const double R_1 = 1.2 * R;
 const double R_2 = 1.7 * R;
 const double H   = 0.41;
-const double X_0 = 0.0;
 const double X_1 = 0.3;
 const double X_C = 0.5; // center
 const double X_2 = 0.7;
