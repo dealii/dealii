@@ -931,9 +931,9 @@ namespace DoFRenumbering
     const hp::FECollection<dim, spacedim> &fe_collection =
       start->get_dof_handler().get_fe_collection();
 
-    // do nothing if the FE has only
-    // one component
-    if (fe_collection.n_components() == 1)
+    // do nothing if the FE has only one component
+    const unsigned int n_components = fe_collection.n_components();
+    if (n_components == 1)
       {
         new_indices.resize(0);
         return 0;
@@ -947,41 +947,19 @@ namespace DoFRenumbering
         start->get_dof_handler().locally_owned_mg_dofs(start->level()) :
         start->get_dof_handler().locally_owned_dofs();
 
-    // Copy last argument into a
-    // writable vector.
+    // Copy last argument into a writable vector (by default it is empty).
     std::vector<unsigned int> component_order(component_order_arg);
-    // If the last argument was an
-    // empty vector, set up things to
-    // store components in the order
-    // found in the system.
+    // If the last argument was an empty vector, set up things to store
+    // components in the order found in the system.
     if (component_order.empty())
-      for (unsigned int i = 0; i < fe_collection.n_components(); ++i)
-        component_order.push_back(i);
-
-    Assert(component_order.size() == fe_collection.n_components(),
-           ExcDimensionMismatch(component_order.size(),
-                                fe_collection.n_components()));
-
-    for (const unsigned int component : component_order)
       {
-        (void)component;
-        AssertIndexRange(component, fe_collection.n_components());
+        component_order.resize(n_components);
+        std::iota(component_order.begin(), component_order.end(), 0u);
       }
 
-    // vector to hold the dof indices on
-    // the cell we visit at a time
-    std::vector<types::global_dof_index> local_dof_indices;
-
-    // prebuilt list to which component
-    // a given dof on a cell
-    // should go. note that we get into
-    // trouble here if the shape
-    // function is not primitive, since
-    // then there is no single vector
-    // component to which it
-    // belongs. in this case, assign it
-    // to the first vector component to
-    // which it belongs
+    // prebuilt list to which component a given dof on a cell should go. If a
+    // shape function spans multiple components (i.e., it is not primitive) then
+    // assign it to the lowest component to which it belongs.
     std::vector<std::vector<unsigned int>> component_list(fe_collection.size());
     for (unsigned int f = 0; f < fe_collection.size(); ++f)
       {
@@ -997,26 +975,20 @@ namespace DoFRenumbering
               const unsigned int comp =
                 fe.get_nonzero_components(i).first_selected_component();
 
-              // then associate this degree
-              // of freedom with this
-              // component
+              // then associate this degree of freedom with this component
               component_list[f][i] = component_order[comp];
             }
       }
 
-    // set up a map where for each
-    // component the respective degrees
-    // of freedom are collected.
-    //
-    // note that this map is sorted by
-    // component but that within each
-    // component it is NOT sorted by
-    // dof index. note also that some
-    // dof indices are entered
-    // multiply, so we will have to
-    // take care of that
-    std::vector<std::vector<types::global_dof_index>> component_to_dof_map(
-      fe_collection.n_components());
+    // Store the processor-local dofs and their components. If a DoF spans
+    // multiple components then assign it to the lowest one.
+    std::vector<types::global_dof_index> dofs(locally_owned_dofs.n_elements(),
+                                              numbers::invalid_dof_index);
+    std::vector<unsigned int> dof_components(locally_owned_dofs.n_elements(),
+                                             numbers::invalid_unsigned_int);
+
+    std::vector<types::global_dof_index> local_dof_indices;
+    unsigned int                         n_counted_dofs = 0u;
     for (CellIterator cell = start; cell != end; ++cell)
       {
         if (is_level_operation)
@@ -1034,14 +1006,12 @@ namespace DoFRenumbering
           }
 
         if (is_level_operation)
-          Assert(
-            cell->level() == start->level(),
-            ExcMessage(
-              "Multigrid renumbering in compute_component_wise() needs to be applied to a single level!"));
+          Assert(cell->level() == start->level(),
+                 ExcMessage("Multigrid renumbering in compute_component_wise() "
+                            "needs to be applied to a single level!"));
 
-        // on each cell: get dof indices
-        // and insert them into the global
-        // list using their component
+        // on each cell: get dof indices and insert them into the global list
+        // using their component
         const types::fe_index fe_index = cell->active_fe_index();
         const unsigned int    dofs_per_cell =
           fe_collection[fe_index].n_dofs_per_cell();
@@ -1049,78 +1019,81 @@ namespace DoFRenumbering
         cell->get_active_or_mg_dof_indices(local_dof_indices);
 
         for (unsigned int i = 0; i < dofs_per_cell; ++i)
-          if (locally_owned_dofs.is_element(local_dof_indices[i]))
-            component_to_dof_map[component_list[fe_index][i]].push_back(
-              local_dof_indices[i]);
+          {
+            const auto local_index =
+              locally_owned_dofs.index_within_set(local_dof_indices[i]);
+            if (local_index != numbers::invalid_dof_index &&
+                dofs[local_index] == numbers::invalid_dof_index)
+              {
+                dofs[local_index]           = local_dof_indices[i];
+                dof_components[local_index] = component_list[fe_index][i];
+                ++n_counted_dofs;
+              }
+          }
       }
 
-    // now we've got all indices sorted
-    // into buckets labeled by their
-    // target component number. we've
-    // only got to traverse this list
-    // and assign the new indices
-    //
-    // however, we first want to sort
-    // the indices entered into the
-    // buckets to preserve the order
-    // within each component and during
-    // this also remove duplicate
-    // entries
-    //
-    // note that we no longer have to
-    // care about non-primitive shape
-    // functions since the buckets
-    // corresponding to the second and
-    // following vector components of a
-    // non-primitive FE will simply be
-    // empty, everything being shoved
-    // into the first one. The same
-    // holds if several components were
-    // joined into a single target.
-    for (unsigned int component = 0; component < fe_collection.n_components();
-         ++component)
+    AssertDimension(n_counted_dofs, dofs.size());
+    Assert(std::find(dofs.begin(), dofs.end(), numbers::invalid_dof_index) ==
+             dofs.end(),
+           ExcInternalError());
+    Assert(std::find(dof_components.begin(),
+                     dof_components.end(),
+                     numbers::invalid_unsigned_int) == dof_components.end(),
+           ExcInternalError());
+    Assert(std::is_sorted(dofs.begin(), dofs.end()), ExcInternalError());
+
+    std::vector<std::vector<types::global_dof_index>> component_to_dof_map(
+      n_components);
+    // Most of the time each component will have the same number of DoFs. Add a
+    // little more on the end to account for a possible remainder.
+    for (auto &component_dofs : component_to_dof_map)
+      component_dofs.reserve(dofs.size() / n_components + n_components);
+    for (unsigned int i = 0; i < dofs.size(); ++i)
+      component_to_dof_map[dof_components[i]].push_back(dofs[i]);
+    // By construction everything should be sorted and unique:
+    unsigned int n_dofs = 0;
+    for (auto &component_dofs : component_to_dof_map)
       {
-        std::sort(component_to_dof_map[component].begin(),
-                  component_to_dof_map[component].end());
-        component_to_dof_map[component].erase(
-          std::unique(component_to_dof_map[component].begin(),
-                      component_to_dof_map[component].end()),
-          component_to_dof_map[component].end());
+        Assert(std::is_sorted(component_dofs.begin(), component_dofs.end()),
+               ExcInternalError());
+        Assert(std::adjacent_find(component_dofs.begin(),
+                                  component_dofs.end()) == component_dofs.end(),
+               ExcInternalError());
+        n_dofs += component_dofs.size();
       }
+    Assert(n_dofs == dofs.size(), ExcInternalError());
 
-    // calculate the number of locally owned
-    // DoFs per bucket
-    const unsigned int n_buckets = fe_collection.n_components();
-    std::vector<types::global_dof_index> shifts(n_buckets);
+    // calculate the number of locally owned DoFs per component
+    std::vector<types::global_dof_index> shifts(n_components);
 
-    if (const parallel::TriangulationBase<dim, spacedim> *tria =
+    if (const auto *tria =
           (dynamic_cast<const parallel::TriangulationBase<dim, spacedim> *>(
             &start->get_dof_handler().get_triangulation())))
       {
 #ifdef DEAL_II_WITH_MPI
-        std::vector<types::global_dof_index> local_dof_count(n_buckets);
+        std::vector<types::global_dof_index> local_dof_count(n_components);
 
-        for (unsigned int c = 0; c < n_buckets; ++c)
+        for (unsigned int c = 0; c < n_components; ++c)
           local_dof_count[c] = component_to_dof_map[c].size();
 
-        std::vector<types::global_dof_index> prefix_dof_count(n_buckets);
+        std::vector<types::global_dof_index> prefix_dof_count(n_components);
         const int                            ierr = MPI_Exscan(
           local_dof_count.data(),
           prefix_dof_count.data(),
-          n_buckets,
+          n_components,
           Utilities::MPI::mpi_type_id_for_type<types::global_dof_index>,
           MPI_SUM,
           tria->get_mpi_communicator());
         AssertThrowMPI(ierr);
 
-        std::vector<types::global_dof_index> global_dof_count(n_buckets);
+        std::vector<types::global_dof_index> global_dof_count(n_components);
         Utilities::MPI::sum(local_dof_count,
                             tria->get_mpi_communicator(),
                             global_dof_count);
 
         // calculate shifts
         types::global_dof_index cumulated = 0;
-        for (unsigned int c = 0; c < n_buckets; ++c)
+        for (unsigned int c = 0; c < n_components; ++c)
           {
             shifts[c] = prefix_dof_count[c] + cumulated;
             cumulated += global_dof_count[c];
@@ -1137,11 +1110,7 @@ namespace DoFRenumbering
           shifts[c] = shifts[c - 1] + component_to_dof_map[c - 1].size();
       }
 
-
-
-    // now concatenate all the
-    // components in the order the user
-    // desired to see
+    // now concatenate all the components in the order the user desired to see
     types::global_dof_index next_free_index = 0;
     for (unsigned int component = 0; component < fe_collection.n_components();
          ++component)

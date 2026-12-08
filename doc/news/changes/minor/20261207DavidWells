@@ -1,0 +1,5 @@
+Improved: DoFRenumbering::component_wise() uses an alternative algorithm which
+does not require sorting the DoFs in each component. This new implementation is
+about 6 times faster than the old one.
+<br>
+(David Wells, 2026/12/07)
