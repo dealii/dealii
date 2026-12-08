@@ -3442,7 +3442,7 @@ namespace GridGenerator
     {
       double length = std::numeric_limits<double>::max();
       for (const auto &cell : triangulation.active_cell_iterators())
-        for (unsigned int n = 0; n < GeometryInfo<dim>::lines_per_cell; ++n)
+        for (const auto n : cell->line_indices())
           length = std::min(length, cell->line(n)->diameter());
       return length;
     }
