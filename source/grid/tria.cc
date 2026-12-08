@@ -2664,9 +2664,11 @@ namespace internal
               Assert((face_dim == dim - 1) || ((dim == 3) && (face_dim == 1)),
                      ExcInternalError());
               for (unsigned int i = 0;
-                   i < (face_dim == dim - 1 ?
-                          cell_type.face_reference_cell(e).n_vertices() :
-                          ReferenceCells::Line.n_vertices());
+                   i < std::min<unsigned int>(
+                         face_dim == dim - 1 ?
+                           cell_type.face_reference_cell(e).n_vertices() :
+                           ReferenceCells::Line.n_vertices(),
+                         max_n_vertices);
                    ++i)
                 entity_vertices[i] =
                   local_vertices[face_dim == dim - 1 ?
@@ -2752,6 +2754,7 @@ namespace internal
       std::array<unsigned int, max_n_vertices> ref_key;
       std::array<unsigned int, max_n_vertices> ref_indices;
       std::fill(ref_key.begin(), ref_key.end(), 0);
+      std::fill(ref_indices.begin(), ref_indices.end(), 0);
 
       unsigned int counter = dealii::numbers::invalid_unsigned_int;
       for (unsigned int i = 0; i < keys.size(); i++)
@@ -3023,7 +3026,10 @@ namespace internal
 
               unsigned int l = 0;
 
-              for (; l < cell_type.face_reference_cell(f).n_lines(); ++l)
+              for (; l <
+                     std::min<unsigned int>(
+                       cell_type.face_reference_cell(f).n_lines(), key.size());
+                   ++l)
                 {
                   AssertIndexRange(l, key.size());
                   key[l] = temp1[c][cell_type.face_to_cell_lines(
