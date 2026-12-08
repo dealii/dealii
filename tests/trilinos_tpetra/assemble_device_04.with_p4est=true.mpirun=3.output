@@ -1,0 +1,7 @@
+
+DEAL::dim=2 degree=1 coloring=0: OK
+DEAL::dim=2 degree=2 coloring=0: OK
+DEAL::dim=3 degree=2 coloring=0: OK
+DEAL::dim=2 degree=1 coloring=1: OK
+DEAL::dim=2 degree=2 coloring=1: OK
+DEAL::dim=3 degree=2 coloring=1: OK
