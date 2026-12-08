@@ -1044,10 +1044,56 @@ namespace DoFRenumbering
 
     std::vector<std::vector<types::global_dof_index>> component_to_dof_map(
       n_components);
-    // Most of the time each component will have the same number of DoFs. Add a
-    // little more on the end to account for a possible remainder.
+
+    // for non-hp, make an informed guess at the upper bound of the number of
+    // DoFs per component by first finding the base element with the most DoFs
+    // per cell (including multiple components) and its multiplicity. Dividing
+    // dofs.size() by the multiplicy (while neglecting other components) should
+    // be an overestimate. For example, with Taylor-Hood this will divide the
+    // number of DoFs by the number of velocity components, which must be an
+    // upper bound since it ignores the pressure.
+    unsigned int multiplicity              = 0;
+    unsigned int max_dofs_per_base_element = 0;
+    auto         conformity = FiniteElementData<dim>::Conformity::H2;
+    if (fe_collection.size() == 1)
+      {
+        const auto &fe = fe_collection[0];
+        for (unsigned int b = 0; b < fe.n_base_elements(); ++b)
+          {
+            const auto &base_fe = fe.base_element(b);
+            const auto  dofs_per_base_element =
+              base_fe.n_dofs_per_cell() * fe.element_multiplicity(b);
+            if (max_dofs_per_base_element < dofs_per_base_element)
+              {
+                max_dofs_per_base_element = dofs_per_base_element;
+                conformity                = base_fe.conforming_space;
+              }
+            // Lower conformity means more dofs, so use that to break ties
+            else if (max_dofs_per_base_element == dofs_per_base_element)
+              conformity = std::min(conformity, base_fe.conforming_space);
+          }
+        for (unsigned int b = 0; b < fe.n_base_elements(); ++b)
+          {
+            const auto &base_fe = fe.base_element(b);
+            const auto  dofs_per_base_element =
+              base_fe.n_dofs_per_cell() * fe.element_multiplicity(b);
+            if (dofs_per_base_element == max_dofs_per_base_element &&
+                base_fe.conforming_space == conformity)
+              multiplicity += fe.element_multiplicity(b);
+          }
+      }
+    else
+      {
+        // For hp we do not know the distribution of fe_indices in the
+        // DoFHandler so that estimate won't work: use something simpler
+        multiplicity = n_components - 1;
+      }
+
+    // Slightly overestimate again by accounting for a possible remainder
+    const std::size_t size_estimate = dofs.size() / multiplicity + multiplicity;
+
     for (auto &component_dofs : component_to_dof_map)
-      component_dofs.reserve(dofs.size() / n_components + n_components);
+      component_dofs.reserve(size_estimate);
     for (unsigned int i = 0; i < dofs.size(); ++i)
       component_to_dof_map[dof_components[i]].push_back(dofs[i]);
     // By construction everything should be sorted and unique:
