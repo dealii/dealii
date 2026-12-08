@@ -464,7 +464,7 @@ namespace Portable
                                           cell_id_view);
 
         // DoFs with a constraint without entries (Dirichlet constraints)
-        // are stored as numbers::invalid_unsigned_int:
+        // are stored as numbers::invalid_dof_index:
         // FEEvaluation reads them as zero and does not write to them.
         for (unsigned int i = 0; i < dofs_per_cell; ++i)
           {
@@ -477,7 +477,7 @@ namespace Portable
                 nullptr;
             local_to_global_host(i, cell_id) =
               (entries != nullptr && entries->empty()) ?
-                numbers::invalid_unsigned_int :
+                numbers::invalid_dof_index :
                 index;
           }
 
