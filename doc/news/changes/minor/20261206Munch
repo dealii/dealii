@@ -1,3 +1,4 @@
-Added: TrilinosWrappers::SolverDirect::vmult now supports dealii::Vector
+Added: TrilinosWrappers::SolverDirect::vmult() and
+TrilinosWrappers::SolverDirect::solve() now support dealii::Vector.
 <br>
 (Peter Munch, 2026/12/06)
