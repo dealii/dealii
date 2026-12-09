@@ -1,0 +1,4 @@
+Improved: FunctionFromFunctionObjects can now accept
+time-dependent functions.
+<br>
+(Peter Munch, 2026/12/09)

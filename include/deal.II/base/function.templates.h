@@ -985,6 +985,24 @@ FunctionFromFunctionObjects<dim, RangeNumberType>::FunctionFromFunctionObjects(
                     &values,
   const unsigned int n_components,
   const double       initial_time)
+  : FunctionFromFunctionObjects<dim, RangeNumberType>(
+      [values](const auto t, const auto &x, const auto c) {
+        (void)t; // we got a function object that only takes 'x', so ignore 't'
+        return values(x, c);
+      },
+      n_components,
+      initial_time)
+{}
+
+
+
+template <int dim, typename RangeNumberType>
+FunctionFromFunctionObjects<dim, RangeNumberType>::FunctionFromFunctionObjects(
+  const std::function<RangeNumberType(const double,
+                                      const Point<dim> &,
+                                      const unsigned int)> &values,
+  const unsigned int                                        n_components,
+  const double                                              initial_time)
   : Function<dim, RangeNumberType>(n_components, initial_time)
   , function_values(values)
 {}
@@ -1016,7 +1034,7 @@ FunctionFromFunctionObjects<dim, RangeNumberType>::value(
   Assert(function_values,
          ExcMessage("Accessing value() in FunctionFromFunctionObjects requires "
                     "setting the std::function objects for the value"));
-  return function_values(p, component);
+  return function_values(this->get_time(), p, component);
 }
 
 
@@ -1043,7 +1061,8 @@ FunctionFromFunctionObjects<dim, RangeNumberType>::set_function_values(
   const std::vector<std::function<RangeNumberType(const Point<dim> &)>> &values)
 {
   AssertDimension(this->n_components, values.size());
-  function_values = [values](const auto &p, const auto c) {
+  function_values = [values](const auto t, const auto &p, const auto c) {
+    (void)t; // we got a function object that only takes 'x', so ignore 't'
     AssertIndexRange(c, values.size());
     return values[c](p);
   };
