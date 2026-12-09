@@ -324,7 +324,8 @@ namespace VTKWrappers
       n_points, numbers::flat_manifold_id);
     for (vtkIdType vtk_id = 0; vtk_id < n_cells; ++vtk_id)
       {
-        vtkCell *cell = grid.GetCell(vtk_id);
+        vtkCell  *cell      = grid.GetCell(vtk_id);
+        const int cell_type = cell->GetCellType();
         if (cell->GetCellDimension() < dim)
           {
             if (boundary_ids == nullptr && manifold_ids == nullptr)
@@ -357,7 +358,7 @@ namespace VTKWrappers
 
             if constexpr (dim == 1)
               {
-                if (cell->GetCellType() == VTK_VERTEX)
+                if (cell_type == VTK_VERTEX)
                   {
                     AssertThrow(
                       cell->GetNumberOfPoints() == 1,
@@ -393,7 +394,7 @@ namespace VTKWrappers
               }
             else if constexpr (dim == 2)
               {
-                if (cell->GetCellType() == VTK_LINE)
+                if (cell_type == VTK_LINE)
                   {
                     AssertThrow(
                       cell->GetNumberOfPoints() == 2,
@@ -410,7 +411,7 @@ namespace VTKWrappers
               }
             else if constexpr (dim == 3)
               {
-                if (cell->GetCellType() == VTK_LINE)
+                if (cell_type == VTK_LINE)
                   {
                     AssertThrow(
                       cell->GetNumberOfPoints() == 2,
@@ -424,8 +425,8 @@ namespace VTKWrappers
                     set_subcell_ids(cell_data);
                     subcell_data.boundary_lines.push_back(cell_data);
                   }
-                else if (cell->GetCellType() == VTK_TRIANGLE ||
-                         cell->GetCellType() == VTK_QUAD)
+                else if (cell_type == VTK_TRIANGLE || cell_type == VTK_QUAD ||
+                         cell_type == VTK_PIXEL)
                   {
                     AssertThrow(
                       cell->GetNumberOfPoints() == 3 ||
@@ -437,11 +438,8 @@ namespace VTKWrappers
                     for (unsigned int j = 0; j < cell->GetNumberOfPoints(); ++j)
                       cell_data.vertices[j] = cell->GetPointId(j);
 
-                    // VTK and deal.II use different vertex ordering for
-                    // quad faces; match deal.II ordering by swapping the
-                    // last two vertices (consistent with quad cell handling
-                    // above).
-                    if (cell->GetCellType() == VTK_QUAD)
+                    // Pixels already use deal.II's vertex ordering.
+                    if (cell_type == VTK_QUAD)
                       std::swap(cell_data.vertices[2], cell_data.vertices[3]);
 
                     set_subcell_ids(cell_data);
@@ -457,7 +455,7 @@ namespace VTKWrappers
 
         if constexpr (dim == 1)
           {
-            if (cell->GetCellType() != VTKCellType::VTK_LINE)
+            if (cell_type != VTK_LINE)
               AssertThrow(false,
                           ExcMessage(
                             "Unsupported cell type in 1D VTK file: only "
@@ -492,7 +490,7 @@ namespace VTKWrappers
           }
         else if constexpr (dim == 2)
           {
-            if (cell->GetCellType() == VTKCellType::VTK_QUAD)
+            if (cell_type == VTK_QUAD || cell_type == VTK_PIXEL)
               {
                 AssertThrow(cell->GetNumberOfPoints() == 4,
                             ExcMessage(
@@ -500,7 +498,9 @@ namespace VTKWrappers
                 CellData<2> cell_data(4);
                 for (unsigned int j = 0; j < 4; ++j)
                   cell_data.vertices[j] = cell->GetPointId(j);
-                std::swap(cell_data.vertices[2], cell_data.vertices[3]);
+                // Pixels already use deal.II's vertex ordering.
+                if (cell_type == VTK_QUAD)
+                  std::swap(cell_data.vertices[2], cell_data.vertices[3]);
                 cell_data.material_id = 0;
                 if (material_ids != nullptr)
                   cell_data.material_id =
@@ -516,7 +516,7 @@ namespace VTKWrappers
                   }
                 cells.push_back(cell_data);
               }
-            else if (cell->GetCellType() == VTKCellType::VTK_TRIANGLE)
+            else if (cell_type == VTK_TRIANGLE)
               {
                 AssertThrow(
                   cell->GetNumberOfPoints() == 3,
@@ -541,14 +541,15 @@ namespace VTKWrappers
                 cells.push_back(cell_data);
               }
             else
-              AssertThrow(false,
-                          ExcMessage(
-                            "Unsupported cell type in 2D VTK file: only "
-                            "VTK_QUAD and VTK_TRIANGLE are supported."));
+              AssertThrow(
+                false,
+                ExcMessage(
+                  "Unsupported cell type in 2D VTK file: only "
+                  "VTK_QUAD, VTK_PIXEL, and VTK_TRIANGLE are supported."));
           }
         else if constexpr (dim == 3)
           {
-            if (cell->GetCellType() == VTKCellType::VTK_HEXAHEDRON)
+            if (cell_type == VTK_HEXAHEDRON || cell_type == VTK_VOXEL)
               {
                 AssertThrow(cell->GetNumberOfPoints() == 8,
                             ExcMessage(
@@ -557,10 +558,12 @@ namespace VTKWrappers
                 for (unsigned int j = 0; j < 8; ++j)
                   cell_data.vertices[j] = cell->GetPointId(j);
                 cell_data.material_id = 0;
-                // Numbering of vertices in VTK files is different from
-                // deal.II
-                std::swap(cell_data.vertices[2], cell_data.vertices[3]);
-                std::swap(cell_data.vertices[6], cell_data.vertices[7]);
+                // Voxels already use deal.II's vertex ordering.
+                if (cell_type == VTK_HEXAHEDRON)
+                  {
+                    std::swap(cell_data.vertices[2], cell_data.vertices[3]);
+                    std::swap(cell_data.vertices[6], cell_data.vertices[7]);
+                  }
                 if (material_ids != nullptr)
                   cell_data.material_id =
                     material_id_from_vtk(*material_ids, vtk_id);
@@ -575,7 +578,7 @@ namespace VTKWrappers
                   }
                 cells.push_back(cell_data);
               }
-            else if (cell->GetCellType() == VTKCellType::VTK_TETRA)
+            else if (cell_type == VTK_TETRA)
               {
                 AssertThrow(
                   cell->GetNumberOfPoints() == 4,
@@ -599,7 +602,7 @@ namespace VTKWrappers
                   }
                 cells.push_back(cell_data);
               }
-            else if (cell->GetCellType() == VTKCellType::VTK_WEDGE)
+            else if (cell_type == VTK_WEDGE)
               {
                 AssertThrow(cell->GetNumberOfPoints() == 6,
                             ExcMessage(
@@ -622,7 +625,7 @@ namespace VTKWrappers
                   }
                 cells.push_back(cell_data);
               }
-            else if (cell->GetCellType() == VTKCellType::VTK_PYRAMID)
+            else if (cell_type == VTK_PYRAMID)
               {
                 AssertThrow(
                   cell->GetNumberOfPoints() == 5,
@@ -647,11 +650,11 @@ namespace VTKWrappers
                 cells.push_back(cell_data);
               }
             else
-              AssertThrow(
-                false,
-                ExcMessage(
-                  "Unsupported cell type in 3D VTK file: only "
-                  "VTK_HEXAHEDRON, VTK_TETRA, VTK_WEDGE, and VTK_PYRAMID are supported."));
+              AssertThrow(false,
+                          ExcMessage(
+                            "Unsupported cell type in 3D VTK file: only "
+                            "VTK_HEXAHEDRON, VTK_VOXEL, VTK_TETRA, VTK_WEDGE, "
+                            "and VTK_PYRAMID are supported."));
           }
         else
           {

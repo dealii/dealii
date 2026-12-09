@@ -83,10 +83,9 @@ namespace VTKWrappers
      *
      * Supported input types:
      * - @p vtkUnstructuredGrid -> returned as-is (shallow copy)
-     * - @p vtkStructuredGrid -> hexahedral cells extracted from the structured
-     *   connectivity
-     * - @p vtkRectilinearGrid / @p vtkStructuredPoints -> hexahedral cells
-     *   reconstructed from grid dimensions
+     * - @p vtkStructuredGrid, @p vtkRectilinearGrid, and @p vtkStructuredPoints
+     *   -> cells extracted from the structured connectivity, retaining their
+     *   VTK cell types (for example, pixels or voxels)
      * - @p vtkPolyData -> triangles, lines, and polygons converted to their
      *   unstructured grid equivalents
      *
@@ -145,7 +144,9 @@ namespace VTKWrappers
    * Convert a VTK unstructured grid to a deal.II triangulation.
    *
    * This function translates the points and cells in @p unstructured_grid into
-   * a serial deal.II Triangulation.
+   * a serial deal.II Triangulation. VTK pixels and voxels are imported as
+   * quadrilaterals and hexahedra, respectively. Pixels may also supply IDs for
+   * quadrilateral faces in three dimensions.
    *
    * The optional string parameters specify names of VTK cell-data arrays
    * to read and how they are interpreted. Empty names disable reading of the
