@@ -33,6 +33,7 @@
 #  include <dmumps_c.h>
 #endif
 
+
 DEAL_II_NAMESPACE_OPEN
 
 namespace PETScWrappers
@@ -1005,6 +1006,9 @@ SparseDirectMUMPS::initialize_matrix(const Matrix &matrix)
 #  ifdef DEAL_II_WITH_TRILINOS
     std::is_same_v<Matrix, TrilinosWrappers::SparseMatrix> ||
 #  endif
+#  ifdef DEAL_II_WITH_PSBLAS
+    std::is_same_v<Matrix, PSCToolkitWrappers::SparseMatrix> ||
+#  endif
     std::is_same_v<Matrix, PETScWrappers::MPI::SparseMatrix>)
     {
       int result;
@@ -1052,6 +1056,50 @@ SparseDirectMUMPS::initialize_matrix(const Matrix &matrix)
           local_non_zeros = (size_type)info.nz_used;
 #  endif
         }
+#  ifdef DEAL_II_WITH_PSBLAS
+      // The entries of the locally owned rows of a PSBLAS matrix, with global
+      // row and column indices.
+      std::vector<psb_l_t> psblas_rows, psblas_columns;
+      std::vector<psb_d_t> psblas_values;
+      if constexpr (std::is_same_v<Matrix, PSCToolkitWrappers::SparseMatrix>)
+        {
+          // The matrix has as of now one descriptor for its rows and
+          // columns. With capacity 0, psb_c_dspget_coo() only returns the
+          // number of locally stored entries, which is the size of the arrays
+          // that the second call fills.
+          psb_c_descriptor *descriptor = matrix.get_psblas_descriptor();
+          psb_i_t           count      = 0;
+          int               err = psb_c_dspget_coo(matrix.get_psblas_matrix(),
+                                                   descriptor,
+                                                   descriptor,
+                                                   0,
+                                                   &count,
+                                                   nullptr,
+                                                   nullptr,
+                                                   nullptr);
+          AssertThrow(err == 0,
+                      ExcMessage("Error " + std::to_string(err) +
+                                 " in psb_c_dspget_coo."));
+          psblas_rows.resize(count);
+          psblas_columns.resize(count);
+          psblas_values.resize(count);
+          if (count > 0)
+            {
+              err = psb_c_dspget_coo(matrix.get_psblas_matrix(),
+                                     descriptor,
+                                     descriptor,
+                                     count,
+                                     &count,
+                                     psblas_rows.data(),
+                                     psblas_columns.data(),
+                                     psblas_values.data());
+              AssertThrow(err == 0,
+                          ExcMessage("Error " + std::to_string(err) +
+                                     " in psb_c_dspget_coo."));
+            }
+          local_non_zeros = count;
+        }
+#  endif
 
 
       // We allocate enough entries for the general, nonsymmetric, case. If case
@@ -1193,6 +1241,26 @@ SparseDirectMUMPS::initialize_matrix(const Matrix &matrix)
               id.a_loc = a.get();
             }
 #  endif
+#  ifdef DEAL_II_WITH_PSBLAS
+          else if constexpr (std::is_same_v<Matrix,
+                                            PSCToolkitWrappers::SparseMatrix>)
+            {
+              for (std::size_t k = 0; k < psblas_values.size(); ++k)
+                if (psblas_columns[k] >= psblas_rows[k])
+                  {
+                    irn[n_non_zero_local] = psblas_rows[k] + 1;
+                    jcn[n_non_zero_local] = psblas_columns[k] + 1;
+                    a[n_non_zero_local]   = psblas_values[k];
+                    ++n_non_zero_local;
+                  }
+
+              // The locally owned entries of a PSBLAS vector are stored in
+              // ascending order of their global indices.
+              size_type local_index = 0;
+              for (const types::global_dof_index row : locally_owned_rows)
+                irhs_loc[local_index++] = row + 1;
+            }
+#  endif
           else
             {
               DEAL_II_NOT_IMPLEMENTED();
@@ -1317,6 +1385,25 @@ SparseDirectMUMPS::initialize_matrix(const Matrix &matrix)
               id.a_loc = a.get();
             }
 #  endif
+#  ifdef DEAL_II_WITH_PSBLAS
+          else if constexpr (std::is_same_v<Matrix,
+                                            PSCToolkitWrappers::SparseMatrix>)
+            {
+              for (std::size_t k = 0; k < psblas_values.size(); ++k)
+                {
+                  irn[n_non_zero_local] = psblas_rows[k] + 1;
+                  jcn[n_non_zero_local] = psblas_columns[k] + 1;
+                  a[n_non_zero_local]   = psblas_values[k];
+                  ++n_non_zero_local;
+                }
+
+              // The locally owned entries of a PSBLAS vector are stored in
+              // ascending order of their global indices.
+              size_type local_index = 0;
+              for (const types::global_dof_index row : locally_owned_rows)
+                irhs_loc[local_index++] = row + 1;
+            }
+#  endif
           else
             {
               DEAL_II_NOT_IMPLEMENTED();
@@ -1423,6 +1510,9 @@ SparseDirectMUMPS::vmult(VectorType &dst, const VectorType &src) const
 #  ifdef DEAL_II_WITH_TRILINOS
     std::is_same_v<VectorType, TrilinosWrappers::MPI::Vector> ||
 #  endif
+#  ifdef DEAL_II_WITH_PSBLAS
+    std::is_same_v<VectorType, PSCToolkitWrappers::Vector> ||
+#  endif
     std::is_same_v<VectorType, PETScWrappers::MPI::Vector> ||
     std::is_same_v<VectorType, LinearAlgebra::distributed::Vector<double>>)
     {
@@ -1437,9 +1527,12 @@ SparseDirectMUMPS::vmult(VectorType &dst, const VectorType &src) const
         }
       else
 #  endif
-        if constexpr (std::is_same_v<
-                        VectorType,
-                        LinearAlgebra::distributed::Vector<double>>)
+        if constexpr (
+#  ifdef DEAL_II_WITH_PSBLAS
+          std::is_same_v<VectorType, PSCToolkitWrappers::Vector> ||
+#  endif
+          std::is_same_v<VectorType,
+                         LinearAlgebra::distributed::Vector<double>>)
         id.rhs_loc = const_cast<double *>(src.begin());
       else if constexpr (std::is_same_v<VectorType, PETScWrappers::MPI::Vector>)
         {
@@ -1605,6 +1698,19 @@ InstantiateUMFPACK(BlockSparseMatrix<std::complex<float>>);
 
 // explicit instantiations for SparseDirectMUMPS
 #ifdef DEAL_II_WITH_MUMPS
+
+#  ifdef DEAL_II_WITH_PSBLAS
+#    ifndef DOXYGEN
+template void
+SparseDirectMUMPS::initialize(const PSCToolkitWrappers::SparseMatrix &);
+template void
+SparseDirectMUMPS::vmult(PSCToolkitWrappers::Vector &,
+                         const PSCToolkitWrappers::Vector &) const;
+template void
+SparseDirectMUMPS::Tvmult(PSCToolkitWrappers::Vector &,
+                          const PSCToolkitWrappers::Vector &) const;
+#    endif
+#  endif
 
 #  define InstantiateMUMPSMatVec(VECTOR)                                    \
     template void SparseDirectMUMPS::vmult(VECTOR &, const VECTOR &) const; \

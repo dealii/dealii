@@ -16,6 +16,7 @@
 #include <deal.II/base/config.h>
 
 #include <deal.II/base/array_view.h>
+#include <deal.II/base/index_set.h>
 
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
 #include <deal.II/lac/full_matrix.h>
@@ -181,6 +182,24 @@ namespace PSCToolkitWrappers
      */
     bool
     in_local_range(const size_type index) const;
+
+    /**
+     * Return the partitioning of the range space of this matrix, i.e., the
+     * partitioning of the vectors that result from matrix-vector
+     * products.
+     */
+    IndexSet
+    locally_owned_range_indices() const;
+
+    /**
+     * Return the partition of the domain space of this matrix on the present
+     * MPI process, i.e., the locally owned elements of the vectors this matrix
+     * can be multiplied with. The rows and columns of the matrix share one
+     * PSBLAS descriptor as of now, so this is the same set as
+     * locally_owned_range_indices().
+     */
+    IndexSet
+    locally_owned_domain_indices() const;
 
     /**
      * Return the number of nonzero elements of this matrix.
