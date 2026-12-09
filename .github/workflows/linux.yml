@@ -264,7 +264,7 @@ jobs:
     name: resolute debug intel oneapi
     runs-on: ubuntu-26.04
     container:
-      image: intel/oneapi:2026.1.0-devel-ubuntu26.04@sha256:45de6b5bf2083179b420f01bd68781da218d6b72dcba7f1e35aa0c108526f819
+      image: intel/oneapi:2026.2.0-devel-ubuntu26.04@sha256:e9f755a83c2247732415658cd1c70a1ed3072a74ebaba34d962dd6eb62aa5c42
 
     #
     # The following condition only runs the workflow on 'push' or if the
