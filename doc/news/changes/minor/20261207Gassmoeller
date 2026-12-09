@@ -1,0 +1,7 @@
+Fixed: SUNDIALS::ARKode now correctly applies
+SUNDIALS::ARKode::AdditionalData::minimum_step_size when initializing or
+restarting the solver. Previously, this setting was ignored. The default
+minimum step size is now 0.0 to be consistent with the previous
+behavior. Applications requiring a minimum step size need to set this value.
+<br>
+(Rene Gassmoeller, 2026/12/07)
