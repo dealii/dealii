@@ -37,6 +37,7 @@
 #  include <Tpetra_Vector.hpp>
 #  include <Tpetra_Version.hpp>
 
+#  include <atomic>
 #  include <complex>
 #  include <memory>
 #  include <optional>
@@ -282,6 +283,40 @@ namespace LinearAlgebra
      *
      * Moreover, this class takes an optional template argument for
      * the memory space used. By default, all memory is allocated on the CPU.
+     *
+     * <h3>Thread safety</h3>
+     *
+     * Functions that access individual elements of the vector can be called
+     * concurrently from multiple threads. These are the functions that read
+     * elements (operator()(), operator[](), extract_subvector_to(), and
+     * reading through the reference objects returned by the non-const
+     * versions of operator()() and operator[]()) as well as the functions
+     * that write individual elements (add() and set() with lists of indices
+     * and values, and writing through the reference objects returned by the
+     * non-const versions of operator()() and operator[]()). This includes
+     * writing into elements that are not locally owned, as long as the vector
+     * supports writing into them (see the constructors and reinit()
+     * functions of this class for details).
+     *
+     * However, the following restrictions apply, and it is the
+     * responsibility of the calling side to satisfy them:
+     * - Different threads must not write into the same element of the vector
+     *   concurrently, and no thread may read an element while another thread
+     *   writes into it. The vector does not use atomic operations for
+     *   individual elements. Note that this applies to both locally owned
+     *   elements and elements that are not locally owned. In a typical
+     *   assembly loop, this restriction is satisfied by copying local
+     *   contributions into the global vector in a function that is not
+     *   executed concurrently, for example the copier function of
+     *   WorkStream::run(), or by coloring the cells.
+     * - In vectors that store elements that are not locally owned in a
+     *   separate buffer, add and insert operations can not be mixed
+     *   between two calls to compress(), not even by different threads.
+     * - All other functions, in particular functions that operate on the
+     *   vector as a whole (e.g., reinit(), compress(), operator=(),
+     *   vector space operations like add() with a vector argument, norms,
+     *   trilinos_vector(), or swap()), must not be called while
+     *   any other thread accesses the vector.
      *
      * @ingroup TpetraWrappers
      * @ingroup Vectors
@@ -1092,10 +1127,55 @@ namespace LinearAlgebra
                                  const MPI_Comm  mpi_comm);
 
       /**
+       * Make sure that the data needed for element-wise access to the
+       * entries of the vector is available, i.e., that @p vector_1d_view and
+       * @p vector_map (and, if a nonlocal vector exists,
+       * @p nonlocal_vector_1d_view and @p nonlocal_vector_map) are set up,
+       * and that the global-to-local index lookup of the maps can be used
+       * without modifying the maps.
+       *
+       * This function can be called concurrently from multiple threads.
+       * After the data has been set up once, it does not acquire a lock,
+       * until the cached data is invalidated again by a call to
+       * invalidate_element_access_data().
+       */
+      void
+      prepare_element_access() const;
+
+      /**
+       * Release the cached views @p vector_1d_view and
+       * @p nonlocal_vector_1d_view and mark the cached data for
+       * element-wise access as invalid. This needs to happen before any
+       * operation that accesses the Trilinos vector as a whole (because
+       * Trilinos does not allow device access while a host view exists),
+       * and whenever the Trilinos vector, the nonlocal vector, or their
+       * maps are replaced.
+       *
+       * This function must not be called while other threads access
+       * elements of this vector.
+       */
+      void
+      invalidate_element_access_data() const;
+
+      /**
+       * Record that an element-wise operation of type @p operation (either
+       * VectorOperation::add or VectorOperation::insert) is performed on the
+       * vector, and check that it does not conflict with previous
+       * operations since the last call to compress().
+       *
+       * This function can be called concurrently from multiple threads.
+       */
+      void
+      record_element_operation(const VectorOperation::values operation);
+
+      /**
        * A boolean variable to hold information on whether the vector is
        * compressed or not.
+       *
+       * This variable is atomic because element-wise write access, which
+       * may happen concurrently from several threads, can modify it.
        */
-      bool compressed;
+      std::atomic<bool> compressed;
 
       /**
        * Store whether the vector has ghost elements or not.
@@ -1112,8 +1192,11 @@ namespace LinearAlgebra
        * The reset state is represented by VectorOperation::unknown, which means
        * no element-wise modification has been done locally since creation or
        * the last call to compress().
+       *
+       * This variable is atomic because element-wise write access, which
+       * may happen concurrently from several threads, can modify it.
        */
-      VectorOperation::values last_action;
+      std::atomic<VectorOperation::values> last_action;
 
       /**
        * Teuchos::RCP to the actual Tpetra vector object.
@@ -1177,12 +1260,46 @@ namespace LinearAlgebra
       mutable std::optional<array_view_type> nonlocal_vector_1d_view;
 
       /**
-       * A lock that ensures thread-safety for relevant
-       * functions. In particular, any function accessing
-       * reference counted pointers of the trilinos vector
-       * needs to be guarded unless Trilinos is compiled
-       * using -D Trilinos_ENABLE_THREAD_SAFE=ON or
-       * -D Teuchos_ENABLE_THREAD_SAFE=ON.
+       * A non-owning pointer to the map of @p vector. Element-wise access
+       * uses this pointer instead of calling vector->getMap(), because the
+       * latter creates a copy of a reference-counted pointer, which is not
+       * thread-safe unless Trilinos was configured with thread-safe
+       * reference counting. The map is kept alive by @p vector.
+       *
+       * This pointer is only valid if @p element_access_data_valid is true.
+       */
+      mutable const TpetraTypes::MapType<MemorySpace> *vector_map = nullptr;
+
+      /**
+       * A non-owning pointer to the map of @p nonlocal_vector, or nullptr if
+       * there is no nonlocal vector. See @p vector_map for why this pointer
+       * is used.
+       *
+       * This pointer is only valid if @p element_access_data_valid is true.
+       */
+      mutable const TpetraTypes::MapType<MemorySpace> *nonlocal_vector_map =
+        nullptr;
+
+      /**
+       * A flag indicating whether @p vector_1d_view, @p vector_map,
+       * @p nonlocal_vector_1d_view, and @p nonlocal_vector_map are set
+       * up for element-wise access. See prepare_element_access() and
+       * invalidate_element_access_data().
+       */
+      mutable std::atomic<bool> element_access_data_valid{false};
+
+      /**
+       * A lock that ensures thread-safety for relevant functions. It is
+       * used to protect the following operations:
+       * - Setting up the cached data for element-wise access in
+       *   prepare_element_access().
+       * - Writing into @p nonlocal_cached_indices and
+       *   @p nonlocal_cached_values.
+       * - Copying reference counted pointers of the Trilinos vector (e.g., by
+       *   calling vector->getMap()) in functions that can be called
+       *   concurrently. This is only necessary if Trilinos was not compiled
+       *   with -D Trilinos_ENABLE_THREAD_SAFE=ON or
+       *   -D Teuchos_ENABLE_THREAD_SAFE=ON.
        */
       mutable std::mutex mutex;
 
@@ -1231,13 +1348,17 @@ namespace LinearAlgebra
     inline void
     Vector<Number, MemorySpace>::swap(Vector<Number, MemorySpace> &v) noexcept
     {
-      std::swap(compressed, v.compressed);
+      compressed = v.compressed.exchange(compressed.load());
       std::swap(has_ghost, v.has_ghost);
-      std::swap(last_action, v.last_action);
+      last_action = v.last_action.exchange(last_action.load());
       vector.swap(v.vector);
       nonlocal_vector.swap(v.nonlocal_vector);
       std::swap(vector_1d_view, v.vector_1d_view);
       std::swap(nonlocal_vector_1d_view, v.nonlocal_vector_1d_view);
+      std::swap(vector_map, v.vector_map);
+      std::swap(nonlocal_vector_map, v.nonlocal_vector_map);
+      element_access_data_valid =
+        v.element_access_data_valid.exchange(element_access_data_valid.load());
       std::swap(source_stored_elements, v.source_stored_elements);
       std::swap(local_entries, v.local_entries);
       std::swap(nonlocal_cached_indices, v.nonlocal_cached_indices);
@@ -1254,6 +1375,148 @@ namespace LinearAlgebra
     {
       Assert(!allow_different_maps, ExcNotImplemented());
       this->add(1, V);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    inline void
+    Vector<Number, MemorySpace>::prepare_element_access() const
+    {
+      // Fast path: The data was already set up after the last operation
+      // that invalidated it. The acquire ordering makes sure we see the
+      // writes to vector_map and vector_1d_view of the thread that set
+      // up the data.
+      if (element_access_data_valid.load(std::memory_order_acquire))
+        return;
+
+      // Slow path: Set up the data while holding the lock. This needs to be
+      // protected independent of whether Teuchos is thread-safe, because it
+      // modifies members of this class.
+      std::scoped_lock lock(mutex);
+
+      // Another thread may have set up the data while we were waiting
+      // for the lock.
+      if (element_access_data_valid.load(std::memory_order_relaxed))
+        return;
+
+      {
+        const auto map = vector->getMap();
+
+#  if DEAL_II_TRILINOS_VERSION_GTE(14, 0, 0)
+        // For non-contiguous maps, newer versions of Tpetra lazily create a
+        // host copy of the global-to-local index lookup table in the first
+        // call to getLocalElement(). Since this modifies the map, it is not
+        // thread-safe. Force the creation of the table now (this function
+        // calls the lazy initialization), so that later calls to
+        // getLocalElement() only read from the map. For contiguous maps,
+        // no table is used, and calling the function would allocate
+        // a list of all locally stored indices, so we skip it.
+        if (!map->isContiguous())
+          (void)map->getLocalElementList();
+#  endif
+
+        vector_map = map.get();
+      }
+
+      if (!vector_1d_view)
+        {
+          auto vector_2d_view =
+            vector->template getLocalView<Kokkos::HostSpace>(
+              Tpetra::Access::ReadWriteStruct{});
+
+          vector_1d_view = Kokkos::subview(vector_2d_view, Kokkos::ALL(), 0);
+        }
+
+      // Do the same for the nonlocal vector, if there is one.
+      if (nonlocal_vector.is_null())
+        nonlocal_vector_map = nullptr;
+      else
+        {
+          {
+            const auto map = nonlocal_vector->getMap();
+
+#  if DEAL_II_TRILINOS_VERSION_GTE(14, 0, 0)
+            if (!map->isContiguous())
+              (void)map->getLocalElementList();
+#  endif
+
+            nonlocal_vector_map = map.get();
+          }
+
+          if (!nonlocal_vector_1d_view)
+            {
+              auto nonlocal_vector_2d_view =
+                nonlocal_vector->template getLocalView<Kokkos::HostSpace>(
+                  Tpetra::Access::ReadWriteStruct{});
+
+              nonlocal_vector_1d_view =
+                Kokkos::subview(nonlocal_vector_2d_view, Kokkos::ALL(), 0);
+            }
+        }
+
+      element_access_data_valid.store(true, std::memory_order_release);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    inline void
+    Vector<Number, MemorySpace>::invalidate_element_access_data() const
+    {
+      element_access_data_valid.store(false, std::memory_order_relaxed);
+      vector_map          = nullptr;
+      nonlocal_vector_map = nullptr;
+      vector_1d_view.reset();
+      nonlocal_vector_1d_view.reset();
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    inline void
+    Vector<Number, MemorySpace>::record_element_operation(
+      const VectorOperation::values operation)
+    {
+      Assert((operation == VectorOperation::add) ||
+               (operation == VectorOperation::insert),
+             ExcInternalError());
+
+      VectorOperation::values previous_action =
+        last_action.load(std::memory_order_relaxed);
+
+      // Return early if there is nothing to do. This way, threads that write
+      // into the vector concurrently only read from the shared variable
+      // (except for the first write after compress()), which avoids
+      // contention for the cache line.
+      if (previous_action == operation)
+        return;
+
+      if (nonlocal_vector.is_null())
+        {
+          // Without a nonlocal vector, add and insert operations can be
+          // mixed. Like in the serial case, just record the last operation.
+          last_action.store(operation, std::memory_order_relaxed);
+        }
+      else
+        {
+          // With a nonlocal vector, all operations between two calls to
+          // compress() have to agree. Only set the operation if none was
+          // recorded yet. If another thread recorded a different operation
+          // in the meantime, previous_action is updated to that operation
+          // and the assertion below triggers.
+          if (previous_action == VectorOperation::unknown)
+            last_action.compare_exchange_strong(previous_action,
+                                                operation,
+                                                std::memory_order_relaxed);
+
+          Assert(
+            (previous_action == VectorOperation::unknown) ||
+              (previous_action == operation),
+            ExcMessage(
+              "Cannot mix add and insert operations on a Tpetra vector "
+              "with non-locally owned entries without calling compress() in between."));
+        }
     }
 
 
@@ -1297,49 +1560,17 @@ namespace LinearAlgebra
       // writing to this vector at all.
       Assert(!has_ghost_elements(), ExcGhostsPresent());
 
-      Assert(
-        nonlocal_vector.is_null() ||
-          (last_action == VectorOperation::unknown) ||
-          (last_action == VectorOperation::add),
-        ExcMessage(
-          "Cannot mix add and insert operations on a Tpetra vector "
-          "with non-locally owned entries without calling compress() in between."));
+      record_element_operation(VectorOperation::add);
 
-      last_action = VectorOperation::add;
+      // Make sure that the maps and views of the vector and the nonlocal
+      // vector are available. This is thread-safe and only acquires a lock
+      // the first time element-wise access happens after a global operation
+      // on the vector.
+      prepare_element_access();
 
-      // Create a non-owning pointer to the vector map. This way we avoid thread
-      // safety problems with owning pointers.
-      Teuchos::Ptr<
-        const typename TpetraTypes::VectorType<Number, MemorySpace>::map_type>
-        vector_map;
-      {
-#  ifndef HAVE_TEUCHOS_THREAD_SAFE
-        // Make this part of the function thread safe
-        std::scoped_lock lock(mutex);
-#  endif
-
-        vector_map = vector->getMap().ptr();
-
-        // Make sure we have a view available to access the vector entries.
-        if (!vector_1d_view)
-          {
-            auto vector_2d_view =
-              vector->template getLocalView<Kokkos::HostSpace>(
-                Tpetra::Access::ReadWriteStruct{});
-
-            vector_1d_view = Kokkos::subview(vector_2d_view, Kokkos::ALL(), 0);
-          }
-
-        if (!nonlocal_vector_1d_view && !nonlocal_vector.is_null())
-          {
-            auto nonlocal_vector_2d_view =
-              nonlocal_vector->template getLocalView<Kokkos::HostSpace>(
-                Tpetra::Access::ReadWriteStruct{});
-
-            nonlocal_vector_1d_view =
-              Kokkos::subview(nonlocal_vector_2d_view, Kokkos::ALL(), 0);
-          }
-      }
+      // Keep track of whether we have written into an entry that will need
+      // to be communicated in compress().
+      bool needs_compress = false;
 
       for (size_type i = 0; i < n_elements; ++i)
         {
@@ -1357,59 +1588,60 @@ namespace LinearAlgebra
               // Set the compressed state to false only if there is nonlocal
               // part in this distributed vector, otherwise it's always
               // compressed.
-              if (nonlocal_vector.get() != nullptr)
-                compressed = false;
+              if (nonlocal_vector_map != nullptr)
+                needs_compress = true;
             }
-          else if (nonlocal_vector.get() == nullptr)
+          else if (nonlocal_vector_map == nullptr)
             {
-#  ifndef HAVE_TEUCHOS_THREAD_SAFE
-              // Make this part of the function thread safe
-              std::scoped_lock lock(mutex);
-#  endif
-
               // The element is not in the locally owned part, and
               // there is no specified nonlocal_vector, i.e. this is
               // a fully distributed vector with a nonlocal cache.
-              // Add the element to the cache.
+              // Add the element to the cache. The cache is shared
+              // between all threads, so this needs to be protected
+              // by the lock.
+              std::scoped_lock lock(mutex);
+
               nonlocal_cached_indices.push_back(row);
               nonlocal_cached_values.push_back(values[i]);
-              compressed = false;
+              needs_compress = true;
             }
           else
             {
-#  ifndef HAVE_TEUCHOS_THREAD_SAFE
-              // Make this part of the function thread safe
-              std::scoped_lock lock(mutex);
-#  endif
-
               // If the element was not in the locally owned part,
               // and we have a predetermined nonlocal buffer, we need
               // to figure out whether it is in the nonlocal
-              // part. It better be:
+              // part. It better be. Since different threads never write
+              // into the same element concurrently (see the class
+              // documentation), no lock is necessary here.
               TrilinosWrappers::types::int_type nonlocal_row =
-                nonlocal_vector->getMap()->getLocalElement(row);
+                nonlocal_vector_map->getLocalElement(row);
 
 #  if DEAL_II_TRILINOS_VERSION_GTE(14, 0, 0)
-              Assert(nonlocal_row != Teuchos::OrdinalTraits<int>::invalid(),
-                     ExcAccessToNonLocalElement(
-                       row,
-                       vector->getMap()->getLocalNumElements(),
-                       vector->getMap()->getMinLocalIndex(),
-                       vector->getMap()->getMaxLocalIndex()));
+              Assert(
+                nonlocal_row != Teuchos::OrdinalTraits<int>::invalid(),
+                ExcAccessToNonLocalElement(row,
+                                           vector_map->getLocalNumElements(),
+                                           vector_map->getMinLocalIndex(),
+                                           vector_map->getMaxLocalIndex()));
 #  else
-              Assert(nonlocal_row != Teuchos::OrdinalTraits<int>::invalid(),
-                     ExcAccessToNonLocalElement(
-                       row,
-                       vector->getMap()->getNodeNumElements(),
-                       vector->getMap()->getMinLocalIndex(),
-                       vector->getMap()->getMaxLocalIndex()));
+              Assert(
+                nonlocal_row != Teuchos::OrdinalTraits<int>::invalid(),
+                ExcAccessToNonLocalElement(row,
+                                           vector_map->getNodeNumElements(),
+                                           vector_map->getMinLocalIndex(),
+                                           vector_map->getMaxLocalIndex()));
 
 #  endif
 
               (*nonlocal_vector_1d_view)(nonlocal_row) += values[i];
-              compressed = false;
+              needs_compress = true;
             }
         }
+
+      // Only write to the shared flag if necessary, to avoid that all threads
+      // writing into the vector compete for the same cache line.
+      if (needs_compress && compressed.load(std::memory_order_relaxed))
+        compressed.store(false, std::memory_order_relaxed);
     }
 
 
@@ -1435,49 +1667,17 @@ namespace LinearAlgebra
       // writing to this vector at all.
       Assert(!has_ghost_elements(), ExcGhostsPresent());
 
-      Assert(
-        nonlocal_vector.is_null() ||
-          (last_action == VectorOperation::unknown) ||
-          (last_action == VectorOperation::insert),
-        ExcMessage(
-          "Cannot mix add and insert operations on a Tpetra vector "
-          "with non-locally owned entries without calling compress() in between."));
+      record_element_operation(VectorOperation::insert);
 
-      last_action = VectorOperation::insert;
+      // Make sure that the maps and views of the vector and the nonlocal
+      // vector are available. This is thread-safe and only acquires a lock
+      // the first time element-wise access happens after a global operation
+      // on the vector.
+      prepare_element_access();
 
-      // Create a non-owning pointer to the vector map. This way we avoid thread
-      // safety problems with owning pointers.
-      Teuchos::Ptr<
-        const typename TpetraTypes::VectorType<Number, MemorySpace>::map_type>
-        vector_map;
-      {
-#  ifndef HAVE_TEUCHOS_THREAD_SAFE
-        // Make this part of the function thread safe
-        std::scoped_lock lock(mutex);
-#  endif
-
-        vector_map = vector->getMap().ptr();
-
-        // Make sure we have a view available to access the vector entries.
-        if (!vector_1d_view)
-          {
-            auto vector_2d_view =
-              vector->template getLocalView<Kokkos::HostSpace>(
-                Tpetra::Access::ReadWriteStruct{});
-
-            vector_1d_view = Kokkos::subview(vector_2d_view, Kokkos::ALL(), 0);
-          }
-
-        if (!nonlocal_vector_1d_view && !nonlocal_vector.is_null())
-          {
-            auto nonlocal_vector_2d_view =
-              nonlocal_vector->template getLocalView<Kokkos::HostSpace>(
-                Tpetra::Access::ReadWriteStruct{});
-
-            nonlocal_vector_1d_view =
-              Kokkos::subview(nonlocal_vector_2d_view, Kokkos::ALL(), 0);
-          }
-      }
+      // Keep track of whether we have written into an entry that will need
+      // to be communicated in compress().
+      bool needs_compress = false;
 
       for (size_type i = 0; i < n_elements; ++i)
         {
@@ -1495,59 +1695,60 @@ namespace LinearAlgebra
               // Set the compressed state to false only if there is nonlocal
               // part in this distributed vector, otherwise it's always
               // compressed.
-              if (nonlocal_vector.get() != nullptr)
-                compressed = false;
+              if (nonlocal_vector_map != nullptr)
+                needs_compress = true;
             }
-          else if (nonlocal_vector.get() == nullptr)
+          else if (nonlocal_vector_map == nullptr)
             {
-#  ifndef HAVE_TEUCHOS_THREAD_SAFE
-              // Make this part of the function thread safe
-              std::scoped_lock lock(mutex);
-#  endif
-
               // The element is not in the locally owned part, and
               // there is no specified nonlocal_vector, i.e. this is
               // a fully distributed vector with a nonlocal cache.
-              // Add the element to the cache.
+              // Add the element to the cache. The cache is shared
+              // between all threads, so this needs to be protected
+              // by the lock.
+              std::scoped_lock lock(mutex);
+
               nonlocal_cached_indices.push_back(row);
               nonlocal_cached_values.push_back(values[i]);
-              compressed = false;
+              needs_compress = true;
             }
           else
             {
-#  ifndef HAVE_TEUCHOS_THREAD_SAFE
-              // Make this part of the function thread safe
-              std::scoped_lock lock(mutex);
-#  endif
-
               // If the element was not in the locally owned part,
               // and we have a predetermined nonlocal buffer, we need
               // to figure out whether it is in the nonlocal
-              // part. It better be:
+              // part. It better be. Since different threads never write
+              // into the same element concurrently (see the class
+              // documentation), no lock is necessary here.
               TrilinosWrappers::types::int_type nonlocal_row =
-                nonlocal_vector->getMap()->getLocalElement(row);
+                nonlocal_vector_map->getLocalElement(row);
 
 #  if DEAL_II_TRILINOS_VERSION_GTE(14, 0, 0)
-              Assert(nonlocal_row != Teuchos::OrdinalTraits<int>::invalid(),
-                     ExcAccessToNonLocalElement(
-                       row,
-                       vector->getMap()->getLocalNumElements(),
-                       vector->getMap()->getMinLocalIndex(),
-                       vector->getMap()->getMaxLocalIndex()));
+              Assert(
+                nonlocal_row != Teuchos::OrdinalTraits<int>::invalid(),
+                ExcAccessToNonLocalElement(row,
+                                           vector_map->getLocalNumElements(),
+                                           vector_map->getMinLocalIndex(),
+                                           vector_map->getMaxLocalIndex()));
 #  else
-              Assert(nonlocal_row != Teuchos::OrdinalTraits<int>::invalid(),
-                     ExcAccessToNonLocalElement(
-                       row,
-                       vector->getMap()->getNodeNumElements(),
-                       vector->getMap()->getMinLocalIndex(),
-                       vector->getMap()->getMaxLocalIndex()));
+              Assert(
+                nonlocal_row != Teuchos::OrdinalTraits<int>::invalid(),
+                ExcAccessToNonLocalElement(row,
+                                           vector_map->getNodeNumElements(),
+                                           vector_map->getMinLocalIndex(),
+                                           vector_map->getMaxLocalIndex()));
 
 #  endif
 
               (*nonlocal_vector_1d_view)(nonlocal_row) = values[i];
-              compressed                               = false;
+              needs_compress                           = true;
             }
         }
+
+      // Only write to the shared flag if necessary, to avoid that all threads
+      // writing into the vector compete for the same cache line.
+      if (needs_compress && compressed.load(std::memory_order_relaxed))
+        compressed.store(false, std::memory_order_relaxed);
     }
 
 

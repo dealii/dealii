@@ -49,29 +49,8 @@ namespace LinearAlgebra
       VectorReference<Number, MemorySpace>::
       operator Number() const
       {
-        // Get the local index
-        const TrilinosWrappers::types::int_type local_index =
-          vector.vector->getMap()->getLocalElement(
-            static_cast<TrilinosWrappers::types::int_type>(index));
-
-#  if DEAL_II_TRILINOS_VERSION_GTE(14, 0, 0)
-        Assert(
-          (local_index != Teuchos::OrdinalTraits<int>::invalid()),
-          (typename Vector<Number, MemorySpace>::ExcAccessToNonLocalElement(
-            index,
-            vector.vector->getMap()->getLocalNumElements(),
-            vector.vector->getMap()->getMinLocalIndex(),
-            vector.vector->getMap()->getMaxLocalIndex())));
-#  else
-        Assert(
-          (local_index != Teuchos::OrdinalTraits<int>::invalid()),
-          (typename Vector<Number, MemorySpace>::ExcAccessToNonLocalElement(
-            index,
-            vector.vector->getMap()->getNodeNumElements(),
-            vector.vector->getMap()->getMinLocalIndex(),
-            vector.vector->getMap()->getMaxLocalIndex())));
-#  endif
-        return vector.vector->getData()[local_index];
+        // Use the read access function of the vector, which is thread-safe.
+        return static_cast<const Vector<Number, MemorySpace> &>(vector)(index);
       }
     } // namespace internal
 
@@ -92,9 +71,9 @@ namespace LinearAlgebra
 
     template <typename Number, typename MemorySpace>
     Vector<Number, MemorySpace>::Vector(const Vector<Number, MemorySpace> &V)
-      : compressed(V.compressed)
+      : compressed(V.compressed.load())
       , has_ghost(V.has_ghost)
-      , last_action(V.last_action)
+      , last_action(V.last_action.load())
       , vector(Utilities::Trilinos::internal::make_rcp<
                TpetraTypes::VectorType<Number, MemorySpace>>(*V.vector,
                                                              Teuchos::Copy))
@@ -205,14 +184,13 @@ namespace LinearAlgebra
         Utilities::Trilinos::internal::make_rcp<
           TpetraTypes::MapType<MemorySpace>>(
           0, 0, Utilities::Trilinos::tpetra_comm_self()));
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       has_ghost   = false;
       compressed  = true;
       last_action = VectorOperation::unknown;
 
       nonlocal_vector.reset();
-      nonlocal_vector_1d_view.reset();
 
       source_stored_elements.clear();
       local_entries.clear();
@@ -231,9 +209,8 @@ namespace LinearAlgebra
                                         const bool /*omit_zeroing_entries*/)
     {
       vector.reset();
-      vector_1d_view.reset();
+      invalidate_element_access_data();
       nonlocal_vector.reset();
-      nonlocal_vector_1d_view.reset();
       source_stored_elements.clear();
       nonlocal_cached_indices.clear();
       nonlocal_cached_values.clear();
@@ -279,9 +256,8 @@ namespace LinearAlgebra
                                         const bool      vector_writable)
     {
       // release memory before reallocation
-      vector_1d_view.reset();
+      invalidate_element_access_data();
       nonlocal_vector.reset();
-      nonlocal_vector_1d_view.reset();
       source_stored_elements.clear();
       nonlocal_cached_indices.clear();
       nonlocal_cached_values.clear();
@@ -349,8 +325,7 @@ namespace LinearAlgebra
 
       // Reset the cached views, because the vector should be in a state
       // just like after calling compress()
-      vector_1d_view.reset();
-      nonlocal_vector_1d_view.reset();
+      invalidate_element_access_data();
 
       // If V has a different distribution, construct a new vector,
       // otherwise just zero out this vector if so requested.
@@ -412,29 +387,10 @@ namespace LinearAlgebra
     {
       AssertDimension(indices.size(), elements.size());
 
-      // Create a non-owning pointer to the vector map. This way we avoid thread
-      // safety problems with owning pointers.
-      Teuchos::Ptr<
-        const typename TpetraTypes::VectorType<Number, MemorySpace>::map_type>
-        vector_map;
-      {
-#  ifndef HAVE_TEUCHOS_THREAD_SAFE
-        // Make this part of the function thread safe
-        std::scoped_lock lock(mutex);
-#  endif
-
-        vector_map = vector->getMap().ptr();
-
-        // Make sure we have a view available to access the vector entries.
-        if (!vector_1d_view)
-          {
-            auto vector_2d_view =
-              vector->template getLocalView<Kokkos::HostSpace>(
-                Tpetra::Access::ReadWriteStruct{});
-
-            vector_1d_view = Kokkos::subview(vector_2d_view, Kokkos::ALL(), 0);
-          }
-      }
+      // Make sure that vector_map and vector_1d_view are available. This
+      // is thread-safe and only acquires a lock the first time element-wise
+      // access happens after a global operation on the vector.
+      prepare_element_access();
 
       for (unsigned int i = 0; i < indices.size(); ++i)
         {
@@ -482,8 +438,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector views so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
-      nonlocal_vector_1d_view.reset();
+      invalidate_element_access_data();
 
       if (vector->getMap()->isSameAs(*V.vector->getMap()))
         {
@@ -506,7 +461,7 @@ namespace LinearAlgebra
           Kokkos::deep_copy((*vector_1d_view), source_vector_1d_view);
 
           // Reset the local view again as if we had called compress()
-          vector_1d_view.reset();
+          invalidate_element_access_data();
         }
       else if (size() == V.size())
         {
@@ -561,7 +516,7 @@ namespace LinearAlgebra
                 *V.nonlocal_vector, Teuchos::Copy);
             }
 
-          compressed             = V.compressed;
+          compressed             = V.compressed.load();
           has_ghost              = V.has_ghost;
           source_stored_elements = V.source_stored_elements;
           tpetra_comm_pattern    = V.tpetra_comm_pattern;
@@ -590,10 +545,9 @@ namespace LinearAlgebra
     Vector<Number, MemorySpace>::operator=(const dealii::Vector<OtherNumber> &V)
     {
       vector.reset();
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       nonlocal_vector.reset();
-      nonlocal_vector_1d_view.reset();
       nonlocal_cached_indices.clear();
       nonlocal_cached_values.clear();
 
@@ -627,8 +581,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector views so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
-      nonlocal_vector_1d_view.reset();
+      invalidate_element_access_data();
 
       // First set the elements of the locally owned part of
       // the vector to 's':
@@ -658,7 +611,7 @@ namespace LinearAlgebra
     {
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       // If no communication pattern is given, create one. Otherwise, use the
       // one given.
@@ -744,7 +697,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       vector->scale(factor);
 
@@ -763,7 +716,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       *this *= Number(1.) / factor;
 
@@ -783,7 +736,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       // If the maps are the same we can update right away.
       if (vector->getMap()->isSameAs(*(V.trilinos_vector().getMap())))
@@ -820,7 +773,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       this->add(-1., V);
 
@@ -842,7 +795,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       return vector->dot(V.trilinos_vector());
     }
@@ -853,14 +806,14 @@ namespace LinearAlgebra
     Number
     Vector<Number, MemorySpace>::operator()(const size_type index) const
     {
-#  ifndef HAVE_TEUCHOS_THREAD_SAFE
-      // Make this part of the function thread safe
-      std::scoped_lock lock(mutex);
-#  endif
+      // Make sure that vector_map and vector_1d_view are available. This
+      // is thread-safe and only acquires a lock the first time element-wise
+      // access happens after a global operation on the vector.
+      prepare_element_access();
 
       // Get the local index
       const TrilinosWrappers::types::int_type local_index =
-        vector->getMap()->getLocalElement(
+        vector_map->getLocalElement(
           static_cast<TrilinosWrappers::types::int_type>(index));
 
 // If the element is not present on the current processor, we can't
@@ -868,26 +821,16 @@ namespace LinearAlgebra
 #  if DEAL_II_TRILINOS_VERSION_GTE(14, 0, 0)
       Assert(local_index != Teuchos::OrdinalTraits<int>::invalid(),
              ExcAccessToNonLocalElement(index,
-                                        vector->getMap()->getLocalNumElements(),
-                                        vector->getMap()->getMinLocalIndex(),
-                                        vector->getMap()->getMaxLocalIndex()));
+                                        vector_map->getLocalNumElements(),
+                                        vector_map->getMinLocalIndex(),
+                                        vector_map->getMaxLocalIndex()));
 #  else
       Assert(local_index != Teuchos::OrdinalTraits<int>::invalid(),
              ExcAccessToNonLocalElement(index,
-                                        vector->getMap()->getNodeNumElements(),
-                                        vector->getMap()->getMinLocalIndex(),
-                                        vector->getMap()->getMaxLocalIndex()));
+                                        vector_map->getNodeNumElements(),
+                                        vector_map->getMinLocalIndex(),
+                                        vector_map->getMaxLocalIndex()));
 #  endif
-
-      // Make sure we have a view available to access the vector entries.
-      if (!vector_1d_view)
-        {
-          auto vector_2d_view =
-            vector->template getLocalView<Kokkos::HostSpace>(
-              Tpetra::Access::ReadWriteStruct{});
-
-          vector_1d_view = Kokkos::subview(vector_2d_view, Kokkos::ALL(), 0);
-        }
 
       return (*vector_1d_view)[local_index];
     }
@@ -939,7 +882,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       vector->update(a, V.trilinos_vector(), 1.);
     }
@@ -967,7 +910,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       vector->update(a, V.trilinos_vector(), b, W.trilinos_vector(), 1.);
     }
@@ -999,7 +942,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       // We assume that the vectors have the same Map
       // if the local size is the same and if the vectors are not ghosted
@@ -1043,7 +986,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       vector->elementWiseMultiply(1., *scaling_factors.vector, *vector, 0.);
     }
@@ -1063,7 +1006,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       // If we don't have the same map, copy.
       if (vector->getMap()->isSameAs(*V.trilinos_vector().getMap()) == false)
@@ -1083,7 +1026,7 @@ namespace LinearAlgebra
     {
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
       Teuchos::ArrayRCP<const Number> data = vector->getData();
 
       const bool local_all_zero =
@@ -1102,7 +1045,7 @@ namespace LinearAlgebra
     {
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       if constexpr (!std::is_same_v<Number, std::complex<double>> &&
                     !std::is_same_v<Number, std::complex<float>>)
@@ -1144,7 +1087,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       return vector->meanValue();
     }
@@ -1248,7 +1191,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       return vector->norm1();
     }
@@ -1263,7 +1206,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       return vector->norm2();
     }
@@ -1281,7 +1224,7 @@ namespace LinearAlgebra
 
       Assert(!has_ghost_elements(), ExcGhostsPresent());
 
-      vector_1d_view.reset();
+      invalidate_element_access_data();
       const auto local_view = vector->template getLocalView<Kokkos::HostSpace>(
         Tpetra::Access::ReadOnlyStruct{});
 
@@ -1304,7 +1247,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       return vector->normInf();
     }
@@ -1332,7 +1275,7 @@ namespace LinearAlgebra
 
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       this->add(a, V);
 
@@ -1513,10 +1456,10 @@ namespace LinearAlgebra
 
       // If there were no local operations, assume the input argument is
       // the correct operation to perform globally.
-      if (last_action == VectorOperation::unknown)
+      if (last_action.load() == VectorOperation::unknown)
         last_action = operation;
 
-      Assert(last_action == operation,
+      Assert(last_action.load() == operation,
              ExcMessage(
                "The last operation on the vector and the given operation in "
                "compress() do not agree."));
@@ -1524,7 +1467,7 @@ namespace LinearAlgebra
       if constexpr (running_in_debug_mode())
         {
           // Check that all processors agree that last_action is the same
-          int my_int_last_action = last_action;
+          int my_int_last_action = last_action.load();
           int all_int_last_action;
 
           const int ierr = MPI_Allreduce(&my_int_last_action,
@@ -1605,8 +1548,7 @@ namespace LinearAlgebra
 
       // Destroy the views already here, because we are calling doExport() or
       // putScalar() below.
-      nonlocal_vector_1d_view.reset();
-      vector_1d_view.reset();
+      invalidate_element_access_data();
 
       // Handle vector additions
       // If the nonlocal vector is permanent (=fixed-size) we cannot guarantee
@@ -1650,7 +1592,7 @@ namespace LinearAlgebra
     {
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
       return *vector;
     }
 
@@ -1662,7 +1604,7 @@ namespace LinearAlgebra
     {
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
       return *vector;
     }
 
@@ -1683,7 +1625,7 @@ namespace LinearAlgebra
     {
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
       return vector;
     }
 
@@ -1695,7 +1637,7 @@ namespace LinearAlgebra
     {
       // Reset our cached vector view so that trilinos operations on device do
       // not detect an existing host view.
-      vector_1d_view.reset();
+      invalidate_element_access_data();
       return vector.getConst();
     }
 
