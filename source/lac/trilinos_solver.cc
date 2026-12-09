@@ -729,6 +729,15 @@ namespace TrilinosWrappers
 
 
   void
+  SolverDirect::solve(dealii::Vector<double>       &x,
+                      const dealii::Vector<double> &b)
+  {
+    this->vmult(x, b);
+  }
+
+
+
+  void
   SolverDirect::solve(
     dealii::LinearAlgebra::distributed::Vector<double>       &x,
     const dealii::LinearAlgebra::distributed::Vector<double> &b)
