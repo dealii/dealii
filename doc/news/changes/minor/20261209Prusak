@@ -1,0 +1,5 @@
+Improved: Portable::MatrixFree::reinit() no longer asks FEValues for shape
+values and gradients, which it never used. This makes the setup up to 13 times
+faster for higher polynomial degrees.
+<br>
+(Ivan Prusak, 2026/12/09)
