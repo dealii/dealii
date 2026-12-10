@@ -65,32 +65,31 @@ BarycentricPolynomials<dim>::get_fe_p_basis(const unsigned int degree)
 
   const auto reference_cell = ReferenceCells::get_simplex<dim>();
 
+  auto M = [](const unsigned int d) {
+    return BarycentricPolynomial<dim, double>::monomial(d);
+  };
+
   switch (degree)
     {
       case 0:
-        polys.push_back(0 * BarycentricPolynomial<dim, double>::monomial(0) +
-                        1);
+        polys.push_back(0 * M(0) + 1);
         break;
       case 1:
         {
           for (const unsigned int v : reference_cell.vertex_indices())
-            polys.push_back(BarycentricPolynomial<dim, double>::monomial(v));
+            polys.push_back(M(v));
           break;
         }
       case 2:
         {
           // vertices, then lines:
           for (const unsigned int v : reference_cell.vertex_indices())
-            polys.push_back(
-              BarycentricPolynomial<dim, double>::monomial(v) *
-              (2 * BarycentricPolynomial<dim, double>::monomial(v) - 1));
+            polys.push_back(M(v) * (2 * M(v) - 1));
           for (const unsigned int l : reference_cell.line_indices())
             {
               const auto v0 = reference_cell.line_to_cell_vertices(l, 0);
               const auto v1 = reference_cell.line_to_cell_vertices(l, 1);
-              polys.push_back(4 *
-                              BarycentricPolynomial<dim, double>::monomial(v0) *
-                              BarycentricPolynomial<dim, double>::monomial(v1));
+              polys.push_back(4 * M(v0) * M(v1));
             }
           break;
         }
@@ -98,49 +97,68 @@ BarycentricPolynomials<dim>::get_fe_p_basis(const unsigned int degree)
         {
           // vertices, then lines, then quads:
           for (const unsigned int v : reference_cell.vertex_indices())
-            polys.push_back(
-              0.5 * BarycentricPolynomial<dim, double>::monomial(v) *
-              (3 * BarycentricPolynomial<dim, double>::monomial(v) - 1) *
-              (3 * BarycentricPolynomial<dim, double>::monomial(v) - 2));
+            polys.push_back(0.5 * M(v) * (3 * M(v) - 1) * (3 * M(v) - 2));
           for (unsigned int l : reference_cell.line_indices())
             {
               const auto v0 = reference_cell.line_to_cell_vertices(l, 0);
               const auto v1 = reference_cell.line_to_cell_vertices(l, 1);
-              polys.push_back(
-                4.5 * BarycentricPolynomial<dim, double>::monomial(v0) *
-                (3 * BarycentricPolynomial<dim, double>::monomial(v0) - 1) *
-                BarycentricPolynomial<dim, double>::monomial(v1));
-              polys.push_back(
-                4.5 * BarycentricPolynomial<dim, double>::monomial(v0) *
-                (3 * BarycentricPolynomial<dim, double>::monomial(v1) - 1) *
-                BarycentricPolynomial<dim, double>::monomial(v1));
+              polys.push_back(4.5 * M(v0) * (3 * M(v0) - 1) * M(v1));
+              polys.push_back(4.5 * M(v0) * (3 * M(v1) - 1) * M(v1));
             }
 
           if (dim == 2)
             {
-              polys.push_back(27 *
-                              BarycentricPolynomial<dim, double>::monomial(0) *
-                              BarycentricPolynomial<dim, double>::monomial(1) *
-                              BarycentricPolynomial<dim, double>::monomial(2));
+              polys.push_back(27 * M(0) * M(1) * M(2));
             }
           else if (dim == 3)
             {
-              polys.push_back(27 *
-                              BarycentricPolynomial<dim, double>::monomial(0) *
-                              BarycentricPolynomial<dim, double>::monomial(1) *
-                              BarycentricPolynomial<dim, double>::monomial(2));
-              polys.push_back(27 *
-                              BarycentricPolynomial<dim, double>::monomial(0) *
-                              BarycentricPolynomial<dim, double>::monomial(1) *
-                              BarycentricPolynomial<dim, double>::monomial(3));
-              polys.push_back(27 *
-                              BarycentricPolynomial<dim, double>::monomial(0) *
-                              BarycentricPolynomial<dim, double>::monomial(2) *
-                              BarycentricPolynomial<dim, double>::monomial(3));
-              polys.push_back(27 *
-                              BarycentricPolynomial<dim, double>::monomial(1) *
-                              BarycentricPolynomial<dim, double>::monomial(2) *
-                              BarycentricPolynomial<dim, double>::monomial(3));
+              polys.push_back(27 * M(0) * M(1) * M(2));
+              polys.push_back(27 * M(0) * M(1) * M(3));
+              polys.push_back(27 * M(0) * M(2) * M(3));
+              polys.push_back(27 * M(1) * M(2) * M(3));
+            }
+
+          break;
+        }
+      case 4:
+        {
+          // vertices, then lines, then quads, then the interior of the cell:
+          for (const unsigned int v : reference_cell.vertex_indices())
+            polys.push_back(1.0 / 3.0 * M(v) * (4 * M(v) - 1) * (2 * M(v) - 1) *
+                            (4 * M(v) - 3));
+          for (const unsigned int l : reference_cell.line_indices())
+            {
+              const auto v0 = reference_cell.line_to_cell_vertices(l, 0);
+              const auto v1 = reference_cell.line_to_cell_vertices(l, 1);
+              polys.push_back(16.0 / 3.0 * M(v0) * M(v1) * (4 * M(v0) - 1) *
+                              (2 * M(v0) - 1));
+              polys.push_back(4 * M(v0) * M(v1) * (4 * M(v0) - 1) *
+                              (4 * M(v1) - 1));
+              polys.push_back(16.0 / 3.0 * M(v0) * M(v1) * (4 * M(v1) - 1) *
+                              (2 * M(v1) - 1));
+            }
+
+          // Each triangle has three support points: the kth one has
+          // barycentric coordinates 1/2 for the kth vertex and 1/4 for the
+          // other two vertices.
+          const auto add_triangle = [&](const std::array<unsigned int, 3> &v) {
+            for (const unsigned int k : v)
+              polys.push_back(32 * M(v[0]) * M(v[1]) * M(v[2]) *
+                              (4 * M(k) - 1));
+          };
+          if (dim == 2)
+            add_triangle({{0, 1, 2}});
+          else if (dim == 3)
+            {
+              for (const unsigned int f : reference_cell.face_indices())
+                {
+                  std::array<unsigned int, 3> vertices;
+                  for (unsigned int i = 0; i < 3; ++i)
+                    vertices[i] = reference_cell.face_to_cell_vertices(
+                      f, i, numbers::default_geometric_orientation);
+                  add_triangle(vertices);
+                }
+              polys.push_back(256 * M(0) * M(1) * M(2) * M(3));
             }
 
           break;

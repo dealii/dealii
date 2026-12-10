@@ -84,12 +84,12 @@ main()
   initlog();
 
   deallog.push("2D");
-  for (unsigned int i = 1; i < 4; ++i)
+  for (unsigned int i = 1; i < 5; ++i)
     test<2>(i);
   deallog.pop();
 
   deallog.push("3D");
-  for (unsigned int i = 1; i < 4; ++i)
+  for (unsigned int i = 1; i < 5; ++i)
     test<3>(i);
   deallog.pop();
 }
