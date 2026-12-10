@@ -57,11 +57,15 @@ test_interpolate()
     }
 
   deallog << "dim = " << dim << std::endl;
-  for (unsigned int degree = 1; degree < 3; ++degree)
+  for (unsigned int degree = 1; degree < 4; ++degree)
     {
       deallog << "degree = " << degree << std::endl;
+      // use fewer refinements for higher degrees, but keep enough to compute
+      // a convergence rate in 3d
+      const unsigned int n_levels =
+        n_refinements - std::min(degree, 2u) + (degree == 3 ? 1 : 0);
       double old_error = -1.0;
-      for (unsigned int refinement_n = 0; refinement_n < n_refinements - degree;
+      for (unsigned int refinement_n = 0; refinement_n < n_levels;
            ++refinement_n)
         {
           const Triangulation<dim, spacedim> &tria = trias[refinement_n];
@@ -122,7 +126,7 @@ test_lumped_project()
 
 
   deallog << "dim = " << dim << std::endl;
-  for (unsigned int degree = 1; degree < 3; ++degree)
+  for (unsigned int degree = 1; degree < 4; ++degree)
     {
       deallog << "degree = " << degree << std::endl;
       double old_error = -1.0;

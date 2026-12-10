@@ -24,33 +24,17 @@ DEAL_II_NAMESPACE_OPEN
 namespace internal
 {
   /**
-   * Get the highest degree of the barycentric polynomial (in Cartesian
-   * coordinates).
+   * Get the highest degree, in Cartesian coordinates, of the barycentric
+   * polynomials.
    */
   template <int dim>
   unsigned int
   get_degree(
     const std::vector<typename BarycentricPolynomials<dim>::PolyType> &polys)
   {
-    // Since the first variable in a simplex polynomial is, e.g., in 2d,
-    //
-    // t0 = 1 - x - y
-    //
-    // (that is, it depends on the Cartesian variables), we have to compute
-    // its degree separately. An example: t0*t1*t2 has degree 1 in the affine
-    // polynomial basis but is degree 2 in the Cartesian polynomial basis.
-    std::size_t max_degree = 0;
+    unsigned int max_degree = 0;
     for (const auto &poly : polys)
-      {
-        const TableIndices<dim + 1> degrees = poly.degrees();
-
-        const auto  degree_0 = degrees[0];
-        std::size_t degree_d = 0;
-        for (unsigned int d = 1; d < dim + 1; ++d)
-          degree_d = std::max(degree_d, degrees[d]);
-
-        max_degree = std::max(max_degree, degree_d + degree_0);
-      }
+      max_degree = std::max(max_degree, poly.degree());
 
     return max_degree;
   }
