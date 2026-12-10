@@ -56,7 +56,7 @@ test()
     for (const auto &cell : tria.active_cell_iterators())
       {
         std::vector<Quadrature<dim - 1>> quad;
-        for (auto f : cell->face_indices())
+        for ([[maybe_unused]] auto f : cell->face_indices())
           {
             dealii::QGauss<dim - 1> face_quadrature(degree + 1);
             std::vector<double> weights(face_quadrature.get_weights().size());
@@ -98,7 +98,7 @@ test()
     // prescribe JxW (there is no meaning in the actual values, they just have
     // to stay the same when fetched with FEPointEvaluation)
     double JxW = 1.0;
-    for (const auto &cell : tria.active_cell_iterators())
+    for ([[maybe_unused]] const auto &cell : tria.active_cell_iterators())
       {
         dealii::QGauss<dim> cell_quadrature(degree + 1);
         std::vector<double> weights(cell_quadrature.get_weights().size());

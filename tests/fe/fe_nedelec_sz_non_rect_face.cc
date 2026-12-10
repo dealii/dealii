@@ -126,10 +126,8 @@ namespace Maxwell
     const unsigned int n_points = points.size();
 
 
-    double exponent;
     for (unsigned int i = 0; i < n_points; ++i)
       {
-        const Point<dim> &p = points[i];
         // Real:
         value_list[i](0) = 0.0;
         value_list[i](1) = 0.0;
@@ -229,7 +227,6 @@ namespace Maxwell
 
     double h_curl_norm = 0.0;
 
-    unsigned int block_index_i;
 
     typename DoFHandler<dim>::active_cell_iterator cell =
                                                      dof_handler.begin_active(),
@@ -354,9 +351,6 @@ namespace Maxwell
       n_face_q_points, Vector<double>(fe.n_components()));
     std::vector<Tensor<1, dim>> normal_vector_list(
       fe_face_values.get_normal_vectors());
-    Tensor<1, dim> neumann_value_vector;
-    Tensor<1, dim> neumann_value;
-    Tensor<1, dim> normal_vector;
 
     // loop over all cells:
     typename DoFHandler<dim>::active_cell_iterator cell =

@@ -72,7 +72,7 @@ test(const types::material_id test_id)
 
 
   auto cell_worker = [](const Iterator &cell, ScratchData &s, CopyData &c) {
-    const auto &fev = s.reinit(cell);
+    s.reinit(cell);
     const auto &JxW = s.get_JxW_values();
     for (auto w : JxW)
       c.vectors[0][0] += w;
@@ -82,7 +82,7 @@ test(const types::material_id test_id)
                             const unsigned int &f,
                             ScratchData        &s,
                             CopyData           &c) {
-    const auto &fev = s.reinit(cell, f);
+    s.reinit(cell, f);
     const auto &JxW = s.get_JxW_values();
     for (auto w : JxW)
       c.vectors[0][1] += w;
@@ -96,11 +96,11 @@ test(const types::material_id test_id)
                         const unsigned int &nsf,
                         ScratchData        &s,
                         CopyData           &c) {
-    const auto &fev  = s.reinit(cell, f, sf);
-    const auto &nfev = s.reinit_neighbor(ncell, nf, nsf);
+    s.reinit(cell, f, sf);
+    [[maybe_unused]] const auto &nfev = s.reinit_neighbor(ncell, nf, nsf);
 
-    const auto &JxW  = s.get_JxW_values();
-    const auto &nJxW = s.get_neighbor_JxW_values();
+    const auto                  &JxW  = s.get_JxW_values();
+    [[maybe_unused]] const auto &nJxW = s.get_neighbor_JxW_values();
     for (auto w : JxW)
       c.vectors[0][2] += w;
   };

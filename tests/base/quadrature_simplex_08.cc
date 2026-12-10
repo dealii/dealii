@@ -39,7 +39,6 @@ main()
           << "the distance from (x,y) to [0.5,0.5]." << std::endl
           << std::endl;
 
-  double eps = 1e-10;
 
   const unsigned int max_order = 5;
 

@@ -86,7 +86,6 @@ do_test(const bool use_marked_vertices = false)
       GridGenerator::hyper_cube(tria_temp, 0.75, 0.9);
       Triangulation<dim> simplex_tria;
       GridGenerator::convert_hypercube_to_simplex_mesh(tria_temp, simplex_tria);
-      const auto simplex_cell = tria.begin_active();
 
       for (const auto f : cell->face_indices())
         {

@@ -27,7 +27,6 @@ main(int argc, char *argv[])
   initlog();
 
   const unsigned int root_process = 0;
-  const auto         n_procs = Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
   const auto         my_proc = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
 
   // Creating the local array of points

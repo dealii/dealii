@@ -32,33 +32,42 @@ test_symmetric_tensor()
     unit_symmetric_tensor<dim, Number>());
   DEAL_II_CONSTEXPR const Tensor<2, dim, Number> A_ns(
     unit_symmetric_tensor<dim, Number>());
-  DEAL_II_CONSTEXPR const SymmetricTensor<4, dim, Number> HH(
+  [[maybe_unused]] DEAL_II_CONSTEXPR const SymmetricTensor<4, dim, Number> HH(
     identity_tensor<dim, Number>());
 
-  DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C1 = A + B;
-  DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C2 = A - B;
-  DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C4 = a * A;
-  DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C5 = A * a;
-  DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C6 = A / a;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C1 =
+    A + B;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C2 =
+    A - B;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C4 =
+    a * A;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C5 =
+    A * a;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> C6 =
+    A / a;
 
-  DEAL_II_CONSTEXPR const Number det_A = determinant(A);
-  DEAL_II_CONSTEXPR const Number tr_A  = trace(A);
-  DEAL_II_CONSTEXPR const Number I1_A  = first_invariant(A);
-  DEAL_II_CONSTEXPR const Number I2_A  = second_invariant(A);
-  DEAL_II_CONSTEXPR const Number I3_A  = third_invariant(A);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Number det_A = determinant(A);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Number tr_A  = trace(A);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Number I1_A  = first_invariant(A);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Number I2_A  = second_invariant(A);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Number I3_A  = third_invariant(A);
 
-  DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> A_inv = invert(A);
-  DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> A_T   = transpose(A);
-  DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> A_dev = deviator(A);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number>
+                                           A_inv = invert(A);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number> A_T =
+    transpose(A);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const SymmetricTensor<2, dim, Number>
+                                           A_dev = deviator(A);
 
-  DEAL_II_CONSTEXPR const Number A_ddot_B_1             = A * B;
-  DEAL_II_CONSTEXPR const Number sp_A_B                 = scalar_product(A, B);
-  DEAL_II_CONSTEXPR const Tensor<4, dim, Number> op_A_B = outer_product(A, B);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Number A_ddot_B_1 = A * B;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Number sp_A_B = scalar_product(A, B);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Tensor<4, dim, Number> op_A_B =
+    outer_product(A, B);
 
-  DEAL_II_CONSTEXPR const Tensor<1, dim, Number> v3 = A * v;
-  DEAL_II_CONSTEXPR const Tensor<1, dim, Number> v4 = v * A;
-  DEAL_II_CONSTEXPR const Tensor<2, dim, Number> C7 = A * A_ns;
-  DEAL_II_CONSTEXPR const Tensor<2, dim, Number> C8 = A_ns * A;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Tensor<1, dim, Number> v3 = A * v;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Tensor<1, dim, Number> v4 = v * A;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Tensor<2, dim, Number> C7 = A * A_ns;
+  [[maybe_unused]] DEAL_II_CONSTEXPR const Tensor<2, dim, Number> C8 = A_ns * A;
 }
 
 DEAL_II_CONSTEXPR SymmetricTensor<2, 2>
@@ -126,10 +135,11 @@ main()
     DEAL_II_CONSTEXPR const SymmetricTensor<2, 3> a = symmetrize(dummy_a);
     DEAL_II_CONSTEXPR const auto                  transposed = transpose(a);
     Assert(transposed == a, ExcInternalError());
-    DEAL_II_CONSTEXPR const auto dummy   = scalar_product(a, a);
-    DEAL_II_CONSTEXPR const auto dummy_5 = a * a;
-    DEAL_II_CONSTEXPR const auto middle  = outer_product(a, a);
-    DEAL_II_CONSTEXPR const auto dummy_6 = contract3(a, middle, a);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy = scalar_product(a, a);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy_5 = a * a;
+    DEAL_II_CONSTEXPR const auto                  middle  = outer_product(a, a);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy_6 =
+      contract3(a, middle, a);
   }
 
   deallog << "OK" << std::endl;

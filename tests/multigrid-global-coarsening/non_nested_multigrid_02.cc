@@ -46,7 +46,6 @@ test(const unsigned int n_refinements,
       auto &tria        = triangulations[l];
       auto &dof_handler = dof_handlers[l];
       auto &constraint  = constraints[l];
-      auto &mapping     = mappings[l];
       auto &op          = operators[l];
 
       std::unique_ptr<FiniteElement<dim>> fe =

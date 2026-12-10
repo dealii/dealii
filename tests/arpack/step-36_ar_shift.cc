@@ -315,7 +315,7 @@ namespace Step36
 
     assemble_system();
 
-    const std::pair<unsigned int, double> res = solve();
+    solve();
 
     std::sort(eigenvalues.begin(), eigenvalues.end(), my_compare);
 

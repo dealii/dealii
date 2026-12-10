@@ -25,8 +25,6 @@
 void
 test(int n)
 {
-  const unsigned int dim = 2;
-
   QTrianglePolar quad(QGauss<1>(10), QGauss<1>(5));
 
   for (auto p : quad.get_points())

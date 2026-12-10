@@ -52,7 +52,7 @@ test()
     // And as a consequence, this also used to fail because it first
     // constructs an array of iterators and then puts values into
     // them:
-    for (const auto &face : cell->face_iterators())
+    for ([[maybe_unused]] const auto &face : cell->face_iterators())
       ;
 
   deallog << "OK" << std::endl;

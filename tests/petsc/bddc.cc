@@ -121,8 +121,6 @@ main(int argc, char *argv[])
 
         for (unsigned int q_point = 0; q_point < n_q_points; ++q_point)
           {
-            const double rhs_value = 1.0;
-
             for (unsigned int i = 0; i < dofs_per_cell; ++i)
               {
                 for (unsigned int j = 0; j < dofs_per_cell; ++j)

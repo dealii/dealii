@@ -72,7 +72,6 @@ main(int argc, char *argv[])
   Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
   MPILogInitAll                    all;
 
-  const int      dim  = 2;
   const MPI_Comm comm = MPI_COMM_WORLD;
 
   {

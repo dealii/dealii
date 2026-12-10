@@ -118,7 +118,7 @@ check(const double (&array)[N], const Point<dim>(&point))
   // try something nasty
   try
     {
-      Point<dim> forbidden =
+      [[maybe_unused]] Point<dim> forbidden =
         Utilities::unpack<Point<dim>>(point_compressed.cbegin(),
                                       point_compressed.cend(),
                                       false);
@@ -145,7 +145,7 @@ check(const double (&array)[N], const Point<dim>(&point))
 
   try
     {
-      Point<dim> forbidden =
+      [[maybe_unused]] Point<dim> forbidden =
         Utilities::unpack<Point<dim>>(point_uncompressed.cbegin(),
                                       point_uncompressed.cend(),
                                       true);

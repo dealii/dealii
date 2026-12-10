@@ -149,7 +149,7 @@ main(int argc, char **argv)
   deallog << "color wise enrichment functions:" << std::endl;
   auto cell = dof_handler.begin_active();
   auto endc = dof_handler.end();
-  for (unsigned int cell_index = 0; cell != endc; ++cell, ++cell_index)
+  for (; cell != endc; ++cell)
     {
       // Print ids of predicates active in the cell
       unsigned int cell_id = cell->index();

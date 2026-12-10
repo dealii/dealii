@@ -30,7 +30,6 @@ int
 main()
 {
   const unsigned int       dim = 3;
-  Point<dim>               origin;
   CylindricalManifold<dim> boundary;
   Triangulation<dim>       tria;
   GridGenerator::cylinder(tria, 1, .7);

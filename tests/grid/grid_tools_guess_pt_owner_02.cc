@@ -120,7 +120,6 @@ test_point_owner(unsigned int n_procs)
   for (unsigned int rk = 1; rk < n_procs; rk += 2)
     {
       unsigned int first_el = rk * (rk + 1) / 2 - 1;
-      unsigned int last_el  = (rk + 1) * (rk + 2) / 2;
       std::pair<Point<spacedim>, Point<spacedim>> boundaries =
         global_bboxes[first_el].first.get_boundary_points();
 

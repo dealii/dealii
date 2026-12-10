@@ -38,7 +38,6 @@ main()
           << std::endl
           << std::endl;
 
-  double eps = 1e-10;
 
   //       index  m  i  j
   double error[4][6][6][6] = {{{{0}}}};

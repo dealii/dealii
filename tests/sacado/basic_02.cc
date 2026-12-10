@@ -117,7 +117,8 @@ main()
          ExcMessage("Computation incorrect: First derivative"));
   Assert(std::fabs(d2f_dx_dx - d2f_dx_dx_ad) < tol &&
            std::fabs(d2f_dy_dy - d2f_dy_dy_ad) < tol &&
-           std::fabs(d2f_dy_dx - d2f_dy_dx_ad) < tol,
+           std::fabs(d2f_dy_dx - d2f_dy_dx_ad) < tol &&
+           std::fabs(d2f_dy_dx - d2f_dx_dy_ad) < tol,
          ExcMessage("Computation incorrect: Second derivative"));
 
   deallog << "OK" << std::endl;

@@ -35,7 +35,7 @@ test()
 
   const auto unit_box = create_unit_bounding_box<dim>();
 
-  for (auto i : iota(0, n_boxes))
+  for ([[maybe_unused]] auto i : iota(0, n_boxes))
     {
       const auto box = random_box<dim>();
       // Check that all vertices get transformed correctly
@@ -55,7 +55,7 @@ test()
         }
 
       // Now check random points
-      for (auto j : iota(0, n_points))
+      for ([[maybe_unused]] auto j : iota(0, n_points))
         {
           const auto unit_point   = random_point<dim>();
           const auto real_point   = box.unit_to_real(unit_point);

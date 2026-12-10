@@ -40,8 +40,6 @@
 void
 test()
 {
-  const unsigned int myid = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-
   // create a mesh with 120 cells (because that's what Andrea's
   // original testcase had)
   parallel::distributed::Triangulation<2> triangulation(MPI_COMM_WORLD);

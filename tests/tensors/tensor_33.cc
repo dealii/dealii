@@ -28,8 +28,7 @@ test()
   std::vector<double> values(Utilities::fixed_power<rank>(dim), 0.0);
   std::iota(values.begin(), values.end(), 0.0);
 
-  Tensor<rank, dim>  t(make_array_view(values));
-  TableIndices<rank> indices;
+  Tensor<rank, dim> t(make_array_view(values));
 
   Tensor<1, dim, Tensor<rank - 1, dim>> t2(t);
 

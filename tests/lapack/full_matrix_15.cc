@@ -49,7 +49,7 @@ test(const unsigned int size)
   diff.add(-1., C);
 
   const NumberType error = diff.frobenius_norm();
-  deallog << size << " : " << diff.frobenius_norm() << std::endl;
+  deallog << size << " : " << error << std::endl;
   if (false)
     {
       std::cout << "Lapack:" << std::endl;

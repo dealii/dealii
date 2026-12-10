@@ -102,13 +102,11 @@ LaplaceProblem::make_grid_and_dofs()
   DoFHandler<2>::active_cell_iterator cell = dof_handler.begin_active(),
                                       endc = dof_handler.end();
 
-  unsigned int cell_no = 0;
   for (; cell != endc; ++cell)
     {
       cell->set_active_fe_index(Testing::rand() % fe.size());
       deallog << "Cell " << cell << " has fe_index=" << cell->active_fe_index()
               << std::endl;
-      ++cell_no;
     }
 
   dof_handler.distribute_dofs(fe);

@@ -40,13 +40,6 @@ test()
 {
   MPI_Comm mpi_communicator = MPI_COMM_WORLD;
 
-  const unsigned int n_mpi_processes =
-    Utilities::MPI::n_mpi_processes(mpi_communicator);
-  const unsigned int this_mpi_process =
-    Utilities::MPI::this_mpi_process(mpi_communicator);
-
-  const double L = 20;
-
   dealii::parallel::distributed::Triangulation<dim> triangulation(
     mpi_communicator,
     typename Triangulation<dim>::MeshSmoothing(

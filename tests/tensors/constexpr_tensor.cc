@@ -51,10 +51,10 @@ DEAL_II_CONSTEXPR double
 tensor_rank2_constexpr()
 {
   constexpr double a_init[3][3] = {{4., 2., 0.}, {2., 3., 0.}, {0., 0., 5.}};
-  constexpr Tensor<2, 3>       a(a_init);
-  DEAL_II_CONSTEXPR const auto det   = determinant(a);
-  DEAL_II_CONSTEXPR const auto tr    = trace(transpose(a) * a);
-  DEAL_II_CONSTEXPR const auto dummy = symmetrize(a);
+  constexpr Tensor<2, 3>                        a(a_init);
+  DEAL_II_CONSTEXPR const auto                  det   = determinant(a);
+  DEAL_II_CONSTEXPR const auto                  tr    = trace(transpose(a) * a);
+  [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy = symmetrize(a);
 
   auto d = a;
   d /= 2.;
@@ -139,7 +139,7 @@ main()
     Assert(is_same && !is_not_same, ExcInternalError());
   }
 
-  DEAL_II_CONSTEXPR const auto table_indices =
+  [[maybe_unused]] DEAL_II_CONSTEXPR const auto table_indices =
     Tensor<2, 3>::unrolled_to_component_indices(0);
   DEAL_II_CONSTEXPR const auto index =
     Tensor<2, 3>::component_to_unrolled_index(TableIndices<2>{});
@@ -165,24 +165,29 @@ main()
     constexpr double ref_init[3][3] = {{1., 2., 3.}, {0., 1., 2.}, {0., 0., 1}};
     constexpr Tensor<2, 3> ref{ref_init};
     Assert(transposed == ref, ExcInternalError());
-    DEAL_II_CONSTEXPR const auto dummy   = scalar_product(a, ref);
-    DEAL_II_CONSTEXPR const auto dummy_2 = contract<0, 0>(a, ref);
-    DEAL_II_CONSTEXPR const auto dummy_3 = double_contract<0, 0, 1, 1>(a, ref);
-    DEAL_II_CONSTEXPR const auto dummy_4 = schur_product(a, ref);
-    DEAL_II_CONSTEXPR const auto dummy_5 = a * ref;
-    DEAL_II_CONSTEXPR const auto middle  = outer_product(a, a);
-    DEAL_II_CONSTEXPR const auto dummy_6 = contract3(a, middle, a);
-    DEAL_II_CONSTEXPR const auto dummy_7 = adjugate(a);
-    DEAL_II_CONSTEXPR const auto dummy_8 = cofactor(a);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy =
+      scalar_product(a, ref);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy_2 =
+      contract<0, 0>(a, ref);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy_3 =
+      double_contract<0, 0, 1, 1>(a, ref);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy_4 =
+      schur_product(a, ref);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy_5 = a * ref;
+    DEAL_II_CONSTEXPR const auto                  middle  = outer_product(a, a);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy_6 =
+      contract3(a, middle, a);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy_7 = adjugate(a);
+    [[maybe_unused]] DEAL_II_CONSTEXPR const auto dummy_8 = cofactor(a);
   }
 
   {
-    constexpr Tensor<1, 3> dummy_1;
-    constexpr Tensor<0, 3> dummy_0;
-    DEAL_II_CONSTEXPR auto product_result = dummy_1 * dummy_1;
-    DEAL_II_CONSTEXPR auto contraction_result =
+    constexpr Tensor<1, 3>                  dummy_1;
+    constexpr Tensor<0, 3>                  dummy_0;
+    [[maybe_unused]] DEAL_II_CONSTEXPR auto product_result = dummy_1 * dummy_1;
+    [[maybe_unused]] DEAL_II_CONSTEXPR auto contraction_result =
       contract<0, 0>(dummy_1, dummy_1);
-    DEAL_II_CONSTEXPR auto outer_product_result =
+    [[maybe_unused]] DEAL_II_CONSTEXPR auto outer_product_result =
       outer_product(dummy_0, dummy_0);
   }
 

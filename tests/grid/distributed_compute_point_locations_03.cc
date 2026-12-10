@@ -40,7 +40,6 @@ test_distributed_cpt(unsigned int ref_cube)
 {
   MPI_Comm     mpi_communicator = MPI_COMM_WORLD;
   unsigned int n_procs = Utilities::MPI::n_mpi_processes(mpi_communicator);
-  unsigned int my_rank = Utilities::MPI::this_mpi_process(mpi_communicator);
 
   deallog << "Testing for dim = " << dim << " on " << n_procs << " processes"
           << std::endl;

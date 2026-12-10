@@ -204,7 +204,6 @@ test()
   diff = dst_device;
   diff -= dst_device_ref;
 
-  Number error_norm = 0.0;
 
   deallog << "Norm of difference: " << diff.l2_norm() << std::endl << std::endl;
 }

@@ -35,9 +35,6 @@ test()
   const unsigned int N = 50;
   const unsigned int O = 75;
 
-  const unsigned int m_entries = 4;
-  const unsigned int n_entries = 5;
-  const unsigned int o_entries = 6;
 
   bool test_failed = false;
 

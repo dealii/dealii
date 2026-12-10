@@ -41,7 +41,6 @@ test()
   const double       Li = 10 * h;
   const double       Ly = 6 * h;
   const double       Lz = 4 * h;
-  const double       ER = Ly / (Ly - h);
   Triangulation<dim> left, right, bottom, temp;
   Point<dim> left_one, left_two, right_one, right_two, bottom_one, bottom_two;
 

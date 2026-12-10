@@ -69,8 +69,6 @@ struct FunctionsTestTensor
     const Tensor<2, dim, NumberType> t_inv = invert(t);
     const Tensor<4, dim, NumberType> dt_inv_dt =
       FunctionsTestTensor::dt_inv_dt(t_inv);
-    const Tensor<2, dim, NumberType> I =
-      unit_symmetric_tensor<dim, NumberType>();
 
     Tensor<4, dim, NumberType> d2psi_dt_dt;
     for (unsigned int i = 0; i < dim; ++i)

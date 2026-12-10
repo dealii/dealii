@@ -34,8 +34,6 @@ main()
 
   const auto reference_cell = ReferenceCells::Hexahedron;
 
-  const Point<3>                  corner_p1(-0.5, 1.0, 0.0);
-  const Point<3>                  corner_p2(0.5, 2.0, 1.2);
   const std::vector<unsigned int> sub_divisions{2, 2, 2};
 
   const std::vector<Point<3>> base_vertices{{0.0, 0.0, 0.0},

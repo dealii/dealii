@@ -24,7 +24,6 @@ test()
 {
   const unsigned int            N = 2;
   std::vector<BoundingBox<dim>> boxes(N);
-  auto                          unit = create_unit_bounding_box<dim>();
 
   Point<dim> ones;
   for (unsigned int i = 0; i < dim; ++i)

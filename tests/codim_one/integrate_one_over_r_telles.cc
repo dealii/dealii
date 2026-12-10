@@ -81,7 +81,6 @@ main()
                   {
                     double x = quad2.point(q)[0];
                     double y = quad2.point(q)[1];
-                    double R = sqrt(x * x + y * y);
                     approx_integral_2 +=
                       (pow(x, (double)i) * pow(y, (double)j) * quad2.weight(q));
                   }

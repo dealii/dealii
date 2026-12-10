@@ -78,7 +78,7 @@ test(const FiniteElement<dim, spacedim> &fe,
                        RightHandSideFunction<dim>(n_components),
                        solution);
 
-  static unsigned int counter = 0;
+  [[maybe_unused]] static unsigned int counter = 0;
 
   for (unsigned int n_subdivisions = 1;
        n_subdivisions <= (do_high_order ? 3 : 2);

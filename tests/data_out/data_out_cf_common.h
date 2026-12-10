@@ -110,7 +110,7 @@ dump_nc_file(LogStream &log, const char *ncfile)
   int ncid;
   ncerr = nc_open(ncfile, 0, &ncid);
   AssertThrowNC(ncerr);
-  int ndims, nvars, natts;
+  int nvars, natts;
   ncerr = nc_inq(ncid, nullptr, &nvars, &natts, nullptr);
   AssertThrowNC(ncerr);
   for (int i = 0; i < natts; ++i)

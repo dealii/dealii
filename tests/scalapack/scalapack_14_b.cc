@@ -35,18 +35,12 @@ void
 test(const unsigned int block_size_i, const unsigned int block_size_j)
 {
   MPI_Comm           mpi_communicator(MPI_COMM_WORLD);
-  const unsigned int n_mpi_processes(
-    Utilities::MPI::n_mpi_processes(mpi_communicator));
   const unsigned int this_mpi_process(
     Utilities::MPI::this_mpi_process(mpi_communicator));
 
   std::cout << std::setprecision(10);
   ConditionalOStream pcout(std::cout, (this_mpi_process == 0));
 
-  const auto proc_rows =
-    static_cast<unsigned int>(std::floor(std::sqrt(n_mpi_processes)));
-  const auto proc_columns =
-    static_cast<unsigned int>(std::floor(n_mpi_processes / proc_rows));
   // create 2d process grid
   const std::vector<unsigned int>              sizes = {{400, 500}};
   std::shared_ptr<Utilities::MPI::ProcessGrid> grid =

@@ -141,7 +141,7 @@ main(int argc, char **argv)
    */
   auto cell = dof_handler.begin_active();
   auto endc = dof_handler.end();
-  for (unsigned int cell_index = 0; cell != endc; ++cell, ++cell_index)
+  for (; cell != endc; ++cell)
     {
       // print true predicates for a cell as a binary code
       // 0 1 0 indicates predicate with index 2 is true in the cell.

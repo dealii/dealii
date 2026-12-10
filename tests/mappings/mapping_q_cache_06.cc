@@ -51,7 +51,7 @@ private:
   const bool is_displacement_function;
 };
 
-static int counter = 0;
+[[maybe_unused]] static int counter = 0;
 
 template <int dim, typename Fu>
 void

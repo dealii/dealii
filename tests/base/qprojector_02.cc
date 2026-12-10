@@ -159,7 +159,6 @@ main()
     }
     deallog.pop();
 
-    const double X = 0.0;
     deallog.push("Wedge");
     {
       const std::array<double, 5> integrals{{421.0 / 45.0,

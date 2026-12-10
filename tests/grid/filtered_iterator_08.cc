@@ -68,7 +68,7 @@ test()
           fe_interface_values.reinit(cell,
                                      face_index,
                                      invalid_subface,
-                                     cell->neighbor(face_index),
+                                     cell_neighbor,
                                      cell->neighbor_of_neighbor(face_index),
                                      invalid_subface);
         }

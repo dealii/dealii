@@ -603,9 +603,6 @@ HelmholtzProblem<dim>::process_solution(const unsigned int cycle)
                                       VectorTools::H1_seminorm);
     const double H1_error = difference_per_cell.l2_norm();
 
-    const unsigned int n_active_cells = triangulation.n_active_cells();
-    const unsigned int n_dofs         = dof_handler.n_dofs();
-
     convergence_table.add_value("L2 sc", L2_error);
     convergence_table.add_value("H1 sc", H1_error);
   }

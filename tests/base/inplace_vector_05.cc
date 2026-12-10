@@ -27,8 +27,6 @@ template <typename T>
 void
 test_iterators()
 {
-  constexpr bool is_a = std::is_same_v<T, A>;
-
   std::array<T, 3> as{};
   if constexpr (std::is_same_v<T, int>)
     std::iota(as.begin(), as.end(), -11);

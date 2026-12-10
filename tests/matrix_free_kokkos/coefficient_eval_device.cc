@@ -125,7 +125,6 @@ test()
   constexpr unsigned int n_q_points_per_cell =
     dealii::Utilities::pow(fe_degree + 1, dim);
 
-  const unsigned int              n_dofs = dof.n_dofs();
   DummyMatrixFree<dim, fe_degree> mf(mf_data,
                                      tria.n_active_cells() *
                                        n_q_points_per_cell);

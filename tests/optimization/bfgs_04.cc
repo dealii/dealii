@@ -102,7 +102,6 @@ test()
           << "Line search " << iteration++ << std::endl
           << std::endl;
 
-      const number g_norm_sqr = g.norm_sqr();
 
       old_x = x;
       old_g = g;

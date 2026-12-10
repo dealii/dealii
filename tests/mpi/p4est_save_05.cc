@@ -133,9 +133,8 @@ test()
         }
       tr.execute_coarsening_and_refinement();
 
-      unsigned int handle =
-        tr.register_data_attach(pack_function<dim>,
-                                /*returns_variable_size_data=*/true);
+      tr.register_data_attach(pack_function<dim>,
+                              /*returns_variable_size_data=*/true);
 
       tr.save("file");
       deallog << "#cells = " << tr.n_global_active_cells() << std::endl;

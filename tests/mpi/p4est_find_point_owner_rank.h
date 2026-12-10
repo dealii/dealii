@@ -144,7 +144,6 @@ check_error_on_invalid_mesh(const Point<dim> &point)
 
   ////////////////////////////////////////////////////////////
   // This should result in an error.
-  types::subdomain_id point_owner_rank =
-    triangulation.find_point_owner_rank(point);
+  triangulation.find_point_owner_rank(point);
   ////////////////////////////////////////////////////////////
 }

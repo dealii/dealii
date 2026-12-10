@@ -109,9 +109,8 @@ save(MPI_Comm com_small, parallel::distributed::Triangulation<dim> &tr)
   deallog << "writing with " << Utilities::MPI::n_mpi_processes(com_small)
           << std::endl;
 
-  unsigned int handle =
-    tr.register_data_attach(pack_function<dim>,
-                            /*returns_variable_size_data=*/true);
+  tr.register_data_attach(pack_function<dim>,
+                          /*returns_variable_size_data=*/true);
 
   tr.save("file");
   deallog << "#cells = " << tr.n_global_active_cells() << std::endl;

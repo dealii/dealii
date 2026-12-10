@@ -23,11 +23,11 @@ test()
 {
   std::vector<int> v(10);
 
-  ArrayView<int> a(&v[4], 0);
-  ArrayView<int> b = a;
+  ArrayView<int>                  a(&v[4], 0);
+  [[maybe_unused]] ArrayView<int> b = a;
 
-  ArrayView<int> c(nullptr, 0);
-  ArrayView<int> d = a;
+  ArrayView<int>                  c(nullptr, 0);
+  [[maybe_unused]] ArrayView<int> d = a;
 
   deallog << "OK" << std::endl;
 }

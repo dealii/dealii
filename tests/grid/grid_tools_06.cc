@@ -172,8 +172,6 @@ print_match(const FaceIterator                &face_1,
             const FaceIterator                &face_2,
             const types::geometric_orientation combined_orientation)
 {
-  static const int dim = FaceIterator::AccessorType::dimension;
-
   deallog << "face 1";
   for (const unsigned int j : face_1->vertex_indices())
     deallog << " :: " << face_1->vertex(j);

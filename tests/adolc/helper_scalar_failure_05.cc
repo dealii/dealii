@@ -56,11 +56,10 @@ test_register_multiple_dep_vars()
       double s2 = 5.9;
 
       // Configure tape
-      const int  tape_no = 1;
-      const bool is_recording =
-        ad_helper.start_recording_operations(tape_no /*material_id*/,
-                                             true /*overwrite_tape*/,
-                                             true /*keep*/);
+      const int tape_no = 1;
+      ad_helper.start_recording_operations(tape_no /*material_id*/,
+                                           true /*overwrite_tape*/,
+                                           true /*keep*/);
 
       ad_helper.register_independent_variable(s1, s1_dof);
       ad_helper.register_independent_variable(s2, s2_dof);

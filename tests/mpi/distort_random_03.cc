@@ -31,7 +31,6 @@ template <int dim>
 void
 test1(const bool keep_boundary)
 {
-  const unsigned int my_id = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
   parallel::shared::Triangulation<dim> tria(MPI_COMM_WORLD);
   GridGenerator::hyper_cube(tria);
   tria.refine_global(2);

@@ -100,5 +100,5 @@ main()
   y[0] = 0;
   y[1] = kappa;
 
-  const unsigned int n_timesteps = ode.solve_ode(y);
+  ode.solve_ode(y);
 }

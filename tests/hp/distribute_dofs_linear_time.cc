@@ -177,8 +177,7 @@ QuadraticTimeCircle<dim>::setup_dofs()
   deallog << "Number of cells: " << triangulation.n_active_cells() << std::endl;
 
   typename DoFHandler<dim>::active_cell_iterator cell =
-                                                   dof_handler.begin_active(),
-                                                 endc = dof_handler.end();
+    dof_handler.begin_active();
   {
     cell->set_active_fe_index(0);
   }

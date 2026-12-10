@@ -26,9 +26,8 @@ main()
 {
   initlog();
 
-  // Center and radius of the Ball
+  // Center of the Ball
   Point<2> center(.5, .5);
-  double   radius = center.norm();
 
   const PolarManifold<2, 2> manifold(center);
 

@@ -88,7 +88,7 @@ main()
 
   try
     {
-      auto niter = kinsol.solve(v);
+      kinsol.solve(v);
     }
   catch (const ExceptionBase &e)
     {

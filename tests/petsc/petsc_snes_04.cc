@@ -50,7 +50,7 @@ main(int argc, char **argv)
 
     try
       {
-        auto nit = solver.solve(x);
+        solver.solve(x);
       }
     catch (const std::exception &exc)
       {

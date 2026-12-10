@@ -34,7 +34,6 @@ void
 test()
 {
   unsigned int my_rank = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-  unsigned int n_procs = Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
 
 
   IndexSet locally_owned(8);

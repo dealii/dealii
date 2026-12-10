@@ -122,7 +122,6 @@ test3()
     {
       fe_values.reinit(cell);
 
-      const unsigned int                     dofs_per_cell = fe.dofs_per_cell;
       const std::vector<dealii::Point<dim>> &q_points =
         fe_values.get_quadrature_points();
       fe_values.get_function_values(solution_fe, solution_values_fe);

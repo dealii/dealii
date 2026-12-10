@@ -59,7 +59,7 @@ main(int argc, char *argv[])
         PETScWrappers::MPI::SparseMatrix a;
         a.reinit(locally_owned_dofs, locally_owned_dofs, dsp, MPI_COMM_WORLD);
         for (const auto &i : locally_owned_dofs)
-          for (const auto &j : locally_owned_dofs)
+          for ([[maybe_unused]] const auto &j : locally_owned_dofs)
             a.add(i, i, 1);
         a.compress(VectorOperation::add);
         auto op_a = linear_operator<PETScWrappers::MPI::Vector>(a);

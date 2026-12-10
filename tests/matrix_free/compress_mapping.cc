@@ -58,10 +58,9 @@ test()
   tria.execute_coarsening_and_refinement();
   for (unsigned int i = 0; i < 5 - dim; ++i)
     {
-      cell                 = tria.begin_active();
-      endc                 = tria.end();
-      unsigned int counter = 0;
-      for (; cell != endc; ++cell, ++counter)
+      cell = tria.begin_active();
+      endc = tria.end();
+      for (; cell != endc; ++cell)
         if (cell->center()[0] < 5.)
           cell->set_refine_flag();
       tria.execute_coarsening_and_refinement();

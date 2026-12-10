@@ -48,7 +48,6 @@ print_local_order(const FiniteElement<dim, spacedim> &fe)
       const auto comp_info =
         fe.system_to_component_index(i); // {component, base_index}
       const unsigned int comp = comp_info.first;
-      const unsigned int base = comp_info.second;
       deallog << "FESystem local dof index i=" << i
               << " | system component=" << comp;
       //        << " | component shape function index=" << base;
@@ -130,8 +129,6 @@ check_dofs_bounds(const DoFHandler<dim> &dof_handler, unsigned int level)
   deallog.push("DoF bounds");
   for (unsigned int i = 0; i < dof_handler.get_fe().n_components(); ++i)
     {
-      auto asd =
-        *std::min_element(component_dofs[i].begin(), component_dofs[i].end());
       component_minmax_dofs[i] = std::make_pair(
         *std::min_element(component_dofs[i].begin(), component_dofs[i].end()),
         *std::max_element(component_dofs[i].begin(), component_dofs[i].end()));
@@ -189,8 +186,6 @@ check_dofs_bounds(const DoFHandler<dim> &dof_handler)
   deallog.push("DoF bounds");
   for (unsigned int i = 0; i < dof_handler.get_fe().n_components(); ++i)
     {
-      auto asd =
-        *std::min_element(component_dofs[i].begin(), component_dofs[i].end());
       component_minmax_dofs[i] = std::make_pair(
         *std::min_element(component_dofs[i].begin(), component_dofs[i].end()),
         *std::max_element(component_dofs[i].begin(), component_dofs[i].end()));

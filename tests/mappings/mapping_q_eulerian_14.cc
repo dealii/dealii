@@ -144,9 +144,7 @@ test(const unsigned int n_ref = 0)
   Displacement<dim>  displacement_function;
   const unsigned int euler_fe_degree = 2;
 
-  MPI_Comm     mpi_communicator(MPI_COMM_WORLD);
-  unsigned int myid    = Utilities::MPI::this_mpi_process(mpi_communicator);
-  unsigned int numproc = Utilities::MPI::n_mpi_processes(mpi_communicator);
+  MPI_Comm mpi_communicator(MPI_COMM_WORLD);
 
   parallel::distributed::Triangulation<dim> triangulation(
     mpi_communicator,

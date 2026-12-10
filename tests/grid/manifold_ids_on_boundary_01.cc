@@ -28,8 +28,7 @@
 void
 dim_2(std::ostream &os)
 {
-  const unsigned int d = 2;
-  const Point<d>     center(0, 0);
+  const unsigned int d     = 2;
   const double       inner = 0.2, outer = 1.0;
   Triangulation<d>   tr;
 
@@ -53,7 +52,6 @@ dim_3(std::ostream &os)
 {
   const unsigned int d = 3;
 
-  const Point<d>   center(0, 0, 0);
   const double     inner = 0.2, outer = 1.0;
   Triangulation<d> tr;
 

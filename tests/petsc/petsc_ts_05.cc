@@ -168,7 +168,7 @@ public:
   void
   run()
   {
-    auto t = time_stepper.get_time();
+    [[maybe_unused]] auto t = time_stepper.get_time();
 
     VectorType y(MPI_COMM_SELF, 1, 1);
     y[0] = 1;

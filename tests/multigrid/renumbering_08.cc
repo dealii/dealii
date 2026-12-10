@@ -72,7 +72,6 @@ check()
   for (unsigned int cycle = 0; cycle < 5; ++cycle)
     {
       tr.clear();
-      const unsigned int n_refine  = cycle / 3;
       const unsigned int remainder = cycle % 3;
       Point<dim>         p1;
       for (unsigned int d = 0; d < dim; ++d)

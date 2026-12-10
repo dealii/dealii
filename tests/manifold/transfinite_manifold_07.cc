@@ -215,14 +215,12 @@ concentric_disks(Triangulation<2>          &tria,
 
   std::vector<CellData<2>> cells(n_cell, CellData<2>());
 
-  unsigned int cell_idx = 0;
   for (unsigned int i = 0; i < n_cell; ++i)
     {
       for (unsigned int j = 0; j < 4; ++j)
         {
           cells[i].vertices[j] = cell_v[i][j];
         }
-      cell_idx++;
     }
 
   tria.create_triangulation(vertices,

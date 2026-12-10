@@ -25,7 +25,11 @@ main()
 {
   initlog();
 
-  FEEvaluationBase<1, 1, double, false, VectorizedArray<double>>
+  [[maybe_unused]] FEEvaluationBase<1,
+                                    1,
+                                    double,
+                                    false,
+                                    VectorizedArray<double>>
     *test; // didn't compile before
   deallog << "OK" << std::endl;
 }

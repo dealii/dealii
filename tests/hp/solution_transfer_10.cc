@@ -49,7 +49,6 @@ main()
 
   // Assign FEQ to all cells
   DoFHandler<2>::active_cell_iterator cell = dof_handler.begin_active();
-  DoFHandler<2>::active_cell_iterator endc = dof_handler.end();
 
 
 

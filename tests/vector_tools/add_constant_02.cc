@@ -97,8 +97,7 @@ test()
   Vector<double> cellwise_errors(tria.n_active_cells());
   QIterated<dim> quadrature(QTrapezoid<1>(), 5);
 
-  const dealii::Function<dim, double> *w = nullptr;
-  const IndexSet                       relevant_dofs =
+  const IndexSet relevant_dofs =
     DoFTools::extract_locally_relevant_dofs(dofhandler);
   VectorType ghosted(dofhandler.locally_owned_dofs(),
                      relevant_dofs,
@@ -144,8 +143,7 @@ test_simplex()
   Vector<double>     cellwise_errors(tria.n_active_cells());
   QGaussSimplex<dim> quadrature(2);
 
-  const dealii::Function<dim, double> *w = nullptr;
-  MappingFE<dim>                       mapping(FE_SimplexP<dim>(1));
+  MappingFE<dim> mapping(FE_SimplexP<dim>(1));
 
   const IndexSet relevant_dofs =
     DoFTools::extract_locally_relevant_dofs(dofhandler);

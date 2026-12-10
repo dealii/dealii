@@ -57,8 +57,8 @@ test_tensor()
   AD_Tensor adt4 = adt1;
 
   // Comparison
-  const bool res_1 = (adt1 == adt2);
-  const bool res_2 = (adt1 != adt2);
+  [[maybe_unused]] const bool res_1 = (adt1 == adt2);
+  [[maybe_unused]] const bool res_2 = (adt1 != adt2);
 
   // Scalar operations
   adt4 *= 2.0;
@@ -118,10 +118,10 @@ test_symmetric_tensor()
   using NonAD_STensor4 = SymmetricTensor<4, dim, number_t>;
 
   // Constructors
-  NonAD_STensor  t1;
-  NonAD_STensor4 t2;
-  AD_STensor     adt1, adt2;
-  AD_STensor     adt3(adt1);
+  NonAD_STensor                   t1;
+  [[maybe_unused]] NonAD_STensor4 t2;
+  AD_STensor                      adt1, adt2;
+  AD_STensor                      adt3(adt1);
 
   // Assignment
   for (unsigned int i = 0; i < dim; ++i)
@@ -136,8 +136,8 @@ test_symmetric_tensor()
   AD_STensor adt4 = adt1;
 
   // Comparison
-  bool res_1 = (adt1 == adt2);
-  bool res_2 = (adt1 != adt2);
+  [[maybe_unused]] bool res_1 = (adt1 == adt2);
+  [[maybe_unused]] bool res_2 = (adt1 != adt2);
 
   // Scalar operations
   adt4 *= 2.0;

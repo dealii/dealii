@@ -29,15 +29,9 @@ create_grid()
   double inner_radius = .5;
   double outer_radius = 1.;
 
-  Point<2> center(0., 0.);
 
   GridGenerator::half_hyper_shell(
     triangulation, Point<2>(), inner_radius, outer_radius, 0, true);
-
-  Triangulation<2>::active_cell_iterator
-
-    cell = triangulation.begin_active(),
-    endc = triangulation.end();
 
   return triangulation;
 }

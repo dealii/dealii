@@ -53,7 +53,6 @@ main()
   SUNDIALS::ARKStepper<VectorType> stepper(stepper_data);
   SUNDIALS::ARKode<VectorType>     ode(stepper, data);
 
-  double kappa = 1.0;
 
   bool explicit_function_called = false;
 

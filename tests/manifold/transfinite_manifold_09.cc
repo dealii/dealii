@@ -27,9 +27,7 @@ main()
   initlog();
   deallog << std::setprecision(9);
 
-  const double       radius = 1.;
-  const double       length = 3.;
-  constexpr int      dim    = 3;
+  constexpr int      dim = 3;
   Triangulation<dim> tria;
 
   // position of auxiliary point to achieve an angle of 120 degrees in corner

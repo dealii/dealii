@@ -119,8 +119,6 @@ main()
     Point<3> P1(2.0, 0.0, 0.0);
     Point<3> P2(0.0, std::sqrt(2), std::sqrt(2));
 
-    Point<3> Q = manifold.get_intermediate_point(P1, P2, .5);
-
     const unsigned int num_points = 20;
     deallog << "=================================" << std::endl;
     for (unsigned int i = 0; i < num_points; ++i)

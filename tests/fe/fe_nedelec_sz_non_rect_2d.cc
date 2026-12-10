@@ -215,7 +215,6 @@ namespace polytest
     const unsigned int n_q_points = quadrature_formula.size();
 
     const QGauss<dim - 1> face_quadrature_formula(quad_order);
-    const unsigned int    n_face_q_points = face_quadrature_formula.size();
 
     FEValues<dim> fe_values(fe,
                             quadrature_formula,

@@ -2238,9 +2238,6 @@ namespace Euler_DG
   EulerProblem<dim>::run()
   {
     {
-      const unsigned int n_vect_number = VectorizedArray<Number>::size();
-      const unsigned int n_vect_bits   = 8 * sizeof(Number) * n_vect_number;
-
       pcout << "Running with "
             << Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD)
             << " MPI processes" << std::endl;
@@ -2296,7 +2293,6 @@ namespace Euler_DG
     // (e.g. 0.02), we also write the output. After the end of the time loop,
     // we summarize the computation by printing some statistics, which is
     // mostly done by the TimerOutput::print_wall_time_statistics() function.
-    unsigned int timestep_number = 0;
 
     // Here we detail how to use PETSc TS explicit solvers of Runge Kutta type.
     // We use two small helper functions to copy to and from

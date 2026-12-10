@@ -96,10 +96,9 @@ main()
   DoFHandler<2> dof_handler(triangulation);
 
   // distribute fe_indices randomly
-  unsigned int cell_no = 0;
   for (DoFHandler<2>::active_cell_iterator cell = dof_handler.begin_active();
        cell != dof_handler.end();
-       ++cell, ++cell_no)
+       ++cell)
     cell->set_active_fe_index(0);
   (std::next(dof_handler.begin_active()))->set_active_fe_index(1);
   dof_handler.distribute_dofs(fe);

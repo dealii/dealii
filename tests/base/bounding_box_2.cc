@@ -46,7 +46,6 @@ test_bounding_box()
   deallog << b.get_boundary_points().first << std::endl;
   deallog << b.get_boundary_points().second << std::endl;
 
-  std::pair<Point<spacedim>, Point<spacedim>> boundaries;
   for (int i = 0; i < spacedim; ++i)
     {
       unit.first[i]  = 1.0;

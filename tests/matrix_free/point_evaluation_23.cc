@@ -92,7 +92,7 @@ test(const unsigned int degree)
 
   for (const auto &cell : tria.active_cell_iterators())
     {
-      for (const auto f : cell->face_indices())
+      for ([[maybe_unused]] const auto f : cell->face_indices())
         {
           quad_vec_faces[cell->active_cell_index()].push_back(
             Quadrature<dim - 1>(unit_points));

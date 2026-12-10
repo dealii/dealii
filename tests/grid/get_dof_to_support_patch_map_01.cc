@@ -84,11 +84,10 @@ test()
     else
       DEAL_II_NOT_IMPLEMENTED();
 
-    unsigned int index = 0;
     for (typename Triangulation<dim>::active_cell_iterator cell =
            triangulation.begin_active();
          cell != triangulation.end();
-         ++cell, ++index)
+         ++cell)
 
       {
         Point<dim> cell_bary = cell->barycenter();

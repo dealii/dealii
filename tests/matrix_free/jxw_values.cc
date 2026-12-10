@@ -72,7 +72,7 @@ test()
     mf_data.reinit(MappingQ1<dim>{}, dof, constraints, quad, data);
   }
 
-  double error = 0, error2 = 0, abs = 0;
+  double error = 0, abs = 0;
 
   QGauss<dim>          quad(2);
   FEValues<dim>        fe_values(fe, quad, update_JxW_values);

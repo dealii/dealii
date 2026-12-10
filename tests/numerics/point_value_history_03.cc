@@ -284,9 +284,8 @@ TestPointValueHistory<dim>::run()
                                              postprocessor_locations);
   }
 
-  double       delta_t = 0.000001;
-  double       t_max   = 0.00001;
-  unsigned int step    = 0;
+  double delta_t = 0.000001;
+  double t_max   = 0.00001;
 
   for (double time = 0; time < t_max; time = time + delta_t)
     {
@@ -314,7 +313,6 @@ TestPointValueHistory<dim>::run()
                                   postprocess_quadrature);
 
       //        output_results (step, solution);
-      step++;
 
       solution.scale(poles); // decaying exponentials of varying time constants
       post_processed = solution;

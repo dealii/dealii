@@ -176,11 +176,11 @@ user_pointers(Triangulation<dim> &tr)
   // Create two pointer index clashes here
   try
     {
-      auto dummy = tr.begin()->user_index();
+      tr.begin()->user_index();
     }
   catch (...)
     {}
-  auto dummy = tr.begin()->user_pointer();
+  tr.begin()->user_pointer();
 
 
   // Check if save and load work
@@ -256,13 +256,13 @@ user_indices(Triangulation<dim> &tr)
   // Create two pointer index clashes here
   try
     {
-      auto dummy = tr.begin()->user_pointer();
+      tr.begin()->user_pointer();
     }
   catch (ExceptionBase &e)
     {
       deallog << e.get_exc_name() << std::endl;
     }
-  auto dummy = tr.begin()->user_index();
+  tr.begin()->user_index();
 
 
 

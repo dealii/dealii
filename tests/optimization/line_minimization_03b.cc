@@ -76,7 +76,6 @@ void
 test()
 {
   const std::vector<double> values = {{1e-3, 1e-1, 1e+1, 1e+3}};
-  double                    f0, g0, fi, gi;
 
   {
     deallog << "Table 1:" << std::endl;

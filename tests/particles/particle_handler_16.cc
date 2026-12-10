@@ -44,7 +44,6 @@ insert(
   const std::vector<std::vector<BoundingBox<spacedim>>> &global_bounding_boxes)
 {
   const unsigned int my_cpu = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-  const unsigned int n_cpus = Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
 
   std::vector<Point<spacedim>>       points(n_points);
   std::vector<std::vector<double>>   properties(n_points,
@@ -95,7 +94,6 @@ test()
 
   const unsigned int n_points = 3;
   const unsigned int my_cpu = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
-  const unsigned int n_cpus = Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
   Testing::srand(my_cpu + 1);
 
 

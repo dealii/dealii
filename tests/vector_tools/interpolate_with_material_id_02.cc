@@ -43,8 +43,7 @@ template <int dim>
 void
 test_interpolating_distributed(unsigned int ref_cube)
 {
-  MPI_Comm     mpi_communicator = MPI_COMM_WORLD;
-  unsigned int n_procs = Utilities::MPI::n_mpi_processes(mpi_communicator);
+  MPI_Comm mpi_communicator = MPI_COMM_WORLD;
 
   FE_Q<dim> fe(1);
   // Implementing the constant function

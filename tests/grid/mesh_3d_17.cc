@@ -58,7 +58,7 @@ check(Triangulation<3> &tria)
   // the big cell (the middle faces of the
   // active cells on the refined side don't
   // have any children)
-  for (unsigned int cell_no = 0; cell != endc; ++cell, ++cell_no)
+  for (; cell != endc; ++cell)
     for (const unsigned int face_no : cell->face_indices())
       {
         const Triangulation<dim>::face_iterator face = cell->face(face_no);
@@ -108,8 +108,7 @@ check(Triangulation<3> &tria)
                 // we used to abort in the
                 // following call, due to a
                 // wrong Assert condition:
-                auto dummy =
-                  cell->neighbor_child_on_subface(face_no, subface_no);
+                cell->neighbor_child_on_subface(face_no, subface_no);
               }
           }
       }

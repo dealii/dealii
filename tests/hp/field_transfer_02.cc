@@ -91,8 +91,6 @@ main(int argc, char *argv[])
   triangulation.execute_coarsening_and_refinement();
 
   dof_handler.distribute_dofs(fe_collection);
-  const unsigned int dofs_per_cell =
-    dof_handler.get_fe_collection().max_dofs_per_cell();
 
   AffineConstraints<double> affine_constraints;
   const double              new_value = 11.;

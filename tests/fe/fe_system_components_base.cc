@@ -68,7 +68,7 @@ test(const bool renumber = false)
       const unsigned int base = fe_basis.system_to_base_index(i).first.first;
       const unsigned int multiplicity =
         fe_basis.system_to_base_index(i).first.second;
-      const unsigned int within_base_ =
+      [[maybe_unused]] const unsigned int within_base_ =
         fe_basis.system_to_base_index(i).second; // same as above
       std::cout << std::setfill(' ') << " * | " << std::setw(6) << i << " | "
                 << std::setw(10) << component << " | " << std::setw(12) << base

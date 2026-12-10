@@ -72,7 +72,6 @@ test_hyper_cube()
   // its top surface to make the
   // result non-square
   GridGenerator::hyper_cube(tr);
-  Point<dim> shift;
   for (unsigned int i = reference_cell.n_vertices() / 2;
        i < reference_cell.n_vertices();
        ++i)

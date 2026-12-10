@@ -569,7 +569,6 @@ std::complex<double>
 MySecondFunction<dim>::value(const dealii::Point<dim> &point,
                              const unsigned int) const
 {
-  double        f = 0.0;
   const double &x = point[0];
   Assert(dim > 1, dealii::ExcNotImplemented());
   const double &y = point[1];

@@ -392,8 +392,6 @@ create_right_hand_side(const Mapping<dim>    &mapping,
                    ++comp_i)
                 //        if (fe.get_nonzero_components(i)[comp_i] == true)
                 {
-                  double det = weights[point] / quadrature.weight(point);
-
                   cell_vector(i) +=
                     rhs_values[point](comp_i) *
                     fe_values.shape_value_component(i, point, comp_i) *

@@ -57,7 +57,6 @@ main()
 
   // Assign FE to cells
   DoFHandler<2>::active_cell_iterator cell;
-  DoFHandler<2>::active_cell_iterator endc = dof_handler.end();
 
 
   cell = dof_handler.begin_active();

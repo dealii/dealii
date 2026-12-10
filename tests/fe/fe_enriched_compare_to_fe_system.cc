@@ -216,13 +216,11 @@ test(const FiniteElement<dim>  &fe1,
   typename DoFHandler<dim>::active_cell_iterator
     cell_enriched = dof_handler_enriched.begin_active(),
     endc_enriched = dof_handler_enriched.end(),
-    cell_system   = dof_handler_system.begin_active(),
-    endc_system   = dof_handler_system.end();
+    cell_system   = dof_handler_system.begin_active();
   for (; cell_enriched != endc_enriched; ++cell_enriched, ++cell_system)
     {
       fe_values_enriched.reinit(cell_enriched);
       fe_values_system.reinit(cell_system);
-      const unsigned int                     n_q_points = volume_quad.size();
       const std::vector<dealii::Point<dim>> &q_points =
         fe_values_system.get_quadrature_points();
 
@@ -246,7 +244,6 @@ test(const FiniteElement<dim>  &fe1,
         {
           fe_face_values_enriched.reinit(cell_enriched, face);
           fe_face_values_system.reinit(cell_system, face);
-          const unsigned int n_q_points_face = face_quad.size();
           const std::vector<dealii::Point<dim>> &q_points =
             fe_face_values_system.get_quadrature_points();
 

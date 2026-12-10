@@ -269,7 +269,6 @@ namespace Step22
                           const Tensor<1, dim> &normal) const
   {
     double x = p[0];
-    double y = p[1];
     // discontinuous
     if (std::abs(x - .5) > 1e-10)
       return 0;
@@ -523,7 +522,6 @@ namespace Step22
     const unsigned int dofs_per_cell = fe.dofs_per_cell;
 
     const unsigned int n_q_points = quadrature_formula.size();
-    const unsigned int n_q_face   = quadrature_face.size();
 
     FullMatrix<double> local_matrix(dofs_per_cell, dofs_per_cell);
     Vector<double>     local_rhs(dofs_per_cell);
@@ -917,7 +915,6 @@ namespace Step22
     FEValues<dim> fe_v(fe, quadrature, update_gradients | update_JxW_values);
 
     const unsigned int dofs_per_cell = fe.dofs_per_cell;
-    const unsigned int n_q_points    = quadrature.size();
 
     typename DoFHandler<dim>::active_cell_iterator cell =
                                                      dof_handler.begin_active(),
