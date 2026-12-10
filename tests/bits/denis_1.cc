@@ -43,8 +43,8 @@
 class F : public Function<2>
 {
 public:
-  virtual double
-  value(const Point<2> &p, const unsigned int) const
+  double
+  value(const Point<2> &p, const unsigned int) const override
   {
     double delta = 0.05;
     double x, y, r;

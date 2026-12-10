@@ -38,8 +38,9 @@ public:
     Assert(distance_source.size() > 0, ExcNotImplemented());
   }
 
-  virtual double
-  value(const dealii::Point<dim> &p, const unsigned int component = 0) const
+  double
+  value(const dealii::Point<dim> &p,
+        const unsigned int        component = 0) const override
   {
     double l2_inverse = std::numeric_limits<double>::max();
 

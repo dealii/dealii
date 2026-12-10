@@ -111,13 +111,13 @@ namespace Step50
       : Function<dim>()
     {}
 
-    virtual double
-    value(const Point<dim> &p, const unsigned int component = 0) const;
+    double
+    value(const Point<dim> &p, const unsigned int component = 0) const override;
 
-    virtual void
+    void
     value_list(const std::vector<Point<dim>> &points,
                std::vector<double>           &values,
-               const unsigned int             component = 0) const;
+               const unsigned int             component = 0) const override;
   };
 
 

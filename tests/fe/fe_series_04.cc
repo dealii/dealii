@@ -61,9 +61,9 @@ public:
     : Function<dim>(1)
   {}
 
-  virtual double
+  double
   value(const dealii::Point<dim> &point,
-        const unsigned int        component = 0) const;
+        const unsigned int        component = 0) const override;
 };
 
 template <int dim>

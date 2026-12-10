@@ -52,8 +52,8 @@ public:
     , degree(deg)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override
   {
     double return_value = 0.;
     for (unsigned int d = 0; d < dim; ++d)

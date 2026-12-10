@@ -102,8 +102,8 @@ public:
   TestFunction()
     : Function<2>()
   {}
-  virtual double
-  value(const Point<2> &p, const unsigned int) const
+  double
+  value(const Point<2> &p, const unsigned int) const override
   {
     return std::sin(3.14159 * p[0]) * std::sin(3.14159 * p[1]);
   }

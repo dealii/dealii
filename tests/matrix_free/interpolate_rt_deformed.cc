@@ -55,8 +55,8 @@ public:
     : Function<dim>(dim)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  double
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     double value = (1.2 - 0.5 * component) * p[0] * p[0] + 0.4 + component;
     for (unsigned int d = 1; d < dim; ++d)
@@ -64,8 +64,8 @@ public:
     return value;
   }
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component) const
+  Tensor<1, dim>
+  gradient(const Point<dim> &p, const unsigned int component) const override
   {
     Tensor<1, dim> grad;
     grad[0] = (1.2 - 0.5 * component) * p[0] * 2;

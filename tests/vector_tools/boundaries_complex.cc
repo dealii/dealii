@@ -51,16 +51,17 @@ public:
     : Function<dim, std::complex<double>>(2)
   {}
 
-  virtual std::complex<double>
-  value(const Point<dim> &p, const unsigned int component) const
+  std::complex<double>
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     return std::complex<double>(100 * (component + 1) * p.square() *
                                   std::sin(p.square()),
                                 0);
   }
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<std::complex<double>> &values) const
+  void
+  vector_value(const Point<dim>             &p,
+               Vector<std::complex<double>> &values) const override
   {
     for (unsigned int d = 0; d < this->n_components; ++d)
       values(d) = value(p, d);

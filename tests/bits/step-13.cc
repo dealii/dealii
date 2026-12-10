@@ -93,9 +93,9 @@ namespace Evaluation
     PointValueEvaluation(const Point<dim> &evaluation_point,
                          TableHandler     &results_table);
 
-    virtual void
+    void
     operator()(const DoFHandler<dim> &dof_handler,
-               const Vector<double>  &solution) const;
+               const Vector<double>  &solution) const override;
 
     DeclException1(ExcEvaluationPointNotFound,
                    Point<dim>,
@@ -155,9 +155,9 @@ namespace Evaluation
     SolutionOutput(const std::string              &output_name_base,
                    const DataOutBase::OutputFormat output_format);
 
-    virtual void
+    void
     operator()(const DoFHandler<dim> &dof_handler,
-               const Vector<double>  &solution) const;
+               const Vector<double>  &solution) const override;
 
   private:
     const std::string               output_name_base;
@@ -244,14 +244,15 @@ namespace LaplaceSolver
            const Function<dim>      &boundary_values);
     virtual ~Solver();
 
-    virtual void
-    solve_problem();
+    void
+    solve_problem() override;
 
-    virtual void
-    postprocess(const Evaluation::EvaluationBase<dim> &postprocessor) const;
+    void
+    postprocess(
+      const Evaluation::EvaluationBase<dim> &postprocessor) const override;
 
-    virtual unsigned int
-    n_dofs() const;
+    unsigned int
+    n_dofs() const override;
 
   protected:
     const ObserverPointer<const FiniteElement<dim>> fe;
@@ -489,8 +490,8 @@ namespace LaplaceSolver
 
   protected:
     const ObserverPointer<const Function<dim>> rhs_function;
-    virtual void
-    assemble_rhs(Vector<double> &rhs) const;
+    void
+    assemble_rhs(Vector<double> &rhs) const override;
   };
 
 
@@ -556,8 +557,8 @@ namespace LaplaceSolver
                      const Function<dim>      &rhs_function,
                      const Function<dim>      &boundary_values);
 
-    virtual void
-    refine_grid();
+    void
+    refine_grid() override;
   };
 
 
@@ -597,8 +598,8 @@ namespace LaplaceSolver
                     const Function<dim>      &rhs_function,
                     const Function<dim>      &boundary_values);
 
-    virtual void
-    refine_grid();
+    void
+    refine_grid() override;
   };
 
 
@@ -650,8 +651,8 @@ public:
     : Function<dim>()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const;
+  double
+  value(const Point<dim> &p, const unsigned int component) const override;
 };
 
 
@@ -677,8 +678,8 @@ public:
     : Function<dim>()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const;
+  double
+  value(const Point<dim> &p, const unsigned int component) const override;
 };
 
 

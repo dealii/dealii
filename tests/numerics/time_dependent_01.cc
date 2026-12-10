@@ -33,16 +33,16 @@ public:
     , time_step_number(time_step_number)
   {}
 
-  virtual void
-  end_sweep()
+  void
+  end_sweep() override
   {
     static Threads::Mutex mutex;
     std::scoped_lock      lock(mutex);
     end_sweep_flags[time_step_number] = true;
   }
 
-  virtual void
-  solve_primal_problem()
+  void
+  solve_primal_problem() override
   {}
 
 private:

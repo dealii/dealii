@@ -47,10 +47,10 @@ namespace DataPostprocessors
   public:
     ComplexMagnitude();
 
-    virtual void
+    void
     evaluate_vector_field(
       const DataPostprocessorInputs::Vector<dim> &inputs,
-      std::vector<Vector<double>>                &computed_quantities) const;
+      std::vector<Vector<double>> &computed_quantities) const override;
   };
 
   template <int dim>
@@ -90,10 +90,10 @@ namespace DataPostprocessors
   public:
     ComplexPhase();
 
-    virtual void
+    void
     evaluate_vector_field(
       const DataPostprocessorInputs::Vector<dim> &inputs,
-      std::vector<Vector<double>>                &computed_quantities) const;
+      std::vector<Vector<double>> &computed_quantities) const override;
   };
 
   template <int dim>

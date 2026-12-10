@@ -49,8 +49,8 @@ template <int dim>
 class F : public Function<dim>
 {
 public:
-  virtual double
-  value(const Point<dim> &p, const unsigned int = 0) const
+  double
+  value(const Point<dim> &p, const unsigned int = 0) const override
   {
     // compute the linfty norm of p
     double m = 0;

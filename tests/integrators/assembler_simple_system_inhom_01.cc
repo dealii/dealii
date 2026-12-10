@@ -82,8 +82,8 @@ public:
     : Function<dim>()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 };
 
 template <int dim>
@@ -109,8 +109,8 @@ public:
     : Function<dim>()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 };
 
 template <int dim>
@@ -136,8 +136,8 @@ public:
     : Function<dim>()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 };
 
 template <int dim>
@@ -161,8 +161,8 @@ public:
     : TensorFunction<1, dim>()
   {}
 
-  virtual Tensor<1, dim>
-  value(const Point<dim> &p) const;
+  Tensor<1, dim>
+  value(const Point<dim> &p) const override;
 };
 
 template <int dim>
@@ -186,15 +186,15 @@ class SystemIntegrator : public MeshWorker::LocalIntegrator<dim>
 public:
   void
   cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-       typename MeshWorker::IntegrationInfo<dim> &info) const;
+       typename MeshWorker::IntegrationInfo<dim> &info) const override;
   void
   boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-           typename MeshWorker::IntegrationInfo<dim> &info) const;
+           typename MeshWorker::IntegrationInfo<dim> &info) const override;
   void
   face(MeshWorker::DoFInfo<dim>                  &dinfo1,
        MeshWorker::DoFInfo<dim>                  &dinfo2,
        typename MeshWorker::IntegrationInfo<dim> &info1,
-       typename MeshWorker::IntegrationInfo<dim> &info2) const;
+       typename MeshWorker::IntegrationInfo<dim> &info2) const override;
 };
 
 template <int dim>
@@ -314,15 +314,15 @@ class MatrixIntegrator : public MeshWorker::LocalIntegrator<dim>
 public:
   void
   cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-       typename MeshWorker::IntegrationInfo<dim> &info) const;
+       typename MeshWorker::IntegrationInfo<dim> &info) const override;
   void
   boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-           typename MeshWorker::IntegrationInfo<dim> &info) const;
+           typename MeshWorker::IntegrationInfo<dim> &info) const override;
   void
   face(MeshWorker::DoFInfo<dim>                  &dinfo1,
        MeshWorker::DoFInfo<dim>                  &dinfo2,
        typename MeshWorker::IntegrationInfo<dim> &info1,
-       typename MeshWorker::IntegrationInfo<dim> &info2) const;
+       typename MeshWorker::IntegrationInfo<dim> &info2) const override;
 };
 
 template <int dim>
@@ -417,15 +417,15 @@ class RHSIntegrator : public MeshWorker::LocalIntegrator<dim>
 public:
   void
   cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-       typename MeshWorker::IntegrationInfo<dim> &info) const;
+       typename MeshWorker::IntegrationInfo<dim> &info) const override;
   void
   boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-           typename MeshWorker::IntegrationInfo<dim> &info) const;
+           typename MeshWorker::IntegrationInfo<dim> &info) const override;
   void
   face(MeshWorker::DoFInfo<dim>                  &dinfo1,
        MeshWorker::DoFInfo<dim>                  &dinfo2,
        typename MeshWorker::IntegrationInfo<dim> &info1,
-       typename MeshWorker::IntegrationInfo<dim> &info2) const;
+       typename MeshWorker::IntegrationInfo<dim> &info2) const override;
 };
 
 

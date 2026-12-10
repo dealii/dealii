@@ -52,8 +52,8 @@ class VectorBoundaryValues : public Function<dim>
 {
 public:
   VectorBoundaryValues();
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const;
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override;
 };
 
 template <int dim>

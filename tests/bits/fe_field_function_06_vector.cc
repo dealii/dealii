@@ -44,8 +44,8 @@ public:
   F()
     : Function<dim>(2)
   {}
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &v) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &v) const override
   {
     v    = 0;
     v[0] = p.square();

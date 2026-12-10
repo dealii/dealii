@@ -52,14 +52,14 @@ public:
     : Function<dim>(2)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  double
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     return (component + 1) * p.square();
   }
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override
   {
     for (unsigned int d = 0; d < 2; ++d)
       values(d) = value(p, d);

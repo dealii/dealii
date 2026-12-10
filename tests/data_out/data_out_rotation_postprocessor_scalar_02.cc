@@ -50,9 +50,10 @@ public:
     : DataPostprocessorScalar<dim>("data", update_values)
   {}
 
-  virtual void
-  evaluate_scalar_field(const DataPostprocessorInputs::Scalar<dim> &input_data,
-                        std::vector<Vector<double>> &computed_quantities) const
+  void
+  evaluate_scalar_field(
+    const DataPostprocessorInputs::Scalar<dim> &input_data,
+    std::vector<Vector<double>> &computed_quantities) const override
   {
     for (unsigned int q = 0; q < input_data.solution_values.size(); ++q)
       {

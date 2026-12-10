@@ -50,7 +50,7 @@ class Exact : public Function<2>
 {
 public:
   double
-  value(const Point<2> &p, unsigned int /*component*/ = 0) const
+  value(const Point<2> &p, unsigned int /*component*/ = 0) const override
   {
     return std::sin(p[0]) * std::sin(p[1]);
   }
@@ -61,7 +61,7 @@ class Forcing : public Function<2>
 {
 public:
   double
-  value(const Point<2> &p, unsigned int /*component*/ = 0) const
+  value(const Point<2> &p, unsigned int /*component*/ = 0) const override
   {
     return 3.0 * std::sin(p[0]) * std::sin(p[1]);
   }

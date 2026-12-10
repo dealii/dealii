@@ -69,9 +69,9 @@ public:
     : dealii::Function<dim>(1)
   {}
 
-  virtual double
+  double
   value(const dealii::Point<dim> &point,
-        const unsigned int        component = 0) const;
+        const unsigned int        component = 0) const override;
 };
 
 template <int dim>
@@ -95,8 +95,9 @@ public:
     , radius(radius)
   {}
 
-  virtual double
-  value(const Point<dim> &point, const unsigned int component = 0) const
+  double
+  value(const Point<dim>  &point,
+        const unsigned int component = 0) const override
   {
     Tensor<1, dim> dist = point - origin;
     const double   r    = dist.norm();
@@ -112,8 +113,8 @@ public:
       return false;
   }
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component = 0) const
+  Tensor<1, dim>
+  gradient(const Point<dim> &p, const unsigned int component = 0) const override
   {
     Tensor<1, dim> dist = p - origin;
     const double   r    = dist.norm();

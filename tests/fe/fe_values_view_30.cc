@@ -46,10 +46,10 @@ public:
   VectorFunction()
     : Function<dim>(dim)
   {}
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const;
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const;
+  double
+  value(const Point<dim> &p, const unsigned int component) const override;
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override;
 };
 
 template <>

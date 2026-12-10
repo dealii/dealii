@@ -71,15 +71,15 @@ namespace Step39
   public:
     void
     cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-         typename MeshWorker::IntegrationInfo<dim> &info) const;
+         typename MeshWorker::IntegrationInfo<dim> &info) const override;
     void
     boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-             typename MeshWorker::IntegrationInfo<dim> &info) const;
+             typename MeshWorker::IntegrationInfo<dim> &info) const override;
     void
     face(MeshWorker::DoFInfo<dim>                  &dinfo1,
          MeshWorker::DoFInfo<dim>                  &dinfo2,
          typename MeshWorker::IntegrationInfo<dim> &info1,
-         typename MeshWorker::IntegrationInfo<dim> &info2) const;
+         typename MeshWorker::IntegrationInfo<dim> &info2) const override;
   };
 
 
@@ -132,15 +132,15 @@ namespace Step39
   public:
     void
     cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-         typename MeshWorker::IntegrationInfo<dim> &info) const;
+         typename MeshWorker::IntegrationInfo<dim> &info) const override;
     void
     boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-             typename MeshWorker::IntegrationInfo<dim> &info) const;
+             typename MeshWorker::IntegrationInfo<dim> &info) const override;
     void
     face(MeshWorker::DoFInfo<dim>                  &dinfo1,
          MeshWorker::DoFInfo<dim>                  &dinfo2,
          typename MeshWorker::IntegrationInfo<dim> &info1,
-         typename MeshWorker::IntegrationInfo<dim> &info2) const;
+         typename MeshWorker::IntegrationInfo<dim> &info2) const override;
   };
 
 
@@ -191,15 +191,15 @@ namespace Step39
   public:
     void
     cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-         typename MeshWorker::IntegrationInfo<dim> &info) const;
+         typename MeshWorker::IntegrationInfo<dim> &info) const override;
     void
     boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-             typename MeshWorker::IntegrationInfo<dim> &info) const;
+             typename MeshWorker::IntegrationInfo<dim> &info) const override;
     void
     face(MeshWorker::DoFInfo<dim>                  &dinfo1,
          MeshWorker::DoFInfo<dim>                  &dinfo2,
          typename MeshWorker::IntegrationInfo<dim> &info1,
-         typename MeshWorker::IntegrationInfo<dim> &info2) const;
+         typename MeshWorker::IntegrationInfo<dim> &info2) const override;
   };
 
 
@@ -284,15 +284,15 @@ namespace Step39
   public:
     void
     cell(MeshWorker::DoFInfo<dim>                  &dinfo,
-         typename MeshWorker::IntegrationInfo<dim> &info) const;
+         typename MeshWorker::IntegrationInfo<dim> &info) const override;
     void
     boundary(MeshWorker::DoFInfo<dim>                  &dinfo,
-             typename MeshWorker::IntegrationInfo<dim> &info) const;
+             typename MeshWorker::IntegrationInfo<dim> &info) const override;
     void
     face(MeshWorker::DoFInfo<dim>                  &dinfo1,
          MeshWorker::DoFInfo<dim>                  &dinfo2,
          typename MeshWorker::IntegrationInfo<dim> &info1,
-         typename MeshWorker::IntegrationInfo<dim> &info2) const;
+         typename MeshWorker::IntegrationInfo<dim> &info2) const override;
   };
 
 

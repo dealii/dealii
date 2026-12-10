@@ -71,17 +71,17 @@ class LaplaceMatrix : public MeshWorker::LocalIntegrator<dim>
 {
 public:
   LaplaceMatrix();
-  virtual void
+  void
   cell(MeshWorker::DoFInfo<dim>         &dinfo,
-       MeshWorker::IntegrationInfo<dim> &info) const;
-  virtual void
+       MeshWorker::IntegrationInfo<dim> &info) const override;
+  void
   boundary(MeshWorker::DoFInfo<dim>         &dinfo,
-           MeshWorker::IntegrationInfo<dim> &info) const;
-  virtual void
+           MeshWorker::IntegrationInfo<dim> &info) const override;
+  void
   face(MeshWorker::DoFInfo<dim>         &dinfo1,
        MeshWorker::DoFInfo<dim>         &dinfo2,
        MeshWorker::IntegrationInfo<dim> &info1,
-       MeshWorker::IntegrationInfo<dim> &info2) const;
+       MeshWorker::IntegrationInfo<dim> &info2) const override;
 };
 
 
@@ -181,13 +181,13 @@ public:
     : Function<dim>()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 
-  virtual void
+  void
   value_list(const std::vector<Point<dim>> &points,
              std::vector<double>           &values,
-             const unsigned int             component = 0) const;
+             const unsigned int             component = 0) const override;
 };
 
 

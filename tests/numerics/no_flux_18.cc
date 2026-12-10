@@ -444,16 +444,17 @@ namespace StokesClass
           Base<dim, LinearAlgebra::distributed::BlockVector<number>>()
     {}
     void
-    clear();
+    clear() override;
     void
     evaluate_2_x_viscosity(const Viscosity<dim> &viscosity_function);
-    virtual void
-    compute_diagonal();
+    void
+    compute_diagonal() override;
 
   private:
-    virtual void
+    void
     apply_add(LinearAlgebra::distributed::BlockVector<number>       &dst,
-              const LinearAlgebra::distributed::BlockVector<number> &src) const;
+              const LinearAlgebra::distributed::BlockVector<number> &src)
+      const override;
 
     void
     local_apply(const dealii::MatrixFree<dim, number>                 &data,
@@ -572,16 +573,17 @@ namespace StokesClass
                                   LinearAlgebra::distributed::Vector<number>>()
     {}
     void
-    clear();
+    clear() override;
     void
     evaluate_1_over_viscosity(const Viscosity<dim> &viscosity_function);
-    virtual void
-    compute_diagonal();
+    void
+    compute_diagonal() override;
 
   private:
-    virtual void
-    apply_add(LinearAlgebra::distributed::Vector<number>       &dst,
-              const LinearAlgebra::distributed::Vector<number> &src) const;
+    void
+    apply_add(
+      LinearAlgebra::distributed::Vector<number>       &dst,
+      const LinearAlgebra::distributed::Vector<number> &src) const override;
 
     void
     local_apply(const dealii::MatrixFree<dim, number>            &data,
@@ -751,16 +753,17 @@ namespace StokesClass
                                   LinearAlgebra::distributed::Vector<number>>()
     {}
     void
-    clear();
+    clear() override;
     void
     evaluate_2_x_viscosity(const Viscosity<dim> &viscosity_function);
-    virtual void
-    compute_diagonal();
+    void
+    compute_diagonal() override;
 
   private:
-    virtual void
-    apply_add(LinearAlgebra::distributed::Vector<number>       &dst,
-              const LinearAlgebra::distributed::Vector<number> &src) const;
+    void
+    apply_add(
+      LinearAlgebra::distributed::Vector<number>       &dst,
+      const LinearAlgebra::distributed::Vector<number> &src) const override;
 
     void
     local_apply(const dealii::MatrixFree<dim, number>            &data,

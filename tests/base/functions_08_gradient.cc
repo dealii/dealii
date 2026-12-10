@@ -25,8 +25,8 @@ template <int dim>
 class X : public TensorFunction<1, dim>
 {
 public:
-  virtual Tensor<2, dim>
-  gradient(const Point<dim> &p) const
+  Tensor<2, dim>
+  gradient(const Point<dim> &p) const override
   {
     Tensor<2, dim> T;
     for (unsigned int d = 0; d < dim; ++d)

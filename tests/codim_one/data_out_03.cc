@@ -45,14 +45,14 @@ public:
   {}
 
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  double
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     return p[component];
   }
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override
   {
     for (unsigned int i = 0; i < dim; ++i)
       values(i) = p[i];

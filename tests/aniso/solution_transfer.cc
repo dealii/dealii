@@ -46,8 +46,8 @@ public:
   MyFunction()
     : Function<dim>() {};
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int) const
+  double
+  value(const Point<dim> &p, const unsigned int) const override
   {
     double ret_value = sin(p[0] * 4) * cos(p[1] * 4);
     if (dim == 3)

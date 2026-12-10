@@ -43,8 +43,8 @@ public:
     dof = &dof_handler;
   }
 
-  virtual OutputOperator<VectorType> &
-  operator<<(const AnyData &vectors)
+  OutputOperator<VectorType> &
+  operator<<(const AnyData &vectors) override
   {
     for (unsigned int i = 0; i < vectors.size(); ++i)
       {
@@ -67,8 +67,8 @@ private:
 class ZeroResidual : public Algorithms::OperatorBase
 {
 public:
-  virtual void
-  operator()(AnyData &out, const AnyData &in)
+  void
+  operator()(AnyData &out, const AnyData &in) override
   {
     const Vector<double> &in_vector =
       *in.entry<const Vector<double> *>("Newton iterate");
@@ -80,8 +80,8 @@ public:
 class IdentitySolver : public Algorithms::OperatorBase
 {
 public:
-  virtual void
-  operator()(AnyData &out, const AnyData &in)
+  void
+  operator()(AnyData &out, const AnyData &in) override
   {
     const Vector<double> &in_vector =
       *in.entry<const Vector<double> *>("Newton residual");

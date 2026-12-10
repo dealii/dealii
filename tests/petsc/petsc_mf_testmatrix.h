@@ -47,7 +47,7 @@ public:
    */
   void
   vmult(dealii::PETScWrappers::VectorBase       &dst,
-        const dealii::PETScWrappers::VectorBase &src) const;
+        const dealii::PETScWrappers::VectorBase &src) const override;
 
   /**
    * Matrix-vector multiplication: let
@@ -61,7 +61,7 @@ public:
    */
   void
   Tvmult(dealii::PETScWrappers::VectorBase       &dst,
-         const dealii::PETScWrappers::VectorBase &src) const;
+         const dealii::PETScWrappers::VectorBase &src) const override;
 
   /**
    * Adding Matrix-vector
@@ -75,7 +75,7 @@ public:
    */
   void
   vmult_add(dealii::PETScWrappers::VectorBase       &dst,
-            const dealii::PETScWrappers::VectorBase &src) const;
+            const dealii::PETScWrappers::VectorBase &src) const override;
 
   /**
    * Adding Matrix-vector
@@ -92,7 +92,7 @@ public:
    */
   void
   Tvmult_add(dealii::PETScWrappers::VectorBase       &dst,
-             const dealii::PETScWrappers::VectorBase &src) const;
+             const dealii::PETScWrappers::VectorBase &src) const override;
 
 private:
   /**

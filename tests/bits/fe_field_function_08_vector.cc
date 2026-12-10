@@ -45,16 +45,16 @@ public:
     : Function<dim>(2)
   {}
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &v) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &v) const override
   {
     v = 0;
     for (unsigned int i = 0; i < dim; ++i)
       v[0] += p[i] * p[i] * p[i] * p[i];
   }
 
-  virtual void
-  vector_laplacian(const Point<dim> &p, Vector<double> &v) const
+  void
+  vector_laplacian(const Point<dim> &p, Vector<double> &v) const override
   {
     v    = 0;
     v[0] = p.square() * 4 * 3 * dim;

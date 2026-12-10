@@ -117,11 +117,12 @@ public:
   virtual ~TestDef1()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 
   void
-  vector_value(const Point<dim> &p, Vector<double> &return_value) const;
+  vector_value(const Point<dim> &p,
+               Vector<double>   &return_value) const override;
 };
 
 
@@ -173,11 +174,12 @@ public:
   virtual ~TestDef2()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 
   void
-  vector_value(const Point<dim> &p, Vector<double> &return_value) const;
+  vector_value(const Point<dim> &p,
+               Vector<double>   &return_value) const override;
 };
 
 
@@ -225,11 +227,12 @@ public:
   virtual ~TestDef3()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 
   void
-  vector_value(const Point<dim> &p, Vector<double> &return_value) const;
+  vector_value(const Point<dim> &p,
+               Vector<double>   &return_value) const override;
 };
 
 
@@ -282,11 +285,12 @@ public:
   virtual ~TestPoly()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 
   void
-  vector_value(const Point<dim> &p, Vector<double> &return_value) const;
+  vector_value(const Point<dim> &p,
+               Vector<double>   &return_value) const override;
 };
 
 

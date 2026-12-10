@@ -165,8 +165,8 @@ public:
     : Function<dim>(2)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const;
+  double
+  value(const Point<dim> &p, const unsigned int component) const override;
 };
 
 
@@ -190,8 +190,8 @@ public:
     : Function<dim>()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const;
+  double
+  value(const Point<dim> &p, const unsigned int component) const override;
 };
 
 

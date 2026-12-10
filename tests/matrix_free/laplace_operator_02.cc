@@ -51,8 +51,8 @@ public:
     , q(q)
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override
   {
     Assert((component == 0) && (this->n_components == 1), ExcInternalError());
     double val = 0;

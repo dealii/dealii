@@ -44,8 +44,8 @@ public:
     : Function<dim>(dim)
   {}
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &v) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &v) const override
   {
     Assert(v.size() == dim, ExcInternalError());
 

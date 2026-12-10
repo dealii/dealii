@@ -52,16 +52,17 @@ public:
     , origin(origin)
   {}
 
-  virtual double
-  value(const Point<dim> &point, const unsigned int component = 0) const
+  double
+  value(const Point<dim>  &point,
+        const unsigned int component = 0) const override
   {
     Tensor<1, dim> dist = point - origin;
     const double   r    = dist.norm();
     return r * dist[0];
   }
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component = 0) const
+  Tensor<1, dim>
+  gradient(const Point<dim> &p, const unsigned int component = 0) const override
   {
     Tensor<1, dim> dist = p - origin;
     const double   r    = dist.norm();
@@ -81,8 +82,8 @@ public:
     return res;
   }
 
-  virtual SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int component = 0) const
+  SymmetricTensor<2, dim>
+  hessian(const Point<dim> &p, const unsigned int component = 0) const override
   {
     const Tensor<1, dim> dist = p - origin;
     const double         r    = dist.norm();
@@ -125,14 +126,15 @@ public:
   {}
 
 private:
-  virtual double
-  svalue(const std::array<double, dim> &sp, const unsigned int) const
+  double
+  svalue(const std::array<double, dim> &sp, const unsigned int) const override
   {
     return sp[0] * sp[0] * std::cos(sp[1]) * std::sin(sp[2]);
   }
 
-  virtual std::array<double, dim>
-  sgradient(const std::array<double, dim> &sp, const unsigned int) const
+  std::array<double, dim>
+  sgradient(const std::array<double, dim> &sp,
+            const unsigned int) const override
   {
     std::array<double, dim> res;
     const double            r     = sp[0];
@@ -144,8 +146,8 @@ private:
     return res;
   }
 
-  virtual std::array<double, 6>
-  shessian(const std::array<double, dim> &sp, const unsigned int) const
+  std::array<double, 6>
+  shessian(const std::array<double, dim> &sp, const unsigned int) const override
   {
     std::array<double, 6> res;
     const double          r     = sp[0];

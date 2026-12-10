@@ -46,8 +46,8 @@ public:
     : discretization(&problem)
   {}
 
-  virtual void
-  operator()(AnyData &out, const AnyData &in)
+  void
+  operator()(AnyData &out, const AnyData &in) override
   {
     discretization->residual(out, in);
   }
@@ -62,8 +62,8 @@ public:
     : solver(&problem)
   {}
 
-  virtual void
-  operator()(AnyData &out, const AnyData &in)
+  void
+  operator()(AnyData &out, const AnyData &in) override
   {
     solver->solve(out, in);
   }

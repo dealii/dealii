@@ -63,7 +63,7 @@ public:
   {}
 
   ComplexNumber
-  value(const Position &x, const unsigned int) const
+  value(const Position &x, const unsigned int) const override
   {
     return x[0] + x[1] - ComplexNumber(0.2, 0.7) * x[2];
   }

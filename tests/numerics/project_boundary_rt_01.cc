@@ -41,9 +41,9 @@ public:
   /// Construct a polynomial of degree p
   TestFunction(unsigned int degree);
 
-  virtual void
+  void
   vector_value_list(const std::vector<Point<dim>> &points,
-                    std::vector<Vector<double>>   &values) const;
+                    std::vector<Vector<double>>   &values) const override;
 
 private:
   unsigned int degree;

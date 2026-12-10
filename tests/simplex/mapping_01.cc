@@ -38,7 +38,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &point, const unsigned int component) const
+  value(const Point<dim> &point, const unsigned int component) const override
   {
     if (component == 0)
       return point[component] + std::sin(point[dim - 1] * numbers::PI);

@@ -111,17 +111,17 @@ public:
   ExactSolution()
     : Function<dim>(2)
   {}
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const;
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &result) const;
-  virtual void
+  double
+  value(const Point<dim> &p, const unsigned int component) const override;
+  void
+  vector_value(const Point<dim> &p, Vector<double> &result) const override;
+  void
   value_list(const std::vector<Point<dim>> &points,
              std::vector<double>           &values,
-             const unsigned int             component) const;
-  virtual void
+             const unsigned int             component) const override;
+  void
   vector_value_list(const std::vector<Point<dim>> &points,
-                    std::vector<Vector<double>>   &values) const;
+                    std::vector<Vector<double>>   &values) const override;
 
 private:
   static const double bc_constant;
@@ -136,11 +136,11 @@ class RightHandSide : public Function<dim>
 {
 public:
   RightHandSide();
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const;
-  virtual void
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override;
+  void
   vector_value_list(const std::vector<Point<dim>> &points,
-                    std::vector<Vector<double>>   &value_list) const;
+                    std::vector<Vector<double>>   &value_list) const override;
 
 private:
   static const double bc_constant;

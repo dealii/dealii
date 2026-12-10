@@ -35,13 +35,13 @@ class XDataOut : public DataOut<dim>
 {
 public:
   const std::vector<typename ::DataOutBase::Patch<dim, dim>> &
-  get_patches() const
+  get_patches() const override
   {
     return DataOut<dim>::get_patches();
   }
 
   std::vector<std::string>
-  get_dataset_names() const
+  get_dataset_names() const override
   {
     return DataOut<dim>::get_dataset_names();
   }
@@ -51,7 +51,7 @@ public:
                unsigned int,
                std::string,
                DataComponentInterpretation::DataComponentInterpretation>>
-  get_nonscalar_data_ranges() const
+  get_nonscalar_data_ranges() const override
   {
     // if we have enough components for a
     // vector solution, make the last dim
@@ -83,13 +83,13 @@ class XDataOutReader : public DataOutReader<dim>
 {
 public:
   const std::vector<typename ::DataOutBase::Patch<dim, dim>> &
-  get_patches() const
+  get_patches() const override
   {
     return DataOutReader<dim>::get_patches();
   }
 
   std::vector<std::string>
-  get_dataset_names() const
+  get_dataset_names() const override
   {
     return DataOutReader<dim>::get_dataset_names();
   }
@@ -99,7 +99,7 @@ public:
                unsigned int,
                std::string,
                DataComponentInterpretation::DataComponentInterpretation>>
-  get_nonscalar_data_ranges() const
+  get_nonscalar_data_ranges() const override
   {
     return DataOutReader<dim>::get_nonscalar_data_ranges();
   }

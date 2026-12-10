@@ -130,8 +130,9 @@ public:
   RightHandSideFunction()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int /*component*/ = 0) const
+  double
+  value(const Point<dim> &p,
+        const unsigned int /*component*/ = 0) const override
   {
     if (dim == 2)
       return -2. * M_PI * M_PI * std::sin(M_PI * p[0]) * std::sin(M_PI * p[1]);

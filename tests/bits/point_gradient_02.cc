@@ -44,21 +44,21 @@ public:
     : Function<dim>()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const
+  double
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     return (component + 1) * p.square() + 1;
   }
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override
   {
     values[0] = value(p, 0);
   }
 
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component) const
+  Tensor<1, dim>
+  gradient(const Point<dim> &p, const unsigned int component) const override
   {
     Tensor<1, dim> return_value;
     for (unsigned int i = 0; i < dim; ++i)
@@ -66,9 +66,9 @@ public:
     return return_value;
   }
 
-  virtual void
+  void
   vector_gradient(const Point<dim>            &p,
-                  std::vector<Tensor<1, dim>> &gradients) const
+                  std::vector<Tensor<1, dim>> &gradients) const override
   {
     gradients[0] = gradient(p, 0);
   }

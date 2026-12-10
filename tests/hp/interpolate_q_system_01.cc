@@ -52,8 +52,8 @@ public:
     , q(q)
   {}
 
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &v) const
+  void
+  vector_value(const Point<dim> &p, Vector<double> &v) const override
   {
     for (unsigned int c = 0; c < v.size(); ++c)
       {

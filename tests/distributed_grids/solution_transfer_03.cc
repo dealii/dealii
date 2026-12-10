@@ -44,8 +44,8 @@ public:
   MyFunction()
     : Function<dim>() {};
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int) const
+  double
+  value(const Point<dim> &p, const unsigned int) const override
   {
     double f = p[0] * 2.0 + 1.0;
     if (dim > 1)

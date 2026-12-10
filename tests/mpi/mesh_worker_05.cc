@@ -39,14 +39,14 @@ public:
   using CellInfo = MeshWorker::IntegrationInfo<dim>;
 
   void
-  cell(MeshWorker::DoFInfo<dim> &dinfo, CellInfo &info) const;
+  cell(MeshWorker::DoFInfo<dim> &dinfo, CellInfo &info) const override;
   void
-  boundary(MeshWorker::DoFInfo<dim> &dinfo, CellInfo &info) const;
+  boundary(MeshWorker::DoFInfo<dim> &dinfo, CellInfo &info) const override;
   void
   face(MeshWorker::DoFInfo<dim> &dinfo1,
        MeshWorker::DoFInfo<dim> &dinfo2,
        CellInfo                 &info1,
-       CellInfo                 &info2) const;
+       CellInfo                 &info2) const override;
 };
 
 template <int dim>

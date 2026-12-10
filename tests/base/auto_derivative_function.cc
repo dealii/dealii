@@ -34,16 +34,16 @@ public:
   virtual ~AutoSinExp()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component = 0) const override;
 
   /**
    * n_components=2. First
    * component=0, second component
    * filled by @p{value} function.
    */
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const;
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override;
 };
 
 
@@ -84,12 +84,14 @@ public:
   ~ExactSinExp()
   {}
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component = 0) const;
+  Tensor<1, dim>
+  gradient(const Point<dim>  &p,
+           const unsigned int component = 0) const override;
 
-  virtual void
-  vector_gradient(const Point<dim>                     &p,
-                  typename std::vector<Tensor<1, dim>> &gradients) const;
+  void
+  vector_gradient(
+    const Point<dim>                     &p,
+    typename std::vector<Tensor<1, dim>> &gradients) const override;
 };
 
 

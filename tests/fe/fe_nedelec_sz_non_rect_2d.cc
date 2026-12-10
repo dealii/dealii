@@ -80,7 +80,7 @@ namespace polytest
     {}
     void
     vector_value_list(const std::vector<Point<dim>> &points,
-                      std::vector<Vector<double>>   &values) const;
+                      std::vector<Vector<double>>   &values) const override;
 
     void
     rhs_value_list(const std::vector<Point<dim>> &points,

@@ -41,8 +41,9 @@ public:
   ExactSolution()
   {}
 
-  virtual double
-  value(const Point<dim> &p, const unsigned int /*component*/ = 0) const
+  double
+  value(const Point<dim> &p,
+        const unsigned int /*component*/ = 0) const override
   {
     // independent of p[2] since we apply PBC in z-direction
     return p[0] + p[1];

@@ -60,8 +60,8 @@ class ExactSolution : public Function<dim>
 public:
   ExactSolution()
   {}
-  virtual double
-  value(const Point<dim> &p, const unsigned int) const
+  double
+  value(const Point<dim> &p, const unsigned int) const override
   {
     return p[0];
   }

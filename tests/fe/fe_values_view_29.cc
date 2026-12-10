@@ -42,8 +42,8 @@ public:
     : Function<2>(2)
   {}
 
-  virtual void
-  vector_value(const Point<2> &p, Vector<double> &v) const
+  void
+  vector_value(const Point<2> &p, Vector<double> &v) const override
   {
     // make the function equal to (0,x^2)
     v[0] = 0;

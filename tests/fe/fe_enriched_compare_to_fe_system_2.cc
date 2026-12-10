@@ -66,15 +66,17 @@ public:
     , origin(origin)
   {}
 
-  virtual double
-  value(const Point<dim> &point, const unsigned int component = 0) const
+  double
+  value(const Point<dim>  &point,
+        const unsigned int component = 0) const override
   {
     Tensor<1, dim> d = point - origin;
     return std::exp(-d.norm());
   }
 
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &point, const unsigned int component = 0) const
+  Tensor<1, dim>
+  gradient(const Point<dim>  &point,
+           const unsigned int component = 0) const override
   {
     Tensor<1, dim> d = point - origin;
     Assert(d.norm() > 0, dealii::ExcMessage("gradient is not defined at zero"));
@@ -82,8 +84,8 @@ public:
     return d;
   }
 
-  virtual SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int component = 0) const
+  SymmetricTensor<2, dim>
+  hessian(const Point<dim> &p, const unsigned int component = 0) const override
   {
     Tensor<1, dim> dir = p - origin;
     const double   r   = dir.norm();

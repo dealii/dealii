@@ -26,7 +26,7 @@ class F : public Function<dim>
 {
 public:
   double
-  laplacian(const Point<dim> &p, const unsigned int c) const
+  laplacian(const Point<dim> &p, const unsigned int c) const override
   {
     Assert(c == 0, ExcInternalError());
     return p.norm();

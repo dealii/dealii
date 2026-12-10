@@ -99,7 +99,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const
+  value(const Point<dim> &p, const unsigned int component) const override
   {
     switch (component)
       {
@@ -131,29 +131,30 @@ template <int dim>
 class MyPostprocessor : public DataPostprocessor<dim>
 {
 public:
-  virtual std::vector<std::string>
-  get_names() const
+  std::vector<std::string>
+  get_names() const override
   {
     return std::vector<std::string>(1, "magnitude");
   }
 
-  virtual std::vector<DataComponentInterpretation::DataComponentInterpretation>
-  get_data_component_interpretation() const
+  std::vector<DataComponentInterpretation::DataComponentInterpretation>
+  get_data_component_interpretation() const override
   {
     return std::vector<
       DataComponentInterpretation::DataComponentInterpretation>(
       1, DataComponentInterpretation::component_is_scalar);
   }
 
-  virtual UpdateFlags
-  get_needed_update_flags() const
+  UpdateFlags
+  get_needed_update_flags() const override
   {
     return update_values;
   }
 
-  virtual void
-  evaluate_vector_field(const DataPostprocessorInputs::Vector<dim> &input_data,
-                        std::vector<Vector<double>> &computed_quantities) const
+  void
+  evaluate_vector_field(
+    const DataPostprocessorInputs::Vector<dim> &input_data,
+    std::vector<Vector<double>> &computed_quantities) const override
   {
     for (unsigned int q = 0; q < input_data.solution_values.size(); ++q)
       {

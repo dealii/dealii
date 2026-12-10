@@ -40,24 +40,30 @@ public:
   virtual ~MGAll()
   {}
 
-  virtual void
-  smooth(const unsigned int, VectorType &, const VectorType &) const
+  void
+  smooth(const unsigned int, VectorType &, const VectorType &) const override
   {}
 
-  virtual void
-  prolongate(const unsigned int, VectorType &, const VectorType &) const
+  void
+  prolongate(const unsigned int,
+             VectorType &,
+             const VectorType &) const override
   {}
 
-  virtual void
-  restrict_and_add(const unsigned int, VectorType &, const VectorType &) const
+  void
+  restrict_and_add(const unsigned int,
+                   VectorType &,
+                   const VectorType &) const override
   {}
 
-  virtual void
-  clear()
+  void
+  clear() override
   {}
 
-  virtual void
-  operator()(const unsigned int, VectorType &, const VectorType &) const
+  void
+  operator()(const unsigned int,
+             VectorType &,
+             const VectorType &) const override
   {}
 };
 

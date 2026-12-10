@@ -125,15 +125,15 @@ namespace Step22
     {}
 
     /*virtual*/ double
-    value(const Point<dim> &p, const unsigned int component) const;
+    value(const Point<dim> &p, const unsigned int component) const override;
 
     /*virtual*/
     Tensor<1, dim>
-    gradient(const Point<dim> &p, const unsigned int component) const;
+    gradient(const Point<dim> &p, const unsigned int component) const override;
 
     /*virtual*/
     double
-    laplacian(const Point<dim> &p, const unsigned int component) const;
+    laplacian(const Point<dim> &p, const unsigned int component) const override;
   };
 
 
@@ -289,7 +289,7 @@ namespace Step22
     {}
 
     /*virtual*/ double
-    value(const Point<dim> &p, const unsigned int component) const;
+    value(const Point<dim> &p, const unsigned int component) const override;
 
     const ExactSolution<dim> solution;
   };

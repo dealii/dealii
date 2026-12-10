@@ -117,12 +117,13 @@ public:
   VectorFunction()
     : Function<dim>(dim)
   {}
-  virtual double
-  value(const Point<dim> &p, const unsigned int component) const;
-  virtual void
-  vector_value(const Point<dim> &p, Vector<double> &values) const;
-  virtual Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component = 0) const;
+  double
+  value(const Point<dim> &p, const unsigned int component) const override;
+  void
+  vector_value(const Point<dim> &p, Vector<double> &values) const override;
+  Tensor<1, dim>
+  gradient(const Point<dim>  &p,
+           const unsigned int component = 0) const override;
 };
 
 template <>
