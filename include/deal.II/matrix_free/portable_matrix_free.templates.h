@@ -188,7 +188,7 @@ namespace Portable
                   fe,
                   Quadrature<dim>(quad),
                   update_inverse_jacobians | update_quadrature_points |
-                    update_values | update_gradients | update_JxW_values)
+                    update_JxW_values)
       , lexicographic_inv(shape_info.lexicographic_numbering)
       , fe_degree(data->dof_handler_data[dof_handler_index].fe_degree)
       , n_components(data->dof_handler_data[dof_handler_index].n_components)
