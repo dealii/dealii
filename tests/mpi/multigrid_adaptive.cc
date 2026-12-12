@@ -39,6 +39,7 @@
 #include <deal.II/lac/solver_cg.h>
 #include <deal.II/lac/solver_gmres.h>
 #include <deal.II/lac/sparse_matrix.h>
+#include <deal.II/lac/sparsity_tools.h>
 #include <deal.II/lac/trilinos_precondition.h>
 #include <deal.II/lac/trilinos_sparse_matrix.h>
 #include <deal.II/lac/trilinos_vector.h>
@@ -197,13 +198,20 @@ namespace Step50
       constraints);
     constraints.close();
 
+    const IndexSet locally_relevant_dofs =
+      DoFTools::extract_locally_relevant_dofs(mg_dof_handler);
     DynamicSparsityPattern csp(mg_dof_handler.n_dofs(),
-                               mg_dof_handler.n_dofs());
+                               mg_dof_handler.n_dofs(),
+                               locally_relevant_dofs);
     DoFTools::make_sparsity_pattern(mg_dof_handler, csp, constraints);
+    SparsityTools::distribute_sparsity_pattern(
+      csp,
+      mg_dof_handler.locally_owned_dofs(),
+      MPI_COMM_WORLD,
+      locally_relevant_dofs);
     system_matrix.reinit(mg_dof_handler.locally_owned_dofs(),
                          csp,
-                         MPI_COMM_WORLD,
-                         true);
+                         MPI_COMM_WORLD);
 
     mg_constrained_dofs.clear();
     mg_constrained_dofs.initialize(mg_dof_handler);
@@ -218,22 +226,28 @@ namespace Step50
 
     for (unsigned int level = 0; level < n_levels; ++level)
       {
-        DynamicSparsityPattern csp;
-        csp.reinit(mg_dof_handler.n_dofs(level), mg_dof_handler.n_dofs(level));
+        const IndexSet relevant_dofs =
+          DoFTools::extract_locally_relevant_level_dofs(mg_dof_handler, level);
+        DynamicSparsityPattern csp(mg_dof_handler.n_dofs(level),
+                                   mg_dof_handler.n_dofs(level),
+                                   relevant_dofs);
         MGTools::make_sparsity_pattern(mg_dof_handler, csp, level);
+        SparsityTools::distribute_sparsity_pattern(
+          csp,
+          mg_dof_handler.locally_owned_mg_dofs(level),
+          MPI_COMM_WORLD,
+          relevant_dofs);
 
         mg_matrices[level].reinit(mg_dof_handler.locally_owned_mg_dofs(level),
                                   mg_dof_handler.locally_owned_mg_dofs(level),
                                   csp,
-                                  MPI_COMM_WORLD,
-                                  true);
+                                  MPI_COMM_WORLD);
 
         mg_interface_matrices[level].reinit(
           mg_dof_handler.locally_owned_mg_dofs(level),
           mg_dof_handler.locally_owned_mg_dofs(level),
           csp,
-          MPI_COMM_WORLD,
-          true);
+          MPI_COMM_WORLD);
       }
   }
 
