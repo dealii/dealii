@@ -52,7 +52,6 @@
 
 const unsigned int dim = 2; // run in 2d to save time
 
-const double eps = 1e-10;
 
 template <int dim>
 std::vector<dealii::IndexSet>
@@ -111,7 +110,7 @@ class PETScInverse
 public:
   PETScInverse(const dealii::PETScWrappers::MatrixBase &A,
                dealii::SolverControl                   &cn,
-               const MPI_Comm mpi_communicator = PETSC_COMM_SELF)
+               const MPI_Comm /*mpi_communicator*/ = PETSC_COMM_SELF)
     : solver(cn)
     , matrix(A)
     , preconditioner(matrix)

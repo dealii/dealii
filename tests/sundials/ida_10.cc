@@ -78,7 +78,7 @@ main()
   };
 
   time_stepper.setup_jacobian = [&](const double,
-                                    const VectorType &y,
+                                    const VectorType & /*y*/,
                                     const VectorType &,
                                     const double alpha) {
     // J = [alpha 0 ; 0 1]
@@ -95,10 +95,10 @@ main()
       Jinv.vmult(dst, src);
     };
 
-  time_stepper.output_step = [&](const double       t,
-                                 const VectorType  &sol,
-                                 const VectorType  &sol_dot,
-                                 const unsigned int step_number) {
+  time_stepper.output_step = [&](const double      t,
+                                 const VectorType &sol,
+                                 const VectorType &sol_dot,
+                                 const unsigned int /*step_number*/) {
     deallog << t << ' ' << sol[0] << ' ' << sol[1] << ' ' << sol_dot[0] << ' '
             << sol_dot[1] << std::endl;
 

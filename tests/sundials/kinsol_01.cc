@@ -55,7 +55,7 @@ main()
 
   SUNDIALS::KINSOL<VectorType> kinsol(data);
 
-  kinsol.reinit_vector = [N](VectorType &v) { v.reinit(N); };
+  kinsol.reinit_vector = [](VectorType &v) { v.reinit(N); };
 
   // Robert example
   kinsol.iteration_function = [](const VectorType &u, VectorType &F) {

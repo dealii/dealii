@@ -735,7 +735,10 @@ public:
     const int dummy = 0;
 
     matrix_free.template loop<VectorType, int>(
-      [&](const auto &data, auto &dst, const auto &src, const auto cell_range) {
+      [&](const auto &data,
+          auto       &dst,
+          const auto & /*src*/,
+          const auto cell_range) {
         FEEvaluation<dim, -1, 0, 1, double> phi(data, cell_range);
         for (unsigned int cell = cell_range.first; cell < cell_range.second;
              ++cell)
@@ -753,7 +756,10 @@ public:
         (void)src;
         (void)face_range;
       },
-      [&](const auto &data, auto &dst, const auto &src, const auto face_range) {
+      [&](const auto &data,
+          auto       &dst,
+          const auto & /*src*/,
+          const auto face_range) {
         FEFaceEvaluation<dim, -1, 0, 1, double> phi(data, face_range);
         for (unsigned int face = face_range.first; face < face_range.second;
              ++face)

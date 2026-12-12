@@ -27,7 +27,7 @@ class TestPattern : public SparsityPatternBase
   virtual void
   add_row_entries(const size_type                  &row,
                   const ArrayView<const size_type> &columns,
-                  const bool indices_are_sorted = false) override
+                  const bool /*indices_are_sorted*/ = false) override
   {
     deallog << "row = " << row;
 

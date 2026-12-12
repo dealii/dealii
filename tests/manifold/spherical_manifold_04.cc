@@ -86,7 +86,7 @@ test(const double R)
 
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
   test(15);

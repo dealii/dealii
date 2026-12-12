@@ -74,8 +74,8 @@ main()
                                           const VectorType & /*y*/,
                                           const VectorType & /*fy*/,
                                           const int /*jok*/,
-                                          int         &jcur,
-                                          const double gamma) {
+                                          int &jcur,
+                                          const double /*gamma*/) {
     jcur       = 1;
     jpu_called = true;
   };

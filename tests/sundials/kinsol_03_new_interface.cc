@@ -60,7 +60,7 @@ main()
 
   SUNDIALS::KINSOL<VectorType> kinsol(data);
 
-  kinsol.reinit_vector = [N](VectorType &v) { v.reinit(N); };
+  kinsol.reinit_vector = [](VectorType &v) { v.reinit(N); };
 
   kinsol.residual = [](const VectorType &u, VectorType &F) {
     deallog << "Evaluating the solution at u=(" << u[0] << ',' << u[1] << ')'
@@ -82,7 +82,7 @@ main()
   };
 
 
-  kinsol.setup_jacobian = [](const VectorType &u, const VectorType &F) {
+  kinsol.setup_jacobian = [](const VectorType &u, const VectorType & /*F*/) {
     // We don't do any kind of set-up in this program, but we can at least
     // say that we're here
     deallog << "Setting up Jacobian system at u=(" << u[0] << ',' << u[1] << ')'

@@ -48,8 +48,8 @@ template <int dim, int fe_degree>
 DEAL_II_HOST_DEVICE void
 DummyOperator<dim, fe_degree>::operator()(
   const typename Portable::MatrixFree<dim, double>::Data *data,
-  const Portable::DeviceVector<double>                   &src,
-  Portable::DeviceVector<double>                         &dst) const
+  const Portable::DeviceVector<double> & /*src*/,
+  Portable::DeviceVector<double> &dst) const
 {
   Kokkos::parallel_for(Kokkos::TeamThreadRange(data->team_member, n_q_points),
                        [&](const int q_point) {
@@ -84,7 +84,7 @@ private:
 template <int dim, int fe_degree>
 DummyMatrixFree<dim, fe_degree>::DummyMatrixFree(
   const Portable::MatrixFree<dim, double> &data_in,
-  const unsigned int                       size)
+  const unsigned int /*size*/)
   : data(data_in)
 {}
 

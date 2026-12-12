@@ -45,7 +45,7 @@ rotate_to_y(const Point<dim> &p)
 }
 
 void
-set_manifold(Triangulation<2> &triangulation)
+set_manifold(Triangulation<2> & /*triangulation*/)
 {}
 
 void

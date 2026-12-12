@@ -41,8 +41,8 @@ template <int dim>
 void
 test(const unsigned int max_particles,
      const double       shared_fraction,
-     const unsigned int max_cell_levels,
-     const unsigned int max_cell_index)
+     const unsigned int /*max_cell_levels*/,
+     const unsigned int /*max_cell_index*/)
 {
   auto n_procs = Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
   auto my_proc = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);

@@ -118,7 +118,7 @@ run_test(int testcase, bool recoverable)
   else
     {
       solver.jacobian =
-        [&](const VectorType &X, MatrixType &A, MatrixType &P) -> void {
+        [&](const VectorType &X, MatrixType & /*A*/, MatrixType &P) -> void {
         deallog << "Evaluating the Jacobian at x=" << X(0) << std::endl;
 
         if (throw_exception)

@@ -122,7 +122,7 @@ test(const bool adaptive_ref = true)
 
 
 int
-main(int argc, char **argv)
+main()
 {
   test<2, 1>();
   test<2, 1, float>();

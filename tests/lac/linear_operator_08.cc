@@ -173,7 +173,7 @@ public:
 
   void
   initialize(const BlockMatrixBase<MatrixType> &matrix,
-             const AdditionalData &additional_data = AdditionalData())
+             const AdditionalData & /*additional_data*/ = AdditionalData())
   {
     this->row_block_indices    = matrix.get_row_indices();
     this->column_block_indices = matrix.get_column_indices();

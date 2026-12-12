@@ -22,6 +22,7 @@
 // Like the _05 test but in addition, this test checks that an optional
 // custom_setup callback is called correctly.
 
+#if DEAL_II_SUNDIALS_VERSION_LT(7, 0, 0)
 namespace
 {
   /**
@@ -38,6 +39,7 @@ namespace
             << std::endl;
   }
 } // namespace
+#endif
 
 int
 main()
@@ -86,7 +88,7 @@ main()
   FullMatrix<double> J_inverse(2, 2);
 
   kinsol.setup_jacobian = [&J_inverse](const VectorType &u,
-                                       const VectorType &F) {
+                                       const VectorType & /*F*/) {
     // We don't do any kind of set-up in this program, but we can at least
     // say that we're here
     deallog << "Setting up Jacobian system at u=(" << u[0] << ',' << u[1] << ')'

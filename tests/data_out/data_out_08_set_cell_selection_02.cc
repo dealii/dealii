@@ -109,7 +109,7 @@ check()
 }
 
 int
-main(int argc, char **argv)
+main()
 {
   std::ofstream logfile("output");
   deallog << std::setprecision(2);

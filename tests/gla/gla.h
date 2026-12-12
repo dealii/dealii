@@ -50,22 +50,26 @@ public:
       Vector()
       {}
 
-      Vector(const IndexSet local, const MPI_Comm comm)
+      Vector(const IndexSet /*local*/, const MPI_Comm /*comm*/)
       {}
 
-      Vector(const IndexSet &local, const IndexSet &ghost, const MPI_Comm comm)
-      {}
-
-      void
-      reinit(const IndexSet local, const MPI_Comm comm)
-      {}
-
-      void
-      reinit(const IndexSet local, const IndexSet &ghost, const MPI_Comm comm)
+      Vector(const IndexSet & /*local*/,
+             const IndexSet & /*ghost*/,
+             const MPI_Comm /*comm*/)
       {}
 
       void
-      compress(VectorOperation::values op)
+      reinit(const IndexSet /*local*/, const MPI_Comm /*comm*/)
+      {}
+
+      void
+      reinit(const IndexSet /*local*/,
+             const IndexSet & /*ghost*/,
+             const MPI_Comm /*comm*/)
+      {}
+
+      void
+      compress(VectorOperation::values /*op*/)
       {}
 
       bool
@@ -88,14 +92,14 @@ public:
 
 
       const Vector &
-      operator=(const double number)
+      operator=(const double /*number*/)
       {
         return *this;
       }
 
 
       const Vector &
-      operator*=(const double factor)
+      operator*=(const double /*factor*/)
       {
         return *this;
       }
@@ -119,10 +123,10 @@ public:
     {
     public:
       template <typename SP>
-      SparseMatrix(const IndexSet &local,
+      SparseMatrix(const IndexSet & /*local*/,
                    const IndexSet &,
-                   SP            &sp,
-                   const MPI_Comm comm = MPI_COMM_WORLD)
+                   SP & /*sp*/,
+                   const MPI_Comm /*comm*/ = MPI_COMM_WORLD)
       {}
 
       void

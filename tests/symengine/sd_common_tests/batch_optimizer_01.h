@@ -657,7 +657,7 @@ test_all_functions()
 template <enum SD::OptimizerType     opt_method,
           enum SD::OptimizationFlags opt_flags>
 void
-run_tests(const int n_runs = 1)
+run_tests(const int /*n_runs*/ = 1)
 {
   deallog.push("Float");
   test_all_functions<float, opt_method, opt_flags>();

@@ -52,7 +52,6 @@ const double eps = 1e-10;
 // elements and faces.
 // The comparison is straight forward because local dofs are enumerated
 // in the same way for FE_System and FEEnriched.
-const unsigned int patches = 10;
 
 
 template <int dim>
@@ -64,15 +63,15 @@ public:
   {}
 
   double
-  value(const Point<dim>  &point,
-        const unsigned int component = 0) const override
+  value(const Point<dim> &point,
+        const unsigned int /*component*/ = 0) const override
   {
     return std::exp(-point.norm());
   }
 
   Tensor<1, dim>
-  gradient(const Point<dim>  &point,
-           const unsigned int component = 0) const override
+  gradient(const Point<dim> &point,
+           const unsigned int /*component*/ = 0) const override
   {
     Tensor<1, dim> res = point;
     Assert(point.norm() > 0,
@@ -82,7 +81,8 @@ public:
   }
 
   SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int component = 0) const override
+  hessian(const Point<dim> &p,
+          const unsigned int /*component*/ = 0) const override
   {
     Tensor<1, dim> dir = p;
     const double   r   = dir.norm();
@@ -274,7 +274,7 @@ test(const FiniteElement<dim>  &fe1,
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4) << std::fixed;

@@ -183,7 +183,7 @@ test_derived()
 }
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
 

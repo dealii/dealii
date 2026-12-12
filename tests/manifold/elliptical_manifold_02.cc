@@ -35,7 +35,7 @@ Point<spacedim>
 test_push(const Tensor<1, spacedim> &axis,
           const double               eccentricity,
           const Point<spacedim>     &space_point,
-          unsigned int               ref = 1)
+          unsigned int /*ref*/ = 1)
 {
   EllipticalManifold<dim, spacedim> manifold(Point<spacedim>(),
                                              axis,
@@ -53,7 +53,7 @@ Point<spacedim>
 test_pull(const Tensor<1, spacedim> &axis,
           const double               eccentricity,
           const Point<spacedim>     &chart_point,
-          unsigned int               ref = 1)
+          unsigned int /*ref*/ = 1)
 {
   EllipticalManifold<dim, spacedim> manifold(Point<spacedim>(),
                                              axis,

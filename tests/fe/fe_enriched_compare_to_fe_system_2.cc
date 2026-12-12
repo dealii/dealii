@@ -54,7 +54,6 @@ const double eps = 1e-10;
 // in the same way for FE_System and FEEnriched.
 // Same as fe_enriched_compare_to_fe_system.cc but now multiple enrichment
 // functions.
-const unsigned int patches = 10;
 
 
 template <int dim>
@@ -67,16 +66,16 @@ public:
   {}
 
   double
-  value(const Point<dim>  &point,
-        const unsigned int component = 0) const override
+  value(const Point<dim> &point,
+        const unsigned int /*component*/ = 0) const override
   {
     Tensor<1, dim> d = point - origin;
     return std::exp(-d.norm());
   }
 
   Tensor<1, dim>
-  gradient(const Point<dim>  &point,
-           const unsigned int component = 0) const override
+  gradient(const Point<dim> &point,
+           const unsigned int /*component*/ = 0) const override
   {
     Tensor<1, dim> d = point - origin;
     Assert(d.norm() > 0, dealii::ExcMessage("gradient is not defined at zero"));
@@ -85,7 +84,8 @@ public:
   }
 
   SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int component = 0) const override
+  hessian(const Point<dim> &p,
+          const unsigned int /*component*/ = 0) const override
   {
     Tensor<1, dim> dir = p - origin;
     const double   r   = dir.norm();
@@ -369,7 +369,7 @@ test(const FiniteElement<dim>  &fe_base,
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4) << std::fixed;

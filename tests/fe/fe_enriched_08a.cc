@@ -41,7 +41,6 @@
 
 #include "../tests.h"
 
-const double eps = 1e-10;
 
 
 template <int dim>
@@ -93,7 +92,7 @@ test2cellsFESystem(const unsigned int p_feq = 2, const unsigned int p_feen = 1)
 }
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4) << std::fixed;

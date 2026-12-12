@@ -92,8 +92,8 @@ public:
   {}
 
   double
-  value(const Point<dim>  &point,
-        const unsigned int component = 0) const override
+  value(const Point<dim> &point,
+        const unsigned int /*component*/ = 0) const override
   {
     Tensor<1, dim> dist = point - origin;
     const double   r    = dist.norm();
@@ -110,7 +110,8 @@ public:
   }
 
   Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int component = 0) const override
+  gradient(const Point<dim> &p,
+           const unsigned int /*component*/ = 0) const override
   {
     Tensor<1, dim> dist = p - origin;
     const double   r    = dist.norm();

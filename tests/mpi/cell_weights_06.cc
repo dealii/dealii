@@ -44,7 +44,7 @@ template <int dim>
 unsigned int
 cell_weight(
   const typename parallel::distributed::Triangulation<dim>::cell_iterator &cell,
-  const CellStatus status)
+  const CellStatus /*status*/)
 {
   unsigned int weight = 1;
 

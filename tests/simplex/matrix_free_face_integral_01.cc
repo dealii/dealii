@@ -131,7 +131,10 @@ test(const unsigned int v, const unsigned int degree)
         (void)src;
         (void)face_range;
       },
-      [&](const auto &data, auto &dst, const auto &src, const auto face_range) {
+      [&](const auto &data,
+          auto       &dst,
+          const auto & /*src*/,
+          const auto face_range) {
         FEFaceEvaluation<dim, -1, 0, 1, number> fe_eval(data, face_range, true);
         for (unsigned int face = face_range.first; face < face_range.second;
              face++)

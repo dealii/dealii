@@ -87,7 +87,10 @@ test()
     inner_faces[i].resize(2);
 
   matrix_free.template loop<VectorType, VectorType>(
-    [&](const auto &data, auto &dst, const auto &src, const auto range) {
+    [&](const auto &data,
+        auto & /*dst*/,
+        const auto & /*src*/,
+        const auto range) {
       const auto i = data.get_cell_active_fe_index(range);
 
       for (unsigned int cell = range.first; cell < range.second; ++cell)
@@ -95,7 +98,10 @@ test()
              ++v)
           cells[i].push_back(data.get_cell_iterator(cell, v)->id());
     },
-    [&](const auto &data, auto &dst, const auto &src, const auto range) {
+    [&](const auto &data,
+        auto & /*dst*/,
+        const auto & /*src*/,
+        const auto range) {
       const auto i = data.get_face_active_fe_index(range, true);
       const auto j = data.get_face_active_fe_index(range, false);
 
@@ -106,7 +112,10 @@ test()
             data.get_face_iterator(face, v, true).first->id(),
             data.get_face_iterator(face, v, false).first->id());
     },
-    [&](const auto &data, auto &dst, const auto &src, const auto range) {
+    [&](const auto &data,
+        auto & /*dst*/,
+        const auto & /*src*/,
+        const auto range) {
       const auto i = data.get_face_active_fe_index(range);
 
       for (unsigned int face = range.first; face < range.second; ++face)

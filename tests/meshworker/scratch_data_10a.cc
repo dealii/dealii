@@ -39,7 +39,8 @@ public:
   {}
 
   virtual double
-  value(const Point<dim> &p, const unsigned int component = 0) const override
+  value(const Point<dim> &p,
+        const unsigned int /*component*/ = 0) const override
   {
     const double value = (p[0] * p[1] > 0 ? +3 : -1); // Non-trivial average
     return value * (1.0 + std::sin(p[0]) * std::cos(p[1]));

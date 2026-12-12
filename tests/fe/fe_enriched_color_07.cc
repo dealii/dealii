@@ -911,8 +911,8 @@ EstimateEnrichmentFunction::evaluate_at_x_values(
 
 
 double
-EstimateEnrichmentFunction::value(const Point<1>     &p,
-                                  const unsigned int &component)
+EstimateEnrichmentFunction::value(const Point<1> &p,
+                                  const unsigned int & /*component*/)
 {
   return VectorTools::point_value(dof_handler, solution, p);
 }

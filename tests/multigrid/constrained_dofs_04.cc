@@ -28,7 +28,7 @@
 #include "../tests.h"
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
   deal_II_exceptions::disable_abort_on_exception();

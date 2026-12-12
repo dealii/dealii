@@ -66,15 +66,16 @@ test()
 
   using Iterator = decltype(cell);
 
-  auto cell_worker = [](const Iterator &cell, ScratchData &s, CopyData &c) {
-    deallog << "Cell worker on : " << cell << " ghost? " << cell->is_ghost()
-            << std::endl;
-    ++c.n_cells;
-    if (cell->is_ghost())
-      ++c.n_ghost_cells;
-    else
-      ++c.n_own_cells;
-  };
+  auto cell_worker =
+    [](const Iterator &cell, ScratchData & /*s*/, CopyData &c) {
+      deallog << "Cell worker on : " << cell << " ghost? " << cell->is_ghost()
+              << std::endl;
+      ++c.n_cells;
+      if (cell->is_ghost())
+        ++c.n_ghost_cells;
+      else
+        ++c.n_own_cells;
+    };
 
   auto boundary_worker =
     [](const Iterator &cell, const unsigned int &f, ScratchData &, CopyData &) {
@@ -88,8 +89,8 @@ test()
                         const Iterator     &ncell,
                         const unsigned int &nf,
                         const unsigned int &nsf,
-                        ScratchData        &s,
-                        CopyData           &c) {
+                        ScratchData & /*s*/,
+                        CopyData & /*c*/) {
     deallog << "Face worker on : " << cell << ", Neighbor cell : " << ncell
             << ", Face : " << f << ", Neighbor Face : " << nf
             << ", Subface: " << sf << ", Neighbor Subface: " << nsf

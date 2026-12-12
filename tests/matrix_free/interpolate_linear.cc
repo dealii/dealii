@@ -39,7 +39,7 @@ public:
     return value;
   }
   Tensor<1, dim>
-  gradient(const Point<dim> &p, const unsigned int) const override
+  gradient(const Point<dim> & /*p*/, const unsigned int) const override
   {
     Tensor<1, dim> grad;
     grad[0] = 1.2;
@@ -48,7 +48,7 @@ public:
     return grad;
   }
   SymmetricTensor<2, dim>
-  hessian(const Point<dim> &p, const unsigned int) const override
+  hessian(const Point<dim> & /*p*/, const unsigned int) const override
   {
     return SymmetricTensor<2, dim>();
   }

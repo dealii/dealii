@@ -39,8 +39,8 @@
 template <int dim>
 struct MyFESystem
 {
-  MyFESystem(const std::vector<const FiniteElement<dim> *> &fes,
-             const std::vector<unsigned int>               &multiplicities)
+  MyFESystem(const std::vector<const FiniteElement<dim> *> & /*fes*/,
+             const std::vector<unsigned int> & /*multiplicities*/)
   {
     deallog << "Constructing FESystem from list." << std::endl;
   }
@@ -77,7 +77,7 @@ private:
 
 template <int dim>
 std::vector<const FiniteElement<dim> *>
-MySimulator<dim>::create_fe_list(const unsigned int polynomial_degree)
+MySimulator<dim>::create_fe_list(const unsigned int /*polynomial_degree*/)
 {
   std::vector<const FiniteElement<dim> *> fe_list;
   fe_list.push_back(new FE_Q<dim>(1));

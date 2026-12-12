@@ -106,7 +106,8 @@ test_cycles(unsigned int minlevel, unsigned int maxlevel)
         }
     };
 
-    auto print_prolongation = [](const bool start, const unsigned int level) {
+    auto print_prolongation = [](const bool start,
+                                 const unsigned int /*level*/) {
       if (start)
         {
           deallog << "Prolongate norm        0" << std::endl;
@@ -194,7 +195,8 @@ test_cycles(unsigned int minlevel, unsigned int maxlevel)
         }
     };
 
-    auto print_prolongation_w = [](const bool start, const unsigned int level) {
+    auto print_prolongation_w = [](const bool start,
+                                   const unsigned int /*level*/) {
       if (start)
         {
           deallog << "W-cycle  Defect norm    0" << std::endl;
@@ -284,7 +286,8 @@ test_cycles(unsigned int minlevel, unsigned int maxlevel)
         }
     };
 
-    auto print_prolongation_f = [](const bool start, const unsigned int level) {
+    auto print_prolongation_f = [](const bool start,
+                                   const unsigned int /*level*/) {
       if (start)
         {
           deallog << "F-cycle  Defect norm    0" << std::endl;

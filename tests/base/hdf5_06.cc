@@ -1290,7 +1290,7 @@ read_test(HDF5::Group root_group)
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

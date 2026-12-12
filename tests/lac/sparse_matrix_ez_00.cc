@@ -21,7 +21,7 @@
 #define NUMBER double
 
 int
-main(int argc, char *argv[])
+main()
 {
   SparseMatrixEZ<NUMBER> m_ez(5, 5, 3);
 

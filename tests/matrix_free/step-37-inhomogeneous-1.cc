@@ -581,7 +581,7 @@ namespace Step37
 
   template <int dim>
   void
-  LaplaceProblem<dim>::output_results(const unsigned int cycle) const
+  LaplaceProblem<dim>::output_results(const unsigned int /*cycle*/) const
   {
     if (triangulation.n_global_active_cells() > 1000000)
       return;

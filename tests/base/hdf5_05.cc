@@ -812,8 +812,8 @@ write_test(HDF5::Group       &root_group,
 // copy of the group
 template <typename Number>
 void
-read_test(HDF5::Group        root_group,
-          MPI_Comm           mpi_communicator,
+read_test(HDF5::Group root_group,
+          MPI_Comm /*mpi_communicator*/,
           ConditionalOStream pcout)
 {
   const std::string type_name = type_to_string<Number>();

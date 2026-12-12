@@ -59,7 +59,8 @@ public:
   }
 
   virtual DerivativeForm<1, spacedim + 1, spacedim>
-  push_forward_gradient(const Point<spacedim + 1> &chart_point) const override
+  push_forward_gradient(
+    const Point<spacedim + 1> & /*chart_point*/) const override
   {
     DerivativeForm<1, spacedim + 1, spacedim> x;
     for (unsigned int d = 0; d < spacedim; ++d)
@@ -71,7 +72,7 @@ public:
 // Helper function
 template <int dim, int spacedim>
 void
-test(unsigned int ref = 1)
+test(unsigned int /*ref*/ = 1)
 {
   deallog << "Testing dim=" << dim << ", spacedim=" << spacedim << std::endl;
 

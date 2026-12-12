@@ -75,12 +75,13 @@ main()
       ydot[1] = -kappa * kappa * y[0];
     };
 
-  ode.output_step =
-    [&](const double t, const VectorType &sol, const unsigned int step_number) {
-      auto r = [](double x) { return std::round(x * 1000.0) / 1000.0; };
-      deallog << t << ' ' << std::setprecision(4) << r(sol[0]) << ' '
-              << r(sol[1]) << std::endl;
-    };
+  ode.output_step = [&](const double      t,
+                        const VectorType &sol,
+                        const unsigned int /*step_number*/) {
+    auto r = [](double x) { return std::round(x * 1000.0) / 1000.0; };
+    deallog << t << ' ' << std::setprecision(4) << r(sol[0]) << ' ' << r(sol[1])
+            << std::endl;
+  };
 
   Vector<double> y(2);
   y[0] = 0;

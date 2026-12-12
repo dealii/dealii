@@ -277,7 +277,7 @@ public:
   }
 
   number
-  el(const unsigned int row, const unsigned int col) const
+  el(const unsigned int /*row*/, const unsigned int /*col*/) const
   {
     AssertThrow(false,
                 ExcMessage("Matrix-free does not allow for entry access"));
@@ -452,7 +452,7 @@ public:
 
   void
   operator()(
-    const unsigned int                                level,
+    const unsigned int /*level*/,
     LinearAlgebra::distributed::Vector<Number>       &dst,
     const LinearAlgebra::distributed::Vector<Number> &src) const override
   {

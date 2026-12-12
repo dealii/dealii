@@ -39,7 +39,7 @@ public:
   {}
   double
   value(const Point<spacedim> &p,
-        const unsigned int     component = 0) const override
+        const unsigned int /*component*/ = 0) const override
   {
     return p[0] * p[0];
   }

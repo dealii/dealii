@@ -40,17 +40,17 @@ main()
   unsigned int n_elements = 0;
 
   // internal node visitor
-  auto internal = [&](int, auto &, const BoundingBox<2> &, auto &child) {
+  auto internal = [&](int, auto &, const BoundingBox<2> &, auto & /*child*/) {
     ++n_nodes;
   };
 
   // leaf visitor
-  auto leaf = [&](int, auto &, const BoundingBox<2> &, auto &child) {
+  auto leaf = [&](int, auto &, const BoundingBox<2> &, auto & /*child*/) {
     ++n_leaves;
   };
 
   // element visitor (receives the stored value)
-  auto element = [&](auto &, const auto &value) { ++n_elements; };
+  auto element = [&](auto &, const auto & /*value*/) { ++n_elements; };
 
   visit_rtree(tree, internal, leaf, element);
 

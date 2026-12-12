@@ -57,7 +57,7 @@ main()
   bool explicit_function_called = false;
 
   stepper.explicit_function =
-    [&](const double t, const VectorType &y, VectorType &ydot) {
+    [&](const double /*t*/, const VectorType &y, VectorType &ydot) {
       if (!explicit_function_called)
         {
           deallog << "Right hand side callback has been called." << std::endl;
@@ -76,10 +76,11 @@ main()
       ydot[0] = -y[0];
     };
 
-  ode.output_step =
-    [&](const double t, const VectorType &sol, const unsigned int step_number) {
-      deallog << "Monitor called at t=" << t << ' ' << sol[0] << std::endl;
-    };
+  ode.output_step = [&](const double      t,
+                        const VectorType &sol,
+                        const unsigned int /*step_number*/) {
+    deallog << "Monitor called at t=" << t << ' ' << sol[0] << std::endl;
+  };
 
   Vector<double> y(1);
   y[0] = 1;

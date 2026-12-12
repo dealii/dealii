@@ -50,7 +50,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const override
+  value(const Point<dim> &p, const unsigned int /*component*/) const override
   {
     return p[0] * p[0] + 2.0 * p[0] * p[1];
   }
@@ -73,7 +73,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const override
+  value(const Point<dim> &p, const unsigned int /*component*/) const override
   {
     double val = 0.0;
     if (std::abs(p[1] - 1.0) < 1e-5)

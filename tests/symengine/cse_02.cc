@@ -30,7 +30,7 @@
 namespace SE = SymEngine;
 
 int
-main(int argc, char *argv[])
+main()
 {
   initlog();
 

@@ -41,7 +41,6 @@
 
 #include "../tests.h"
 
-const double eps = 1e-10;
 
 // argument for build_patches()
 const unsigned int patches = 10;
@@ -59,15 +58,15 @@ public:
   {}
 
   double
-  value(const Point<dim>  &point,
-        const unsigned int component = 0) const override
+  value(const Point<dim> &point,
+        const unsigned int /*component*/ = 0) const override
   {
     return std::exp(-point.norm());
   }
 
   Tensor<1, dim>
-  gradient(const Point<dim>  &point,
-           const unsigned int component = 0) const override
+  gradient(const Point<dim> &point,
+           const unsigned int /*component*/ = 0) const override
   {
     Tensor<1, dim> res = point;
     Assert(point.norm() > 0,
@@ -190,7 +189,7 @@ plot_shape_function()
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4) << std::fixed;

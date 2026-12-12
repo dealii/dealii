@@ -31,7 +31,7 @@ class MyManifold : public Manifold<dim, spacedim>
 {
 public:
   Point<spacedim>
-  project_to_manifold(const ArrayView<const Point<spacedim>> &vertices,
+  project_to_manifold(const ArrayView<const Point<spacedim>> & /*vertices*/,
                       const Point<spacedim> &candidate) const override
   {
     // Shift the y coordinate to 4*x*(1-x)
@@ -51,7 +51,7 @@ public:
 // Helper function
 template <int dim, int spacedim>
 void
-test(unsigned int ref = 1)
+test(unsigned int /*ref*/ = 1)
 {
   deallog << "Testing dim=" << dim << ", spacedim=" << spacedim << std::endl;
   MyManifold<dim, spacedim> manifold;

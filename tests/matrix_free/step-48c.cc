@@ -48,7 +48,6 @@
 
 namespace Step48
 {
-  const unsigned int dimension = 2;
   const unsigned int fe_degree = 4;
 
 
@@ -285,7 +284,7 @@ namespace Step48
 
   template <int dim>
   void
-  SineGordonProblem<dim>::output_results(const unsigned int timestep_number)
+  SineGordonProblem<dim>::output_results(const unsigned int /*timestep_number*/)
   {
     constraints.distribute(solution);
     solution.update_ghost_values();

@@ -282,7 +282,7 @@ public:
 
 template <int dim>
 void
-Step6<dim>::output_results(const unsigned int cycle) const
+Step6<dim>::output_results(const unsigned int /*cycle*/) const
 {}
 
 

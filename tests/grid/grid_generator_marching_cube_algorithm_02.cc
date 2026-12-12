@@ -49,7 +49,7 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component) const override
+  value(const Point<dim> &p, const unsigned int /*component*/) const override
   {
     const double distance = distance_sphere.value(p);
 

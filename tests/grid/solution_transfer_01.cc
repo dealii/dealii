@@ -40,7 +40,8 @@ public:
   {}
 
   double
-  value(const Point<dim> &p, const unsigned int component = 0) const override
+  value(const Point<dim> &p,
+        const unsigned int /*component*/ = 0) const override
   {
     return p.norm();
   }
@@ -90,7 +91,7 @@ test(TriangulationType &triangulation)
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

@@ -29,7 +29,6 @@
 
 #include "../tests.h"
 
-const double eps = 1e-10;
 
 
 template <int dim>
@@ -79,7 +78,7 @@ test2cells(const unsigned int p1 = 2, const unsigned int p2 = 1)
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4) << std::fixed;

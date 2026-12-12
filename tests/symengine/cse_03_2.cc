@@ -19,7 +19,7 @@
 #include "sd_common_tests/cse_03.h"
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

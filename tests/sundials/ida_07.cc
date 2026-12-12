@@ -83,7 +83,7 @@ main()
   time_stepper.reinit_vector = [&](VectorType &v) { v.reinit(2); };
 
 
-  time_stepper.residual = [&](const double      t,
+  time_stepper.residual = [&](const double /*t*/,
                               const VectorType &y,
                               const VectorType &y_dot,
                               VectorType       &res) {
@@ -111,10 +111,10 @@ main()
       Jinv.vmult(dst, src);
     };
 
-  time_stepper.output_step = [&](const double       t,
-                                 const VectorType  &sol,
-                                 const VectorType  &sol_dot,
-                                 const unsigned int step_number) {
+  time_stepper.output_step = [&](const double      t,
+                                 const VectorType &sol,
+                                 const VectorType &sol_dot,
+                                 const unsigned int /*step_number*/) {
     deallog << t << ' ' << sol[0] << ' ' << sol[1] << ' ' << sol_dot[0] << ' '
             << sol_dot[1] << std::endl;
   };

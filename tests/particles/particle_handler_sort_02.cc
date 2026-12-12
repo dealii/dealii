@@ -41,8 +41,8 @@ test()
   Particles::ParticleHandler<dim, spacedim> particle_handler(tr, mapping);
 
   particle_handler.signals.particle_lost.connect(
-    [](const typename Particles::ParticleIterator<dim>         &particle,
-       const typename Triangulation<dim>::active_cell_iterator &cell) {
+    [](const typename Particles::ParticleIterator<dim> & /*particle*/,
+       const typename Triangulation<dim>::active_cell_iterator & /*cell*/) {
       AssertThrow(false, ExcMessage("Particle lost."));
     });
 

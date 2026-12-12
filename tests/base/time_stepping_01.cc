@@ -19,7 +19,7 @@
 #include "../tests.h"
 
 Vector<double>
-f1(const double t, const Vector<double> &y)
+f1(const double /*t*/, const Vector<double> &y)
 {
   Vector<double> values(y);
   for (unsigned int i = 0; i < values.size(); ++i)
@@ -90,37 +90,49 @@ my_rhs_function(const double t, const Vector<double> &y)
 }
 
 Vector<double>
-id_minus_tau_J_inv1(const double t, const double tau, const Vector<double> &y)
+id_minus_tau_J_inv1(const double /*t*/,
+                    const double /*tau*/,
+                    const Vector<double> &y)
 {
   return y;
 }
 
 Vector<double>
-id_minus_tau_J_inv2(const double t, const double tau, const Vector<double> &y)
+id_minus_tau_J_inv2(const double /*t*/,
+                    const double /*tau*/,
+                    const Vector<double> &y)
 {
   return y;
 }
 
 Vector<double>
-id_minus_tau_J_inv3(const double t, const double tau, const Vector<double> &y)
+id_minus_tau_J_inv3(const double /*t*/,
+                    const double /*tau*/,
+                    const Vector<double> &y)
 {
   return y;
 }
 
 Vector<double>
-id_minus_tau_J_inv4(const double t, const double tau, const Vector<double> &y)
+id_minus_tau_J_inv4(const double /*t*/,
+                    const double /*tau*/,
+                    const Vector<double> &y)
 {
   return y;
 }
 
 Vector<double>
-id_minus_tau_J_inv5(const double t, const double tau, const Vector<double> &y)
+id_minus_tau_J_inv5(const double /*t*/,
+                    const double /*tau*/,
+                    const Vector<double> &y)
 {
   return y;
 }
 
 Vector<double>
-id_minus_tau_J_inv6(const double t, const double tau, const Vector<double> &y)
+id_minus_tau_J_inv6(const double /*t*/,
+                    const double /*tau*/,
+                    const Vector<double> &y)
 {
   return y;
 }

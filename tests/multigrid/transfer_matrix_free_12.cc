@@ -109,7 +109,7 @@ check(const FiniteElement<dim> &fe_scalar)
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(10);

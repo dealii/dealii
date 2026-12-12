@@ -102,7 +102,7 @@ test(const bool         vector_describes_relative_displacement,
 
 
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
 

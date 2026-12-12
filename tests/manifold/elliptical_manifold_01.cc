@@ -123,7 +123,7 @@ namespace
 // origin. Major axis is the x-axis.
 template <int dim, int spacedim>
 void
-test(unsigned int ref = 1)
+test(unsigned int /*ref*/ = 1)
 {
   Triangulation<dim, spacedim> tria;
   switch (dim)

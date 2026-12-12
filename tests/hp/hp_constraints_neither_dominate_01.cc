@@ -64,7 +64,6 @@
 // #define DEBUG_OUTPUT_VTK
 unsigned int counter = 0;
 
-const double eps = 1e-10;
 
 
 template <int dim>
@@ -213,7 +212,7 @@ test2cells(const unsigned int p1 = 2, const unsigned int p2 = 1)
   dof_handler.clear();
 }
 int
-main(int argc, char **argv)
+main()
 {
   initlog();
   deallog << std::setprecision(4);

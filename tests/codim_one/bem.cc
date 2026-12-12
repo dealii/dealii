@@ -432,7 +432,7 @@ BEM<spacedim>::read_grid(std::string filename)
 
 template <int spacedim>
 void
-BEM<spacedim>::write_grid(std::string filename)
+BEM<spacedim>::write_grid(std::string /*filename*/)
 {
   GridOut grid_out;
   grid_out.set_flags(GridOutFlags::Ucd(true));
