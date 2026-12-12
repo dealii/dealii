@@ -55,14 +55,15 @@ if(DEAL_II_WITH_CXX20_MODULE)
       "${CMAKE_CURRENT_SOURCE_DIR}/include/deal.II/petsc_macros.h"
     COMMAND
       ${CMAKE_COMMAND}
-      ARGS -E cat
+      ARGS "-DOUT=${_dealii_macros_header}"
+      -P "${CMAKE_SOURCE_DIR}/cmake/scripts/concatenate_files.cmake"
+      --
       "${CMAKE_CURRENT_BINARY_DIR}/../include/deal.II/base/config.h"
       "${CMAKE_CURRENT_BINARY_DIR}/../include/deal.II/base/revision.h"
       "${CMAKE_CURRENT_SOURCE_DIR}/../include/deal.II/base/exception_macros.h"
       "${CMAKE_CURRENT_SOURCE_DIR}/include/deal.II/boost_macros.h"
       "${CMAKE_CURRENT_SOURCE_DIR}/include/deal.II/petsc_macros.h"
-      ">"
-      "${_dealii_macros_header}"
+    VERBATIM
     )
   add_custom_target(build_macros_header DEPENDS ${_dealii_macros_header})
 
