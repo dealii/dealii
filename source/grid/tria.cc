@@ -2577,6 +2577,74 @@ namespace internal
 
 
     /**
+     * Sort a vector of (key, index) pairs lexicographically, i.e., give the
+     * same result as std::sort(). All entries are assumed to be distinct.
+     *
+     * The first component of each key is a small, non-negative integer (a
+     * vertex or line index plus one). Since these data are internal to a
+     * Triangulation, we are guaranteed that the index space of each is
+     * contiguous and starts at zero.
+     *
+     * We exploit this by first doing a counting sort on that component, which
+     * costs $O(N + M)$ for $N$ entries whose largest first key component is
+     * $M$, and then sorting each of the resulting buckets. The buckets are
+     * small: each contains the entities whose smallest vertex (or first line)
+     * is the same, so sorting them is cheap. For meshes with millions of cells
+     * this is about three times faster than calling std::sort() on the whole
+     * vector, at the cost of a temporary copy of @p keys.
+     */
+    template <std::size_t N>
+    void
+    bucket_sort(
+      const unsigned int max_first_key_index,
+      std::vector<std::tuple<std::array<unsigned int, N>, unsigned int>> &keys)
+    {
+      if (keys.size() < 2)
+        return;
+
+      // If we have a contiguous index space starting at zero then
+      // max_first_key_index must be bounded
+      Assert(max_first_key_index <= N * keys.size(), ExcInternalError());
+
+      // bucket_starts[b] is the position of the first entry whose first key
+      // component is b
+      std::vector<unsigned int> bucket_starts(std::size_t(max_first_key_index) +
+                                                2,
+                                              0u);
+      for (const auto &key : keys)
+        {
+          const auto first_index = std::get<0>(key)[0];
+          Assert(first_index <= max_first_key_index, ExcInternalError());
+          ++bucket_starts[first_index + 1];
+        }
+      std::partial_sum(bucket_starts.begin(),
+                       bucket_starts.end(),
+                       bucket_starts.begin());
+
+      std::vector<std::tuple<std::array<unsigned int, N>, unsigned int>>
+        sorted_keys(keys.size());
+      {
+        std::vector<unsigned int> next_position(bucket_starts.begin(),
+                                                bucket_starts.end() - 1);
+        for (const auto &key : keys)
+          sorted_keys[next_position[std::get<0>(key)[0]]++] = key;
+      }
+
+      for (unsigned int b = 0; b < bucket_starts.size() - 1; ++b)
+        if (bucket_starts[b + 1] - bucket_starts[b] > 1)
+          std::sort(sorted_keys.begin() + bucket_starts[b],
+                    sorted_keys.begin() + bucket_starts[b + 1]);
+
+      // We can't check that all entities are distinct until we have sorted
+      Assert(std::adjacent_find(sorted_keys.begin(), sorted_keys.end()) ==
+               sorted_keys.end(),
+             ExcInternalError());
+      keys.swap(sorted_keys);
+    }
+
+
+
+    /**
      * Build entities of dimension face_dim (with 0<face_dim<dim).
      * Entities are described by a set of vertices.
      *
@@ -2636,6 +2704,7 @@ namespace internal
       constexpr unsigned int offset = 1;
 
       // loop over all cells
+      unsigned int max_first_key_index = 0;
       for (unsigned int c = 0, counter = 0; c < cell_types.size(); ++c)
         {
           const auto &cell_type = cell_types[c];
@@ -2683,6 +2752,7 @@ namespace internal
               std::array<unsigned int, max_n_vertices> key = entity_vertices;
               std::sort(key.begin(), key.end());
               keys.emplace_back(key, counter++);
+              max_first_key_index = std::max(max_first_key_index, key[0]);
 
               ad_entity_vertices.emplace_back(entity_vertices);
 
@@ -2715,68 +2785,69 @@ namespace internal
       std::vector<unsigned int> cells_to_faces_indices(keys.size());
       orientations.assign(keys.size(), numbers::default_geometric_orientation);
 
-      // step 2: sort according to key so that entities with same key can be
-      // merged
-      std::sort(keys.begin(), keys.end());
+      // step 2: sort according to key so that entities with same key are
+      // next to each other and can be merged. Within each group of equal
+      // keys, entries are sorted by their cell-entity index, so the first
+      // entry of a group is the first occurrence of the entity.
+      bucket_sort(max_first_key_index, keys);
 
-      if (compatibility_mode)
+      // step 3: determine the order in which the unique entities are
+      // enumerated. We only need to sort one entry per unique entity (rather
+      // than one per cell-entity pair): store the new key together with the
+      // position in keys of the entity's first occurrence.
+      std::vector<
+        std::tuple<std::array<unsigned int, max_n_vertices>, unsigned int>>
+        unique_entities;
+      unique_entities.reserve(n_entities);
+      unsigned int n_unique_entity_vertices = 0;
+      max_first_key_index                   = 0;
+      for (unsigned int i = 0; i < keys.size(); ++i)
+        if (i == 0 || std::get<0>(keys[i]) != std::get<0>(keys[i - 1]))
+          {
+            const auto offset_i = std::get<1>(keys[i]);
+            unique_entities.emplace_back(compatibility_mode ?
+                                           ad_compatibility[offset_i] :
+                                           std::get<0>(keys[i]),
+                                         i);
+            max_first_key_index =
+              std::max(max_first_key_index,
+                       std::get<0>(unique_entities.back())[0]);
+            n_unique_entity_vertices += ad_entity_types[offset_i].n_vertices();
+          }
+      bucket_sort(max_first_key_index, unique_entities);
+
+      offsets_0.reserve(unique_entities.size() + 1);
+      columns_0.reserve(n_unique_entity_vertices);
+
+      // step 4: enumerate the entities, store their vertices, and compute the
+      // orientation of every other occurrence relative to the first one
+      for (unsigned int counter = 0; counter < unique_entities.size();
+           ++counter)
         {
-          unsigned int n_unique_entities        = 0;
-          unsigned int n_unique_entity_vertices = 0;
+          // Entities with different vertices must have different second keys:
+          // otherwise they would have to be merged.
+          Assert(counter == 0 || std::get<0>(unique_entities[counter]) !=
+                                   std::get<0>(unique_entities[counter - 1]),
+                 ExcInternalError());
 
-          std::array<unsigned int, max_n_vertices> ref_key, new_key;
-          std::fill(ref_key.begin(), ref_key.end(), 0);
-          for (unsigned int i = 0; i < keys.size(); ++i)
+          const unsigned int first_i = std::get<1>(unique_entities[counter]);
+          const auto        &key     = std::get<0>(keys[first_i]);
+          const auto        &ref_indices =
+            ad_entity_vertices[std::get<1>(keys[first_i])];
+
+          // first occurrence: default orientation is correct
+          offsets_0.push_back(columns_0.size());
+          for (const auto j : ref_indices)
+            if (j != 0)
+              columns_0.push_back(j - offset);
+          cells_to_faces_indices[std::get<1>(keys[first_i])] = counter;
+
+          // later occurrences: set orientation relative to the first one
+          for (unsigned int i = first_i + 1;
+               i < keys.size() && std::get<0>(keys[i]) == key;
+               ++i)
             {
               const auto offset_i = std::get<1>(keys[i]);
-
-              if (ref_key != std::get<0>(keys[i]))
-                {
-                  ref_key = std::get<0>(keys[i]);
-
-                  ++n_unique_entities;
-                  n_unique_entity_vertices +=
-                    ad_entity_types[offset_i].n_vertices();
-
-                  new_key = ad_compatibility[offset_i];
-                }
-
-              std::get<0>(keys[i]) = new_key;
-            }
-
-          std::sort(keys.begin(), keys.end());
-
-          offsets_0.reserve(n_unique_entities + 1);
-          columns_0.reserve(n_unique_entity_vertices);
-        }
-
-
-      std::array<unsigned int, max_n_vertices> ref_key;
-      std::array<unsigned int, max_n_vertices> ref_indices;
-      std::fill(ref_key.begin(), ref_key.end(), 0);
-      std::fill(ref_indices.begin(), ref_indices.end(), 0);
-
-      unsigned int counter = dealii::numbers::invalid_unsigned_int;
-      for (unsigned int i = 0; i < keys.size(); i++)
-        {
-          const auto offset_i = std::get<1>(keys[i]);
-
-          if (ref_key != std::get<0>(keys[i]))
-            {
-              // new key: default orientation is correct
-              ++counter;
-              ref_key     = std::get<0>(keys[i]);
-              ref_indices = ad_entity_vertices[offset_i];
-
-              offsets_0.push_back(columns_0.size());
-              for (const auto j : ad_entity_vertices[offset_i])
-                if (j != 0)
-                  columns_0.push_back(j - offset);
-            }
-          else
-            {
-              // previously seen key: set orientation relative to the first
-              // occurrence
               orientations[offset_i] =
                 ad_entity_types[offset_i]
                   .template get_combined_orientation<unsigned int>(
@@ -2786,8 +2857,8 @@ namespace internal
                     make_array_view(ref_indices.begin(),
                                     ref_indices.begin() +
                                       ad_entity_types[offset_i].n_vertices()));
+              cells_to_faces_indices[offset_i] = counter;
             }
-          cells_to_faces_indices[offset_i] = counter;
         }
       offsets_0.push_back(columns_0.size());
 

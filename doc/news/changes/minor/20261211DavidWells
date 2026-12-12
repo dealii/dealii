@@ -1,0 +1,5 @@
+Improved: Triangulation::create_triangulation() uses a bucket sort algorithm to
+find repeated faces and lines. This switch makes creating a Triangulation about
+twice as fast.
+<br>
+(David Wells, 2026/12/11)
