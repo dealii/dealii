@@ -64,11 +64,11 @@ test()
 
   Testing::srand(1);
 
-  for (auto iterator = a.begin(); iterator != a.end(); ++iterator)
-    *iterator = static_cast<double>(Testing::rand()) / RAND_MAX;
+  for (const auto i : a.locally_owned_elements())
+    a[i] = static_cast<double>(Testing::rand()) / RAND_MAX;
 
-  for (auto iterator = b.begin(); iterator != b.end(); ++iterator)
-    *iterator = static_cast<double>(Testing::rand()) / RAND_MAX;
+  for (const auto i : b.locally_owned_elements())
+    b[i] = static_cast<double>(Testing::rand()) / RAND_MAX;
 
   a.compress(VectorOperation::insert);
   b.compress(VectorOperation::insert);
