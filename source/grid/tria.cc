@@ -1209,8 +1209,8 @@ namespace internal
 
 } // namespace internal
 
-// anonymous namespace for internal helper functions
-namespace
+// namespace for internal helper functions
+namespace TriangulationAuxiliary
 {
   // return whether the given cell is
   // patch_level_1, i.e. determine
@@ -1892,7 +1892,8 @@ namespace
     else
       return line_orientation == D ? 1 : 0;
   }
-} // end of anonymous namespace
+} // namespace TriangulationAuxiliary
+using namespace TriangulationAuxiliary;
 
 
 namespace internal

@@ -64,7 +64,7 @@ namespace SmoothnessEstimator
 
   namespace Legendre
   {
-    namespace
+    namespace LegendreImplementation
     {
       /**
        * We will need to take the maximum absolute value of Legendre
@@ -90,7 +90,8 @@ namespace SmoothnessEstimator
 
         return std::make_pair((v < N), v);
       }
-    } // namespace
+    } // namespace LegendreImplementation
+    using namespace LegendreImplementation;
 
 
 
@@ -330,7 +331,7 @@ namespace SmoothnessEstimator
 
   namespace Fourier
   {
-    namespace
+    namespace FourierImplementation
     {
       /**
        * We will need to take the maximum absolute value of Fourier coefficients
@@ -358,7 +359,8 @@ namespace SmoothnessEstimator
 
         return std::make_pair((v > 0 && v < N * N), v);
       }
-    } // namespace
+    } // namespace FourierImplementation
+    using namespace FourierImplementation;
 
 
 

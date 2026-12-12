@@ -22,7 +22,7 @@
 
 DEAL_II_NAMESPACE_OPEN
 
-namespace
+namespace FESeriesFourierImplementation
 {
   void
   set_k_vectors(Table<1, Tensor<1, 1>> &k_vectors, const unsigned int N)
@@ -179,7 +179,8 @@ namespace
                             component);
       }
   }
-} // namespace
+} // namespace FESeriesFourierImplementation
+using namespace FESeriesFourierImplementation;
 
 
 

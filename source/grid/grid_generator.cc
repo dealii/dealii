@@ -1240,7 +1240,7 @@ namespace GridGenerator
   } // namespace Airfoil
 
 
-  namespace
+  namespace GridGeneratorImplementation
   {
     /**
      * Perform the action specified by the @p colorize flag of the
@@ -1512,7 +1512,8 @@ namespace GridGenerator
           }
     }
 
-  } // namespace
+  } // namespace GridGeneratorImplementation
+  using namespace GridGeneratorImplementation;
 
 
   template <int dim, int spacedim>

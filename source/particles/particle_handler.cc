@@ -1180,7 +1180,7 @@ namespace Particles
 
 
 
-  namespace
+  namespace ParticleHandlerImplementation
   {
     /**
      * This function is used as comparison argument to std::sort to sort the
@@ -1207,7 +1207,8 @@ namespace Particles
       // therefore return if the scalar product of a is larger.
       return (scalar_product_a > scalar_product_b);
     }
-  } // namespace
+  } // namespace ParticleHandlerImplementation
+  using namespace ParticleHandlerImplementation;
 
 
 
