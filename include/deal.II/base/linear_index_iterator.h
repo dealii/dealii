@@ -140,12 +140,14 @@ class LinearIndexIterator
 public:
   /**
    * Iterator category.
+   *
+   * @note C++20 has a more specialized contiguous_iterator_tag, but this
+   * iterator does not satisfy the requirements of a contiguous iterator:
+   * dereferencing it returns an accessor object rather than a reference to
+   * an element stored in the container, and the linear index need not
+   * refer to consecutive memory locations (see, e.g., TransposeTable).
    */
-#ifdef DEAL_II_HAVE_CXX20
-  using iterator_category = std::contiguous_iterator_tag;
-#else
   using iterator_category = std::random_access_iterator_tag;
-#endif
 
   /**
    * An alias for the type you get when you dereference an iterator of the
