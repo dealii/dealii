@@ -70,7 +70,7 @@ namespace internal
     return shape_function_to_row_table;
   }
 
-  namespace
+  namespace FEValuesBaseImplementation
   {
     // Check to see if a DoF value is zero, implying that subsequent operations
     // with the value have no effect.
@@ -100,7 +100,8 @@ namespace internal
         return false;
       }
     };
-  } // namespace
+  } // namespace FEValuesBaseImplementation
+  using namespace FEValuesBaseImplementation;
 } // namespace internal
 
 /* ------------ FEValuesBase<dim,spacedim>::CellIteratorWrapper ----------- */

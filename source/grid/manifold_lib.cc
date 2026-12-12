@@ -40,7 +40,7 @@ namespace internal
   // method, and, instead of throwing an exception, returns a point outside
   // the unit cell. The individual coordinates of that point are given by the
   // value below.
-  static constexpr double invalid_pull_back_coordinate = 20.0;
+  inline constexpr double invalid_pull_back_coordinate = 20.0;
 
   // Rotate a given unit vector u around the axis dir
   // where the angle is given by the length of dir.

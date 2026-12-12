@@ -53,7 +53,7 @@ namespace DoFTools
 {
   namespace internal
   {
-    namespace
+    namespace DoFToolsConstraintsImplementation
     {
       bool
       check_primary_dof_list(
@@ -586,7 +586,8 @@ namespace DoFTools
             }
       }
 
-    } // namespace
+    } // namespace DoFToolsConstraintsImplementation
+    using namespace DoFToolsConstraintsImplementation;
 
 
 

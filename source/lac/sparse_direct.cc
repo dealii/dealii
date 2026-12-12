@@ -45,7 +45,7 @@ namespace PETScWrappers
   } // namespace MPI
 } // namespace PETScWrappers
 
-namespace
+namespace SparseDirectImplementation
 {
   /**
    * For a given matrix, compute a reasonable "grain size" when parallelizing
@@ -62,7 +62,8 @@ namespace
       matrix.n_nonzero_elements() / matrix.m();
     return std::max(1000 / avg_entries_per_row, 1u);
   }
-} // namespace
+} // namespace SparseDirectImplementation
+using namespace SparseDirectImplementation;
 
 
 SparseDirectUMFPACK::~SparseDirectUMFPACK()

@@ -47,7 +47,7 @@ namespace internal
   {
     namespace Policy
     {
-      namespace
+      namespace DoFIdentitiesImplementation
       {
         /**
          * We'll use this constant to mark unnumbered degrees of freedom
@@ -202,7 +202,8 @@ namespace internal
 
           return identities;
         }
-      } // namespace
+      } // namespace DoFIdentitiesImplementation
+      using namespace DoFIdentitiesImplementation;
 
 
 

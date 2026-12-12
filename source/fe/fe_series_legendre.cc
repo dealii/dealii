@@ -22,7 +22,7 @@
 
 DEAL_II_NAMESPACE_OPEN
 
-namespace
+namespace FESeriesLegendreImplementation
 {
   DeclException2(ExcLegendre,
                  int,
@@ -186,7 +186,8 @@ namespace
                             component);
       }
   }
-} // namespace
+} // namespace FESeriesLegendreImplementation
+using namespace FESeriesLegendreImplementation;
 
 
 

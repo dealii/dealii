@@ -1779,7 +1779,7 @@ QGaussSimplex<dim>::QGaussSimplex(const unsigned int n_points_1D)
          ExcMessage("No valid quadrature points!"));
 }
 
-namespace
+namespace QuadratureLibImplementation
 {
   template <std::size_t b_dim>
   std::vector<std::array<double, b_dim>>
@@ -1800,7 +1800,8 @@ namespace
 
     return output;
   }
-} // namespace
+} // namespace QuadratureLibImplementation
+using namespace QuadratureLibImplementation;
 
 
 

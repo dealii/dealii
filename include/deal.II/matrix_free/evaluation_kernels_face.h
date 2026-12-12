@@ -1571,7 +1571,7 @@ namespace internal
 #ifndef DEBUG
     DEAL_II_ALWAYS_INLINE
 #endif
-      static void
+      static inline void
       project_to_face(const unsigned int                     n_components,
                       const EvaluationFlags::EvaluationFlags evaluation_flag,
                       const Number                          *values_dofs,
@@ -1631,7 +1631,7 @@ namespace internal
 #ifndef DEBUG
     DEAL_II_ALWAYS_INLINE
 #endif
-      static void
+      static inline void
       evaluate_in_face(const unsigned int                     n_components,
                        const EvaluationFlags::EvaluationFlags evaluation_flag,
                        FEEvaluationData<dim, Number, true>   &fe_eval,
@@ -1698,7 +1698,7 @@ namespace internal
 #ifndef DEBUG
     DEAL_II_ALWAYS_INLINE
 #endif
-    static void
+    static inline void
     adjust_quadrature_for_face_orientation(
       const unsigned int                     n_components,
       const EvaluationFlags::EvaluationFlags evaluation_flag,
@@ -2113,7 +2113,7 @@ namespace internal
 #ifndef DEBUG
     DEAL_II_ALWAYS_INLINE
 #endif
-    static void
+    static inline void
     adjust_quadrature_for_face_orientation(
       const unsigned int                     n_components,
       const EvaluationFlags::EvaluationFlags integration_flag,
@@ -2168,7 +2168,7 @@ namespace internal
 #ifndef DEBUG
     DEAL_II_ALWAYS_INLINE
 #endif
-      static void
+      static inline void
       integrate_in_face(const unsigned int                     n_components,
                         const EvaluationFlags::EvaluationFlags integration_flag,
                         FEEvaluationData<dim, Number, true>   &fe_eval,
@@ -2237,7 +2237,7 @@ namespace internal
 #ifndef DEBUG
     DEAL_II_ALWAYS_INLINE
 #endif
-      static void
+      static inline void
       collect_from_face(const unsigned int                     n_components,
                         const EvaluationFlags::EvaluationFlags integration_flag,
                         Number                                *values_dofs,

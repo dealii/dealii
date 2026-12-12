@@ -34,7 +34,7 @@ namespace Particles
 {
   namespace Generators
   {
-    namespace
+    namespace GeneratorsImplementation
     {
       /**
        * Exception
@@ -173,7 +173,8 @@ namespace Particles
 
         return {position, reference_position};
       }
-    } // namespace
+    } // namespace GeneratorsImplementation
+    using namespace GeneratorsImplementation;
 
 
 

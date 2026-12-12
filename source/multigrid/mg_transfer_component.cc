@@ -39,7 +39,7 @@
 DEAL_II_NAMESPACE_OPEN
 
 
-namespace
+namespace MGTransferComponentImplementation
 {
   /**
    * Adjust vectors on all levels
@@ -98,7 +98,8 @@ namespace
         v[level].reinit(ndofs[level][selected_block]);
       }
   }
-} // namespace
+} // namespace MGTransferComponentImplementation
+using namespace MGTransferComponentImplementation;
 
 
 template <typename number>
