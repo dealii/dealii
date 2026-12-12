@@ -60,9 +60,7 @@ macro(feature_trilinos_find_external var)
 
     item_matches(DEAL_II_TRILINOS_WITH_EPETRA Epetra ${Trilinos_PACKAGE_LIST})
     if (DEAL_II_TRILINOS_WITH_EPETRA)
-      foreach(_module
-        Amesos Epetra Ifpack AztecOO Teuchos ML
-      )
+      foreach(_module Amesos Epetra Ifpack AztecOO Teuchos ML)
         item_matches(_module_found ${_module} ${Trilinos_PACKAGE_LIST})
         if(_module_found)
           message(STATUS "  Found ${_module}")
@@ -76,9 +74,7 @@ macro(feature_trilinos_find_external var)
 
     item_matches(DEAL_II_TRILINOS_WITH_TPETRA Tpetra ${Trilinos_PACKAGE_LIST})
     if (DEAL_II_TRILINOS_WITH_TPETRA)
-      foreach(_module
-        Amesos2 Belos Ifpack2 Tpetra
-      )
+      foreach(_module Amesos2 Belos Ifpack2 Tpetra)
         item_matches(_module_found ${_module} ${Trilinos_PACKAGE_LIST})
         if(_module_found)
           message(STATUS "  Found ${_module}")
