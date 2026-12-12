@@ -5040,16 +5040,19 @@ namespace internal
       get_line_indices_and_orientations_of_cell(
         const TriaAccessor<2, dim, spacedim> &cell)
       {
+        std::pair<std::array<unsigned int, 4>,
+                  std::array<types::geometric_orientation, 4>>
+              result;
+        auto &line_indices      = result.first;
+        auto &line_orientations = result.second;
         // For 2d cells the access cell->line_orientation() is already
         // efficient
-        std::array<types::geometric_orientation, 4> line_orientations = {};
-        std::array<unsigned int, 4>                 line_indices      = {};
         for (const unsigned int line : cell.line_indices())
           {
             line_orientations[line] = cell.line_orientation(line);
             line_indices[line]      = cell.line_index(line);
           }
-        return std::make_pair(line_indices, line_orientations);
+        return result;
       }
 
 
@@ -5066,8 +5069,11 @@ namespace internal
       get_line_indices_and_orientations_of_cell(
         const TriaAccessor<3, dim, spacedim> &cell)
       {
-        std::array<types::geometric_orientation, 12> line_orientations = {};
-        std::array<unsigned int, 12>                 line_indices      = {};
+        std::pair<std::array<unsigned int, 12>,
+                  std::array<types::geometric_orientation, 12>>
+              result;
+        auto &line_indices      = result.first;
+        auto &line_orientations = result.second;
 
         // For hexahedra, the classical access via quads -> lines is too
         // inefficient. Unroll this code here to allow the compiler to inline
@@ -5178,7 +5184,7 @@ namespace internal
               line_orientations[l] = cell.line_orientation(l);
             }
 
-        return std::make_pair(line_indices, line_orientations);
+        return result;
       }
     };
   } // namespace TriaAccessorImplementation
