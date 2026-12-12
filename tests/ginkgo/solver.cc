@@ -17,6 +17,8 @@
 #include <deal.II/lac/vector.h>
 #include <deal.II/lac/vector_memory.h>
 
+#include <ginkgo/core/preconditioner/jacobi.hpp>
+
 #include <iostream>
 #include <typeinfo>
 
