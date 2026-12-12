@@ -1,0 +1,7 @@
+Improved: In release mode, supported compilers will use the
+<tt>__builtin_trap()</tt> intrinsic instead of calling error-handling functions.
+This makes functions whose optimizations depend heavily on inlining, such as
+DoFCellAccessor::get_dof_indices(), significantly faster. In particular, that
+function's runtime is now about 30\% less.
+<br>
+(David Wells, 2026/12/10)

@@ -118,6 +118,16 @@ endif()
 
 
 #
+# Check for __builtin_trap().
+#
+CHECK_CXX_SOURCE_COMPILES(
+  "
+  int main(){ __builtin_trap(); }
+  "
+  DEAL_II_HAVE_BUILTIN_TRAP)
+
+
+#
 # Check whether glibc-like stacktrace information is available
 # for the Exception class. If it is, then try to also determine
 # whether the compiler accepts the -rdynamic flag, since that is
