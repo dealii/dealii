@@ -1,0 +1,8 @@
+Fixed: FE_RaviartThomasNodal::get_subface_interpolation_matrix() now includes
+the contravariant Piola surface-Jacobian scaling factor `1 / 2^(dim - 1)`
+(1/2 in 2d, 1/4 in 3d) across isotropically refined hanging faces with
+matching face parametrizations, restoring exact normal-component continuity on
+h-AMR and hp-AMR meshes and matching
+FE_RaviartThomasNodal::interface_constraints.
+<br>
+(Ce Qin, 2026/12/01)

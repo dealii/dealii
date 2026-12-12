@@ -1,0 +1,25 @@
+
+DEAL::subface_vs_interface_2d_k0: OK
+DEAL::subface_vs_interface_3d_k0: OK
+DEAL::h_amr_2d_k0: OK
+DEAL::h_amr_3d_k0: OK
+DEAL::subface_vs_interface_2d_k1: OK
+DEAL::subface_vs_interface_3d_k1: OK
+DEAL::h_amr_2d_k1: OK
+DEAL::h_amr_3d_k1: OK
+DEAL::subface_vs_interface_2d_k2: OK
+DEAL::subface_vs_interface_3d_k2: OK
+DEAL::h_amr_2d_k2: OK
+DEAL::h_amr_3d_k2: OK
+DEAL::hp_amr_2d_coarse_dom_0_1: OK
+DEAL::hp_amr_2d_fine_dom_1_0: OK
+DEAL::hp_amr_2d_coarse_dom_1_2: OK
+DEAL::hp_amr_2d_fine_dom_2_1: OK
+DEAL::hp_amr_3d_coarse_dom_0_1: OK
+DEAL::hp_amr_3d_fine_dom_1_0: OK
+DEAL::hp_amr_3d_coarse_dom_1_2: OK
+DEAL::hp_amr_3d_fine_dom_2_1: OK
+DEAL::rotated_hanging_3d_k0: OK
+DEAL::rotated_hanging_3d_k1: OK
+DEAL::rotated_hanging_3d_k2: OK
+DEAL::distorted_hanging_3d_k1: OK
