@@ -6603,17 +6603,19 @@ namespace std
 
   /**
    * Iterator traits for VectorizedArrayIterator.
+   *
+   * @note C++20 has a more specialized contiguous_iterator_tag, but
+   * VectorizedArrayIterator does not satisfy the requirements of a
+   * contiguous iterator: it provides neither operator->() nor a
+   * specialization of std::pointer_traits, so std::to_address() cannot be
+   * applied to it.
    */
   template <class T>
   struct iterator_traits<dealii::VectorizedArrayIterator<T>>
   {
-#ifdef DEAL_II_HAVE_CXX20
-    using iterator_category = contiguous_iterator_tag;
-#else
     using iterator_category = random_access_iterator_tag;
-#endif
-    using value_type      = typename T::value_type;
-    using difference_type = std::ptrdiff_t;
+    using value_type        = typename T::value_type;
+    using difference_type   = std::ptrdiff_t;
   };
 
 } // namespace std
