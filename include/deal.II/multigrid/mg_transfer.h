@@ -49,8 +49,6 @@ namespace internal
     using Sparsity = ::dealii::SparsityPattern;
     using Matrix   = ::dealii::SparseMatrix<typename VectorType::value_type>;
 
-    static const bool requires_distributed_sparsity_pattern = false;
-
     template <typename SparsityPatternType, int dim, int spacedim>
     static void
     reinit(Matrix                    &matrix,
@@ -73,8 +71,6 @@ namespace internal
     using Sparsity = ::dealii::TrilinosWrappers::SparsityPattern;
     using Matrix   = ::dealii::TrilinosWrappers::SparseMatrix;
 
-    static const bool requires_distributed_sparsity_pattern = false;
-
     template <typename SparsityPatternType, int dim, int spacedim>
     static void
     reinit(Matrix &matrix,
@@ -89,7 +85,7 @@ namespace internal
                     dh.locally_owned_mg_dofs(level),
                     sp,
                     communicator,
-                    true);
+                    false);
     }
   };
 
@@ -99,8 +95,6 @@ namespace internal
     using Sparsity = ::dealii::TrilinosWrappers::SparsityPattern;
     using Matrix   = ::dealii::TrilinosWrappers::SparseMatrix;
 
-    static const bool requires_distributed_sparsity_pattern = false;
-
     template <typename SparsityPatternType, int dim, int spacedim>
     static void
     reinit(Matrix &matrix,
@@ -115,7 +109,7 @@ namespace internal
                     dh.locally_owned_mg_dofs(level),
                     sp,
                     communicator,
-                    true);
+                    false);
     }
   };
 #  endif
@@ -132,8 +126,6 @@ namespace internal
       ::dealii::LinearAlgebra::TpetraWrappers::SparseMatrix<Number,
                                                             MemorySpace>;
 
-    static const bool requires_distributed_sparsity_pattern = false;
-
     template <typename SparsityPatternType, int dim, int spacedim>
     static void
     reinit(Matrix &matrix,
@@ -148,7 +140,7 @@ namespace internal
                     dh.locally_owned_mg_dofs(level),
                     sp,
                     communicator,
-                    true);
+                    false);
     }
   };
 #    endif
@@ -160,8 +152,6 @@ namespace internal
     using Sparsity = ::dealii::TrilinosWrappers::SparsityPattern;
     using Matrix   = ::dealii::TrilinosWrappers::SparseMatrix;
 
-    static const bool requires_distributed_sparsity_pattern = false;
-
     template <typename SparsityPatternType, int dim, int spacedim>
     static void
     reinit(Matrix &matrix,
@@ -176,7 +166,7 @@ namespace internal
                     dh.locally_owned_mg_dofs(level),
                     sp,
                     communicator,
-                    true);
+                    false);
     }
   };
 #    endif
@@ -189,8 +179,6 @@ namespace internal
   {
     using Sparsity = ::dealii::SparsityPattern;
     using Matrix   = ::dealii::SparseMatrix<Number>;
-
-    static const bool requires_distributed_sparsity_pattern = false;
 
     template <typename SparsityPatternType, int dim, int spacedim>
     static void
@@ -216,8 +204,6 @@ namespace internal
   {
     using Sparsity = ::dealii::DynamicSparsityPattern;
     using Matrix   = ::dealii::PETScWrappers::MPI::SparseMatrix;
-
-    static const bool requires_distributed_sparsity_pattern = true;
 
     template <typename SparsityPatternType, int dim, int spacedim>
     static void
