@@ -1236,10 +1236,21 @@ namespace LinearAlgebra
                                        col_value_ptr,
                                        col_index_ptr);
           else
-            matrix->replaceGlobalValues(trilinos_row,
-                                        n_columns,
-                                        col_value_ptr,
-                                        col_index_ptr);
+            {
+              // Tpetra silently ignores values set in rows that are not
+              // stored on this process.
+              Assert(matrix->getRowMap()->isNodeGlobalElement(trilinos_row),
+                     ExcMessage("You are trying to set entries in row " +
+                                std::to_string(row) +
+                                " of a matrix with a fixed sparsity "
+                                "pattern, but this row is not stored on the "
+                                "current MPI process. Only set entries in "
+                                "locally owned rows."));
+              matrix->replaceGlobalValues(trilinos_row,
+                                          n_columns,
+                                          col_value_ptr,
+                                          col_index_ptr);
+            }
         }
     }
 
