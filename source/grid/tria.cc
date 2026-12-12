@@ -30,6 +30,7 @@
 #include <deal.II/grid/grid_tools.h>
 #include <deal.II/grid/magic_numbers.h>
 #include <deal.II/grid/manifold.h>
+#include <deal.II/grid/manifold_lib.h>
 #include <deal.II/grid/reference_cell.h>
 #include <deal.II/grid/tria.h>
 #include <deal.II/grid/tria_accessor.h>
@@ -13133,7 +13134,35 @@ void Triangulation<dim, spacedim>::set_manifold(
 {
   AssertIndexRange(m_number, numbers::flat_manifold_id);
 
-  manifolds[m_number] = manifold_object.clone();
+  // check if manifold is TransfiniteInterpolationManifold TFM
+  // note: TFM is set up with a Triangluation;
+  // if the Triangulation is not the current one, we want to cut the link to
+  // the old one
+  const auto tfm =
+    dynamic_cast<const TransfiniteInterpolationManifold<dim, spacedim> *>(
+      &manifold_object);
+
+  if (tfm == nullptr ||
+      (tfm->is_initialized() && tfm->check_triangulation(*this)))
+    {
+      // manifold is not TFM or has been set up with the current object
+      manifolds[m_number] = manifold_object.clone();
+    }
+  else
+    {
+      // create new TFM
+      auto tfm_new = new TransfiniteInterpolationManifold<dim, spacedim>();
+
+      if (this->n_levels() > 0)
+        // the current Triangulation is not empty -> initialize TFM
+        tfm_new->initialize(*this, tfm->get_level_coarse());
+      else
+        // the current Triangulation is empty -> we require that the coarse
+        // level of TFM is 0; TFM is set up during create_triangulation()
+        AssertDimension(tfm->get_level_coarse(), 0);
+
+      manifolds[m_number] = std::unique_ptr<Manifold<dim, spacedim>>(tfm_new);
+    }
 }
 
 
@@ -13339,9 +13368,6 @@ void Triangulation<dim, spacedim>::copy_triangulation(
       std::make_unique<internal::TriangulationImplementation::TriaFaces<dim>>(
         *other_tria.faces);
 
-  for (const auto &p : other_tria.manifolds)
-    set_manifold(p.first, *p.second);
-
 
   Assert(other_tria.levels.size() <= numbers::max_n_levels, ExcInternalError());
   levels.reserve(other_tria.levels.size());
@@ -13395,6 +13421,9 @@ void Triangulation<dim, spacedim>::copy_triangulation(
 
       this->periodic_face_map[first_cell] = second_cell_and_orientation;
     }
+
+  for (const auto &p : other_tria.manifolds)
+    set_manifold(p.first, *p.second);
 
   // inform those who are listening on other_tria of the copy operation
   other_tria.signals.copy(*this);
@@ -13618,6 +13647,17 @@ void Triangulation<dim, spacedim>::create_triangulation(
     }
 
   this->update_cell_relations();
+
+  // initialize TransfiniteInterpolationManifold mappings
+  for (auto &manifold_object : manifolds)
+    {
+      auto tfm =
+        dynamic_cast<TransfiniteInterpolationManifold<dim, spacedim> *>(
+          const_cast<Manifold<dim, spacedim> *>(&(*manifold_object.second)));
+
+      if (tfm && (tfm->is_initialized() == false))
+        tfm->initialize(*this);
+    }
 
   // inform all listeners that the triangulation has been created
   signals.create();
