@@ -1,0 +1,6 @@
+New: Implemented FE_Nedelec::get_interpolation_matrix() in 2d and 3d as well
+as the 3d case of FE_Nedelec::get_embedding_dofs(), enabling cross-order
+interpolation, FETools::get_interpolation_matrix(), and hp SolutionTransfer
+(p-refinement and p-coarsening) for FE_Nedelec elements.
+<br>
+(Ce Qin, 2026/12/04)
