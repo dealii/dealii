@@ -167,6 +167,46 @@ namespace PETScWrappers
 
 
     void
+    BlockSparseMatrix::reinit(
+      const std::vector<IndexSet>       &locally_owned_rows,
+      const std::vector<IndexSet>       &locally_active_rows,
+      const std::vector<IndexSet>       &locally_owned_columns,
+      const std::vector<IndexSet>       &locally_active_columns,
+      const BlockDynamicSparsityPattern &bdsp,
+      const MPI_Comm                     com)
+    {
+#  if DEAL_II_PETSC_VERSION_GTE(3, 10, 0)
+      AssertDimension(locally_owned_rows.size(), bdsp.n_block_rows());
+      AssertDimension(locally_active_rows.size(), bdsp.n_block_rows());
+      AssertDimension(locally_owned_columns.size(), bdsp.n_block_cols());
+      AssertDimension(locally_active_columns.size(), bdsp.n_block_cols());
+
+      reinit(bdsp.n_block_rows(), bdsp.n_block_cols());
+      for (unsigned int r = 0; r < bdsp.n_block_rows(); ++r)
+        for (unsigned int c = 0; c < bdsp.n_block_cols(); ++c)
+          this->block(r, c).reinit(locally_owned_rows[r],
+                                   locally_active_rows[r],
+                                   locally_owned_columns[c],
+                                   locally_active_columns[c],
+                                   bdsp.block(r, c),
+                                   com);
+
+      this->collect_sizes();
+#  else
+      (void)locally_owned_rows;
+      (void)locally_active_rows;
+      (void)locally_owned_columns;
+      (void)locally_active_columns;
+      (void)bdsp;
+      (void)com;
+      AssertThrow(false,
+                  ExcMessage("MATIS blocks require PETSc 3.10 or newer."));
+#  endif
+    }
+
+
+
+    void
     BlockSparseMatrix::create_empty_matrices_if_needed()
     {
       auto           m = this->n_block_rows();
