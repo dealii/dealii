@@ -26,6 +26,12 @@ module;
 
 #include <deal.II/base/config.h>
 
+// This header has to come before any other BOOST header, see the comment
+// in the file. Keep clang-format from sorting it to the end of the list:
+// clang-format off
+#include "boost_has_result_type.h"
+// clang-format on
+
 #include <boost/algorithm/string.hpp>
 #include <boost/algorithm/string/join.hpp>
 #include <boost/any.hpp>
@@ -110,8 +116,6 @@ module;
 #include <boost/type_traits.hpp>
 #include <boost/variant.hpp>
 #include <boost/version.hpp>
-
-#include "boost_has_result_type.h"
 
 
 export module dealii.external.boost;
