@@ -289,10 +289,15 @@ namespace Step31
     double                         old_time_step;
     unsigned int                   timestep_number;
     std::shared_ptr<TrilinosWrappers::PreconditionAMG> Amg_preconditioner;
-    std::shared_ptr<TrilinosWrappers::PreconditionIC>  Mp_preconditioner;
-    bool                                               rebuild_stokes_matrix;
-    bool rebuild_temperature_matrices;
-    bool rebuild_stokes_preconditioner;
+#ifdef DEAL_II_TRILINOS_WITH_EPETRA
+    using MpPreconditionType = TrilinosWrappers::PreconditionIC;
+#else
+    using MpPreconditionType = TrilinosWrappers::PreconditionJacobi;
+#endif
+    std::shared_ptr<MpPreconditionType> Mp_preconditioner;
+    bool                                rebuild_stokes_matrix;
+    bool                                rebuild_temperature_matrices;
+    bool                                rebuild_stokes_preconditioner;
   };
   template <int dim>
   BoussinesqFlowProblem<dim>::BoussinesqFlowProblem()
@@ -588,6 +593,7 @@ namespace Step31
         stokes_constraints.distribute_local_to_global(
           local_matrix, local_dof_indices, stokes_preconditioner_matrix);
       }
+    stokes_preconditioner_matrix.compress(VectorOperation::add);
   }
   template <int dim>
   void
@@ -602,6 +608,8 @@ namespace Step31
     const auto constant_modes = DoFTools::extract_constant_modes(
       stokes_dof_handler, stokes_fe.component_mask(velocity_components));
 
+    TrilinosWrappers::PreconditionAMG::AdditionalData amg_data;
+#ifdef DEAL_II_TRILINOS_WITH_EPETRA
     std::vector<std::vector<double>> constant_modes_values(
       constant_modes.size());
 
@@ -613,17 +621,17 @@ namespace Step31
           constant_modes_values[i][j] = constant_modes[i][j];
       }
 
-    TrilinosWrappers::PreconditionAMG::AdditionalData amg_data;
     amg_data.constant_modes_values = constant_modes_values;
-    amg_data.elliptic              = true;
-#ifdef DEAL_II_TRILINOS_WITH_EPETRA
     amg_data.higher_order_elements = true;
+#else
+    amg_data.constant_modes = constant_modes;
 #endif
+    amg_data.elliptic              = true;
     amg_data.smoother_sweeps       = 2;
     amg_data.aggregation_threshold = 0.02;
     Amg_preconditioner->initialize(stokes_preconditioner_matrix.block(0, 0),
                                    amg_data);
-    Mp_preconditioner = std::make_shared<TrilinosWrappers::PreconditionIC>();
+    Mp_preconditioner = std::make_shared<MpPreconditionType>();
     Mp_preconditioner->initialize(stokes_preconditioner_matrix.block(1, 1));
     deallog << std::endl;
     rebuild_stokes_preconditioner = false;
@@ -711,6 +719,8 @@ namespace Step31
                                                         local_dof_indices,
                                                         stokes_rhs);
       }
+    stokes_matrix.compress(VectorOperation::add);
+    stokes_rhs.compress(VectorOperation::add);
     rebuild_stokes_matrix = false;
     deallog << std::endl;
   }
@@ -765,6 +775,8 @@ namespace Step31
           local_dof_indices,
           temperature_stiffness_matrix);
       }
+    temperature_mass_matrix.compress(VectorOperation::add);
+    temperature_stiffness_matrix.compress(VectorOperation::add);
     rebuild_temperature_matrices = false;
   }
   template <int dim>
@@ -899,12 +911,12 @@ namespace Step31
     deallog << "   Solving..." << std::endl;
     {
       const LinearSolvers::InverseMatrix<TrilinosWrappers::SparseMatrix,
-                                         TrilinosWrappers::PreconditionIC>
+                                         MpPreconditionType>
         mp_inverse(stokes_preconditioner_matrix.block(1, 1),
                    *Mp_preconditioner);
       const LinearSolvers::BlockSchurPreconditioner<
         TrilinosWrappers::PreconditionAMG,
-        TrilinosWrappers::PreconditionIC>
+        MpPreconditionType>
         preconditioner(stokes_matrix, mp_inverse, *Amg_preconditioner);
       SolverControl solver_control(stokes_matrix.m(),
                                    1e-6 * stokes_rhs.l2_norm());
@@ -936,7 +948,7 @@ namespace Step31
       SolverControl solver_control(temperature_matrix.m(),
                                    1e-8 * temperature_rhs.l2_norm());
       SolverCG<TrilinosWrappers::MPI::Vector> cg(solver_control);
-      TrilinosWrappers::PreconditionIC        preconditioner;
+      MpPreconditionType                      preconditioner;
       preconditioner.initialize(temperature_matrix);
       cg.solve(temperature_matrix,
                temperature_solution,
