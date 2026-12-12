@@ -343,11 +343,10 @@ namespace LinearAlgebra
        * distribution among the MPI processes (if run in %parallel) as well as
        * the location of non-zero elements. Trilinos stores the sparsity pattern
        * internally, so it won't be needed any more after this call, in contrast
-       * to the deal.II own object. The optional argument @p exchange_data can
-       * be used for reinitialization with a sparsity pattern that is not fully
-       * constructed. If the flag is not set, each
-       * processor just sets the elements in the sparsity pattern that belong to
-       * its rows.
+       * to the deal.II own object. The argument @p exchange_data is not
+       * supported and must be <code>false</code>: Each process has to provide
+       * all entries of the rows it owns, see
+       * SparsityTools::distribute_sparsity_pattern().
        *
        * This is a collective operation that needs to be called on all
        * processors in order to avoid a dead lock.
@@ -364,10 +363,9 @@ namespace LinearAlgebra
        * This function is similar to the other initialization function above,
        * but now also reassigns the matrix rows and columns according to two
        * user-supplied index sets.  To be used for rectangular matrices. The
-       * optional argument @p exchange_data can be used for reinitialization
-       * with a sparsity pattern that is not fully constructed. This feature is
-       * only implemented for input sparsity patterns of type
-       * DynamicSparsityPattern.
+       * argument @p exchange_data is not supported and must be
+       * <code>false</code>: Each process has to provide all entries of the
+       * rows it owns, see SparsityTools::distribute_sparsity_pattern().
        *
        * This is a collective operation that needs to be called on all
        * processors in order to avoid a dead lock.

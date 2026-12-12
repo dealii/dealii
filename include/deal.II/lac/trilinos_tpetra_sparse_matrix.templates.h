@@ -286,25 +286,13 @@ namespace LinearAlgebra
                             column_parallel_partitioning.size());
           }
 
-        // if we want to exchange data, build a usual Trilinos sparsity pattern
-        // and let that handle the exchange. otherwise, manually create a
-        // CrsGraph, which consumes considerably less memory because it can set
-        // correct number of indices right from the start
-        if (exchange_data)
-          {
-            SparsityPattern<MemorySpace> trilinos_sparsity;
-            trilinos_sparsity.reinit(row_parallel_partitioning,
-                                     column_parallel_partitioning,
-                                     sparsity_pattern,
-                                     communicator,
-                                     exchange_data);
-            trilinos_sparsity.compress();
-            matrix = Utilities::Trilinos::internal::make_rcp<
-              TpetraTypes::MatrixType<Number, MemorySpace>>(
-              trilinos_sparsity.trilinos_sparsity_pattern());
-
-            return;
-          }
+        Assert(
+          exchange_data == false,
+          ExcMessage(
+            "The Tpetra wrappers do not support the exchange_data argument. "
+            "Each process has to provide the complete set of entries of the "
+            "rows it owns. Call SparsityTools::distribute_sparsity_pattern() "
+            "on the sparsity pattern before you call this function."));
 
         // compute the number of entries per row
         const size_type first_row = row_space_map->getMinGlobalIndex();
@@ -400,25 +388,13 @@ namespace LinearAlgebra
                             column_parallel_partitioning.size());
           }
 
-        // if we want to exchange data, build a usual Trilinos sparsity pattern
-        // and let that handle the exchange. otherwise, manually create a
-        // CrsGraph, which consumes considerably less memory because it can set
-        // correct number of indices right from the start
-        if (exchange_data)
-          {
-            SparsityPattern<MemorySpace> trilinos_sparsity;
-            trilinos_sparsity.reinit(row_parallel_partitioning,
-                                     column_parallel_partitioning,
-                                     sparsity_pattern,
-                                     communicator,
-                                     exchange_data);
-            trilinos_sparsity.compress();
-            matrix = Utilities::Trilinos::internal::make_rcp<
-              TpetraTypes::MatrixType<Number, MemorySpace>>(
-              trilinos_sparsity.trilinos_sparsity_pattern());
-
-            return;
-          }
+        Assert(
+          exchange_data == false,
+          ExcMessage(
+            "The Tpetra wrappers do not support the exchange_data argument. "
+            "Each process has to provide the complete set of entries of the "
+            "rows it owns. Call SparsityTools::distribute_sparsity_pattern() "
+            "on the sparsity pattern before you call this function."));
 
         IndexSet relevant_rows(sparsity_pattern.row_index_set());
         // serial case
@@ -1485,7 +1461,7 @@ namespace LinearAlgebra
               if (diag_index != nnz)
                 values[diag_index] = new_diag_value;
 
-              [[maybe_unused]] int n_replacements =
+              int n_replacements =
                 matrix->replaceLocalValues(local_row, col_indices, values);
               AssertDimension(n_replacements, nnz);
             }

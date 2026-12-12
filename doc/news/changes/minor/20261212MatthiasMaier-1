@@ -1,0 +1,7 @@
+Changed: The reinit() functions of
+LinearAlgebra::TpetraWrappers::SparsityPattern and
+LinearAlgebra::TpetraWrappers::SparseMatrix silently ignored the
+exchange_data argument. They now assert that it is false. Call
+SparsityTools::distribute_sparsity_pattern() on the sparsity pattern instead.
+<br>
+(Matthias Maier, 2026/12/12)

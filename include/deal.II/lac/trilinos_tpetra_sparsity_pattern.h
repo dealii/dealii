@@ -617,10 +617,10 @@ namespace LinearAlgebra
        * Reinit function. Takes one of the deal.II sparsity patterns and the
        * %parallel partitioning of the rows and columns specified by two index
        * sets and a %parallel communicator for initializing the current Trilinos
-       * sparsity pattern. The optional argument @p exchange_data can be used
-       * for reinitialization with a sparsity pattern that is not fully
-       * constructed. This feature is only implemented for input sparsity
-       * patterns of type DynamicSparsityPattern.
+       * sparsity pattern. The argument @p exchange_data is not supported and
+       * must be <code>false</code>: Each process has to provide all entries
+       * of the rows it owns, see
+       * SparsityTools::distribute_sparsity_pattern().
        */
       template <typename SparsityPatternType>
       void
@@ -633,10 +633,10 @@ namespace LinearAlgebra
       /**
        * Reinit function. Takes one of the deal.II sparsity patterns and a
        * %parallel partitioning of the rows and columns for initializing the
-       * current Trilinos sparsity pattern. The optional argument @p
-       * exchange_data can be used for reinitialization with a sparsity pattern
-       * that is not fully constructed. This feature is only implemented for
-       * input sparsity patterns of type DynamicSparsityPattern.
+       * current Trilinos sparsity pattern. The argument @p exchange_data is not supported and
+       * must be <code>false</code>: Each process has to provide all entries
+       * of the rows it owns, see
+       * SparsityTools::distribute_sparsity_pattern().
        */
       template <typename SparsityPatternType>
       void
