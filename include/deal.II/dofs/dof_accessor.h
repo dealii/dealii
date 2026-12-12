@@ -2545,7 +2545,7 @@ namespace internal
                 int structdim,
                 typename DoFProcessor,
                 typename DoFMapping>
-      static DEAL_II_ALWAYS_INLINE void
+      static DEAL_II_ALWAYS_INLINE inline void
       process_object(const DoFHandler<dim, spacedim>              &dof_handler,
                      const unsigned int                            obj_level,
                      const unsigned int                            obj_index,
@@ -3212,7 +3212,7 @@ namespace internal
          * Return vertex DoF indices.
          */
         template <typename DoFProcessor>
-        DEAL_II_ALWAYS_INLINE void
+        DEAL_II_ALWAYS_INLINE inline void
         process_vertex_dofs(DoFHandler<dim, spacedim> &dof_handler,
                             const unsigned int         vertex_index,
                             const types::fe_index      fe_index,
@@ -3237,7 +3237,7 @@ namespace internal
          * Return DoF indices for lines, quads, and inner degrees of freedom.
          */
         template <int structdim, typename DoFMapping, typename DoFProcessor>
-        DEAL_II_ALWAYS_INLINE void
+        DEAL_II_ALWAYS_INLINE inline void
         process_dofs(const DoFHandler<dim, spacedim> &dof_handler,
                      const unsigned int               obj_level,
                      const unsigned int               obj_index,
@@ -3279,7 +3279,7 @@ namespace internal
          * Return vertex DoF indices.
          */
         template <typename DoFProcessor>
-        DEAL_II_ALWAYS_INLINE void
+        DEAL_II_ALWAYS_INLINE inline void
         process_vertex_dofs(DoFHandler<dim, spacedim> &dof_handler,
                             const unsigned int         vertex_index,
                             const types::fe_index,
@@ -3300,7 +3300,7 @@ namespace internal
          * Return DoF indices for lines, quads, and inner degrees of freedom.
          */
         template <int structdim, typename DoFMapping, typename DoFProcessor>
-        DEAL_II_ALWAYS_INLINE void
+        DEAL_II_ALWAYS_INLINE inline void
         process_dofs(const DoFHandler<dim, spacedim> &dof_handler,
                      const unsigned int,
                      const unsigned int    obj_index,
