@@ -1,3 +1,5 @@
 
-DEAL::Found 1 cell(s) with distorted children
-DEAL::Number of active cells: 4
+DEAL:2d::Found 1 cell(s) with distorted children
+DEAL:2d::Number of active cells: 4
+DEAL:3d::Found 1 cell(s) with distorted children
+DEAL:3d::Number of active cells: 8
