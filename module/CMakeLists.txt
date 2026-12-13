@@ -125,7 +125,7 @@ if(DEAL_II_WITH_CXX20_MODULE)
       )
 
     # Compiling this file will require access to the deal.II/macros.h header:
-    set_property(SOURCE _module_file APPEND PROPERTY
+    set_property(SOURCE "${_module_file}" APPEND PROPERTY
       OBJECT_DEPENDS ${_dealii_macros_header}
       )
 
@@ -260,7 +260,7 @@ if(DEAL_II_WITH_CXX20_MODULE)
       )
 
     # Compiling this file will require access to the deal.II/macros.h header:
-    set_property(SOURCE _module_file APPEND PROPERTY
+    set_property(SOURCE "${_module_file}" APPEND PROPERTY
       OBJECT_DEPENDS ${_dealii_macros_header}
       )
 
