@@ -16,11 +16,12 @@
 # Usage:
 #     item_matches(var regex list)
 #
-# var is set to true if list contains an item that matches regex.
+# var is set to TRUE if list contains an item that matches regex, and to
+# FALSE otherwise.
 #
 
 macro(item_matches _var _regex)
-  set(${_var})
+  set(${_var} FALSE)
   foreach (_item ${ARGN})
     if("${_item}" MATCHES ${_regex})
       set(${_var} TRUE)

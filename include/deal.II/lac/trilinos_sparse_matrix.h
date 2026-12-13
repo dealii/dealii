@@ -2036,6 +2036,14 @@ DEAL_II_NAMESPACE_OPEN // Do not convert for module purposes
 
     namespace LinearOperatorImplementation
     {
+      //
+      // TODO: This payload is built on Epetra_Operator and has no Tpetra
+      // counterpart yet. For that reason the tests in tests/lac/ that use
+      // it (diag_operator, linear_operator_*, step-40-linear_operator_*)
+      // are restricted to "with_trilinos_with_epetra=true". When adding a
+      // Tpetra payload, switch these tests back to "with_trilinos=true".
+      //
+
       /**
        * This is an extension class to LinearOperators for Trilinos sparse
        * matrix and preconditioner types. It provides the interface to

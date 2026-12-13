@@ -1,0 +1,5 @@
+Fixed: MatrixOut now reads entries of Tpetra sparse and block sparse
+matrices through el(), as it already did for the Epetra matrices. Before,
+it used operator(), which fails for entries outside the sparsity pattern.
+<br>
+(Matthias Maier, 2026/12/12)

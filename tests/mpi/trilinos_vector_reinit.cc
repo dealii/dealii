@@ -37,7 +37,7 @@ test()
 
   TrilinosWrappers::MPI::Vector test1, test2;
 
-  AssertThrow(test1.trilinos_partitioner().SameAs(test2.trilinos_partitioner()),
+  AssertThrow(test1.locally_owned_elements() == test2.locally_owned_elements(),
               ExcInternalError());
 
   // first processor owns 2 indices, second
@@ -51,7 +51,7 @@ test()
   // reinit Trilinos vector from other vector
   test2.reinit(test1, true);
 
-  AssertThrow(test1.trilinos_partitioner().SameAs(test2.trilinos_partitioner()),
+  AssertThrow(test1.locally_owned_elements() == test2.locally_owned_elements(),
               ExcInternalError());
 
   if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)

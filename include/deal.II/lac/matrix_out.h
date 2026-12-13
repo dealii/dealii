@@ -40,6 +40,11 @@
 #  include <deal.II/lac/trilinos_sparse_matrix.h>
 #endif
 
+#ifdef DEAL_II_TRILINOS_WITH_TPETRA
+#  include <deal.II/lac/trilinos_tpetra_block_sparse_matrix.h>
+#  include <deal.II/lac/trilinos_tpetra_sparse_matrix.h>
+#endif
+
 
 DEAL_II_NAMESPACE_OPEN
 
@@ -302,6 +307,38 @@ namespace internal
     get_element(const TrilinosWrappers::BlockSparseMatrix &matrix,
                 const types::global_dof_index              i,
                 const types::global_dof_index              j)
+    {
+      return matrix.el(i, j);
+    }
+#endif
+
+
+#ifdef DEAL_II_TRILINOS_WITH_TPETRA
+    /**
+     * Return the element with given indices of a Tpetra sparse matrix.
+     */
+    template <typename Number, typename MemorySpace>
+    double
+    get_element(
+      const LinearAlgebra::TpetraWrappers::SparseMatrix<Number, MemorySpace>
+                                   &matrix,
+      const types::global_dof_index i,
+      const types::global_dof_index j)
+    {
+      return matrix.el(i, j);
+    }
+
+
+
+    /**
+     * Return the element with given indices of a Tpetra block sparse matrix.
+     */
+    template <typename Number, typename MemorySpace>
+    double
+    get_element(const LinearAlgebra::TpetraWrappers::
+                  BlockSparseMatrix<Number, MemorySpace> &matrix,
+                const types::global_dof_index             i,
+                const types::global_dof_index             j)
     {
       return matrix.el(i, j);
     }
