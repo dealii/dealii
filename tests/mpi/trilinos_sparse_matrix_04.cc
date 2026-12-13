@@ -87,8 +87,12 @@ test()
     }
   if ((n_procs == 1) || (my_id == 1))
     {
+#ifdef DEAL_II_TRILINOS_WITH_EPETRA
+      // Row 0 is owned by process 0. Only Epetra sends entries set in
+      // rows owned by another process to their owner:
       A.set(0, 0, 0.1);
       A.set(0, 2, 0.2);
+#endif
       A.set(2, 3, 0.3);
     }
 
