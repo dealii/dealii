@@ -268,6 +268,24 @@ if(DEAL_II_WITH_CXX20_MODULE)
   endforeach()
 
   #
+  # We never import implementation partitions, so silence the following
+  # GCC warning about templates using anonymous namespace helpers:
+  #
+  #     warning: 'template<...> void foo()' refers to TU-local entity
+  #     'template<...> void {anonymous}::bar()' and cannot be instantiated
+  #     in other TUs [-Wtemplate-names-tu-local]
+  #
+  set(_implementation_module_partition_flags "")
+  enable_if_supported(
+    _implementation_module_partition_flags "-Wno-template-names-tu-local"
+    )
+  if(NOT "${_implementation_module_partition_flags}" STREQUAL "")
+    set_property(SOURCE ${_implementation_module_partition_units} APPEND PROPERTY
+      COMPILE_OPTIONS ${_implementation_module_partition_flags}
+      )
+  endif()
+
+  #
   # Generate two top-level targets for compiling the implementation module
   # partitions into a shared library:
   #
