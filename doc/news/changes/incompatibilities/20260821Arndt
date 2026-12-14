@@ -1,5 +1,7 @@
-Removed: Deprecations from the 9.6 and 9.8 release have been removed.
-See https://github.com/dealii/dealii/pull/20082 and
+Removed: Deprecations from the 9.6, 9.7 and 9.8 release have been removed.
+See https://github.com/dealii/dealii/pull/20082,
+https://github.com/dealii/dealii/pull/20089 and
 https://github.com/dealii/dealii/pull/20090 for details.
+Most notably, the MeshWorker::integration_loop framework has been removed.
 <br>
-(Daniel Arndt, 2026/08/21)
+(Daniel Arndt, 2026/12/11)
