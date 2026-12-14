@@ -57,17 +57,22 @@ IndexSet::IndexSet(
            "The Tpetra::Map does not contain the global index 0, "
            "which means some entries are not present on any processor."));
 
-  // For a contiguous map, we do not need to go through the whole data...
+#    if DEAL_II_TRILINOS_VERSION_GTE(13, 4, 0)
+  const size_type n_indices = map->getLocalNumElements();
+#    else
+  const size_type n_indices = map->getNodeNumElements();
+#    endif
+
+  // For a contiguous map, we do not need to go through the whole data. The
+  // local minimum and maximum are invalid if this process owns nothing.
   if (map->isContiguous())
-    add_range(size_type(map->getMinGlobalIndex()),
-              size_type(map->getMaxGlobalIndex() + 1));
+    {
+      if (n_indices > 0)
+        add_range(size_type(map->getMinGlobalIndex()),
+                  size_type(map->getMaxGlobalIndex() + 1));
+    }
   else
     {
-#    if DEAL_II_TRILINOS_VERSION_GTE(13, 4, 0)
-      const size_type n_indices = map->getLocalNumElements();
-#    else
-      const size_type n_indices = map->getNodeNumElements();
-#    endif
       const types::signed_global_dof_index *indices =
         map->getMyGlobalIndices().data();
       add_indices(indices, indices + n_indices);

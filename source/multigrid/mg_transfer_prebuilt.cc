@@ -28,7 +28,6 @@
 #include <deal.II/lac/la_parallel_block_vector.h>
 #include <deal.II/lac/la_parallel_vector.h>
 #include <deal.II/lac/sparse_matrix.h>
-#include <deal.II/lac/sparsity_tools.h>
 #include <deal.II/lac/trilinos_epetra_vector.h>
 #include <deal.II/lac/trilinos_parallel_block_vector.h>
 #include <deal.II/lac/trilinos_vector.h>
@@ -193,6 +192,19 @@ MGTransferPrebuilt<VectorType>::build(
   std::vector<types::global_dof_index> dof_indices_child(dofs_per_cell);
   std::vector<types::global_dof_index> entries(dofs_per_cell);
 
+  //
+  // We only write to matrix rows that we own. A locally owned level dof
+  // belongs to at least one locally owned child cell, so we have to visit
+  // all parent cells with such a child. These parent cells are locally
+  // owned or ghosted on their level.
+  //
+  const auto has_locally_owned_child = [](const auto &cell) {
+    for (unsigned int child = 0; child < cell->n_children(); ++child)
+      if (cell->child(child)->is_locally_owned_on_level())
+        return true;
+    return false;
+  };
+
   // for each level: first build the sparsity
   // pattern of the matrices and then build the
   // matrices themselves. note that we only
@@ -207,13 +219,15 @@ MGTransferPrebuilt<VectorType>::build(
       //
       // increment dofs_per_cell since a useless diagonal element will be
       // stored
+      const IndexSet &level_p1_owned_dofs =
+        dof_handler.locally_owned_mg_dofs(level + 1);
       const IndexSet level_p1_relevant_dofs =
         DoFTools::extract_locally_relevant_level_dofs(dof_handler, level + 1);
       DynamicSparsityPattern dsp(this->sizes[level + 1],
                                  this->sizes[level],
                                  level_p1_relevant_dofs);
       for (const auto &cell : dof_handler.cell_iterators_on_level(level))
-        if (cell->has_children() && cell->is_locally_owned_on_level())
+        if (cell->has_children() && has_locally_owned_child(cell))
           {
             cell->get_mg_dof_indices(dof_indices_parent);
 
@@ -224,6 +238,9 @@ MGTransferPrebuilt<VectorType>::build(
                    ExcNotImplemented());
             for (unsigned int child = 0; child < cell->n_children(); ++child)
               {
+                if (!cell->child(child)->is_locally_owned_on_level())
+                  continue;
+
                 // set an alias to the prolongation matrix for this child
                 const FullMatrix<double> &prolongation =
                   dof_handler.get_fe().get_prolongation_matrix(
@@ -242,6 +259,9 @@ MGTransferPrebuilt<VectorType>::build(
                 // for this pair of parent/child
                 for (unsigned int i = 0; i < dofs_per_cell; ++i)
                   {
+                    if (!level_p1_owned_dofs.is_element(dof_indices_child[i]))
+                      continue;
+
                     entries.resize(0);
                     for (unsigned int j = 0; j < dofs_per_cell; ++j)
                       if (prolongation(i, j) != 0)
@@ -252,23 +272,6 @@ MGTransferPrebuilt<VectorType>::build(
                   }
               }
           }
-
-#ifdef DEAL_II_WITH_MPI
-      if (internal::MatrixSelector<
-            VectorType>::requires_distributed_sparsity_pattern)
-        {
-          // Since PETSc matrices do not offer the functionality to fill up in-
-          // complete sparsity patterns on their own, the sparsity pattern must
-          // be manually distributed.
-
-          // Distribute sparsity pattern
-          ::dealii::SparsityTools::distribute_sparsity_pattern(
-            dsp,
-            dof_handler.locally_owned_mg_dofs(level + 1),
-            dof_handler.get_mpi_communicator(),
-            dsp.row_index_set());
-        }
-#endif
 
       internal::MatrixSelector<VectorType>::reinit(
         *prolongation_matrices[level],
@@ -290,7 +293,7 @@ MGTransferPrebuilt<VectorType>::build(
 
       // now actually build the matrices
       for (const auto &cell : dof_handler.cell_iterators_on_level(level))
-        if (cell->has_children() && cell->is_locally_owned_on_level())
+        if (cell->has_children() && has_locally_owned_child(cell))
           {
             cell->get_mg_dof_indices(dof_indices_parent);
 
@@ -301,6 +304,9 @@ MGTransferPrebuilt<VectorType>::build(
                    ExcNotImplemented());
             for (unsigned int child = 0; child < cell->n_children(); ++child)
               {
+                if (!cell->child(child)->is_locally_owned_on_level())
+                  continue;
+
                 // set an alias to the prolongation matrix for this child
                 prolongation = dof_handler.get_fe().get_prolongation_matrix(
                   child, cell->refinement_case());
@@ -321,11 +327,12 @@ MGTransferPrebuilt<VectorType>::build(
 
                 // now set the entries in the matrix
                 for (unsigned int i = 0; i < dofs_per_cell; ++i)
-                  prolongation_matrices[level]->set(dof_indices_child[i],
-                                                    dofs_per_cell,
-                                                    dof_indices_parent.data(),
-                                                    &prolongation(i, 0),
-                                                    true);
+                  if (level_p1_owned_dofs.is_element(dof_indices_child[i]))
+                    prolongation_matrices[level]->set(dof_indices_child[i],
+                                                      dofs_per_cell,
+                                                      dof_indices_parent.data(),
+                                                      &prolongation(i, 0),
+                                                      true);
               }
           }
       prolongation_matrices[level]->compress(VectorOperation::insert);

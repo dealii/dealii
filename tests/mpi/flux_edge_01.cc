@@ -33,6 +33,7 @@
 #include <deal.II/lac/precondition_block.h>
 #include <deal.II/lac/solver_cg.h>
 #include <deal.II/lac/sparse_matrix.h>
+#include <deal.II/lac/sparsity_tools.h>
 #include <deal.II/lac/trilinos_precondition.h>
 #include <deal.II/lac/trilinos_sparse_matrix.h>
 
@@ -106,12 +107,14 @@ namespace Step39
     locally_relevant_set = DoFTools::extract_locally_relevant_dofs(dof_handler);
 
     DynamicSparsityPattern c_sparsity(dof_handler.n_dofs(),
-                                      dof_handler.n_dofs());
+                                      dof_handler.n_dofs(),
+                                      locally_relevant_set);
     DoFTools::make_flux_sparsity_pattern(dof_handler, c_sparsity);
-    matrix.reinit(dof_handler.locally_owned_dofs(),
-                  c_sparsity,
-                  MPI_COMM_WORLD,
-                  true);
+    SparsityTools::distribute_sparsity_pattern(c_sparsity,
+                                               dof_handler.locally_owned_dofs(),
+                                               MPI_COMM_WORLD,
+                                               locally_relevant_set);
+    matrix.reinit(dof_handler.locally_owned_dofs(), c_sparsity, MPI_COMM_WORLD);
 
     const unsigned int n_levels = triangulation.n_global_levels();
     mg_matrix.resize(0, n_levels - 1);
@@ -125,35 +128,50 @@ namespace Step39
          level <= mg_matrix.max_level();
          ++level)
       {
-        DynamicSparsityPattern c_sparsity(dof_handler.n_dofs(level));
+        const IndexSet relevant_dofs =
+          DoFTools::extract_locally_relevant_level_dofs(dof_handler, level);
+        DynamicSparsityPattern c_sparsity(dof_handler.n_dofs(level),
+                                          dof_handler.n_dofs(level),
+                                          relevant_dofs);
         MGTools::make_flux_sparsity_pattern(dof_handler, c_sparsity, level);
+        SparsityTools::distribute_sparsity_pattern(
+          c_sparsity,
+          dof_handler.locally_owned_mg_dofs(level),
+          MPI_COMM_WORLD,
+          relevant_dofs);
         mg_matrix[level].reinit(dof_handler.locally_owned_mg_dofs(level),
                                 dof_handler.locally_owned_mg_dofs(level),
                                 c_sparsity,
-                                MPI_COMM_WORLD,
-                                true);
+                                MPI_COMM_WORLD);
 
         if (level > 0)
           {
-            DynamicSparsityPattern ci_sparsity;
-            ci_sparsity.reinit(dof_handler.n_dofs(level - 1),
-                               dof_handler.n_dofs(level));
+            // The rows belong to coarser neighbors of our cells, so store
+            // all rows:
+            const IndexSet all_rows =
+              complete_index_set(dof_handler.n_dofs(level - 1));
+            DynamicSparsityPattern ci_sparsity(dof_handler.n_dofs(level - 1),
+                                               dof_handler.n_dofs(level),
+                                               all_rows);
             MGTools::make_flux_sparsity_pattern_edge(dof_handler,
                                                      ci_sparsity,
                                                      level);
+            SparsityTools::distribute_sparsity_pattern(
+              ci_sparsity,
+              dof_handler.locally_owned_mg_dofs(level - 1),
+              MPI_COMM_WORLD,
+              all_rows);
 
             mg_matrix_dg_up[level].reinit(
               dof_handler.locally_owned_mg_dofs(level - 1),
               dof_handler.locally_owned_mg_dofs(level),
               ci_sparsity,
-              MPI_COMM_WORLD,
-              true);
+              MPI_COMM_WORLD);
             mg_matrix_dg_down[level].reinit(
               dof_handler.locally_owned_mg_dofs(level - 1),
               dof_handler.locally_owned_mg_dofs(level),
               ci_sparsity,
-              MPI_COMM_WORLD,
-              true);
+              MPI_COMM_WORLD);
           }
       }
   }

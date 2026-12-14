@@ -59,8 +59,11 @@ test()
   Assert(mat.n() == 10, ExcInternalError());
   Assert(mat.m() == 10, ExcInternalError());
 
-  mat.set(0, 0, 0.1);
-  mat.set(1, 1, 0.1);
+  // Only set entries in locally owned rows:
+  if (local_active.is_element(0))
+    mat.set(0, 0, 0.1);
+  if (local_active.is_element(1))
+    mat.set(1, 1, 0.1);
 
   MPI_Barrier(MPI_COMM_WORLD);
 

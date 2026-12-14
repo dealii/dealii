@@ -369,6 +369,14 @@ namespace LinearAlgebra
         Teuchos::RCP<TpetraTypes::GraphType<MemorySpace>>     &graph,
         Teuchos::RCP<TpetraTypes::GraphType<MemorySpace>>     &nonlocal_graph)
       {
+        Assert(
+          exchange_data == false,
+          ExcMessage(
+            "The Tpetra wrappers do not support the exchange_data argument. "
+            "Each process has to provide the complete set of entries of the "
+            "rows it owns. Call SparsityTools::distribute_sparsity_pattern() "
+            "on the sparsity pattern before you call this function."));
+
         nonlocal_graph.reset();
         graph.reset();
 
