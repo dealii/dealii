@@ -1,0 +1,6 @@
+Improved: Triangulation clones TransfiniteInterpolationManifold and changes
+its owner. This is useful, e.g., for multigrid, where coarse grids are
+created based on a fine one for which TransfiniteInterpolationManifold
+has been set up.
+<br>
+(Peter Munch, 2026/12/07)
