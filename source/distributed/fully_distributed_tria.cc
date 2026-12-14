@@ -503,17 +503,12 @@ namespace parallel
         Utilities::MPI::n_mpi_processes(this->mpi_communicator);
 
       // Compute global offset for each rank.
-      unsigned int n_locally_owned_cells = this->n_locally_owned_active_cells();
+      const unsigned int n_locally_owned_cells =
+        this->n_locally_owned_active_cells();
 
-      unsigned int global_first_cell = 0;
-
-      int ierr = MPI_Exscan(&n_locally_owned_cells,
-                            &global_first_cell,
-                            1,
-                            MPI_UNSIGNED,
-                            MPI_SUM,
-                            this->mpi_communicator);
-      AssertThrowMPI(ierr);
+      const unsigned int global_first_cell =
+        Utilities::MPI::partial_sum(n_locally_owned_cells,
+                                    this->mpi_communicator);
 
 
       if (myrank == 0)
@@ -575,16 +570,8 @@ namespace parallel
         // Write offsets to file.
         const std::uint64_t buffer_size = buffer.size();
 
-        std::uint64_t offset = 0;
-
-        ierr = MPI_Exscan(
-          &buffer_size,
-          &offset,
-          1,
-          Utilities::MPI::mpi_type_id_for_type<decltype(buffer_size)>,
-          MPI_SUM,
-          this->mpi_communicator);
-        AssertThrowMPI(ierr);
+        const std::uint64_t offset =
+          Utilities::MPI::partial_sum(buffer_size, this->mpi_communicator);
 
         // Write offsets to file.
         ierr = MPI_File_write_at(
@@ -688,16 +675,8 @@ namespace parallel
           MPI_STATUS_IGNORE);
         AssertThrowMPI(ierr);
 
-        std::uint64_t offset = 0;
-
-        ierr = MPI_Exscan(
-          &buffer_size,
-          &offset,
-          1,
-          Utilities::MPI::mpi_type_id_for_type<decltype(buffer_size)>,
-          MPI_SUM,
-          this->mpi_communicator);
-        AssertThrowMPI(ierr);
+        const std::uint64_t offset =
+          Utilities::MPI::partial_sum(buffer_size, this->mpi_communicator);
 
         // global position in file
         const std::uint64_t global_position =
@@ -728,17 +707,11 @@ namespace parallel
       }
 
       // Compute global offset for each rank.
-      unsigned int n_locally_owned_cells = this->n_locally_owned_active_cells();
+      const auto n_locally_owned_cells = this->n_locally_owned_active_cells();
 
-      unsigned int global_first_cell = 0;
-
-      int ierr = MPI_Exscan(&n_locally_owned_cells,
-                            &global_first_cell,
-                            1,
-                            MPI_UNSIGNED,
-                            MPI_SUM,
-                            this->mpi_communicator);
-      AssertThrowMPI(ierr);
+      const auto global_first_cell =
+        Utilities::MPI::partial_sum(n_locally_owned_cells,
+                                    this->mpi_communicator);
 
       Assert(this->n_global_active_cells() == n_global_active_cells,
              ExcMessage("Number of global active cells differ!"));

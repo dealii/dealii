@@ -82,18 +82,8 @@ namespace Utilities
       , communicator(communicator)
       , have_ghost_indices(true)
     {
-      types::global_dof_index prefix_sum = 0;
-
-#  ifdef DEAL_II_WITH_MPI
-      const int ierr =
-        MPI_Exscan(&local_size,
-                   &prefix_sum,
-                   1,
-                   Utilities::MPI::mpi_type_id_for_type<decltype(prefix_sum)>,
-                   MPI_SUM,
-                   communicator);
-      AssertThrowMPI(ierr);
-#  endif
+      const types::global_dof_index prefix_sum =
+        Utilities::MPI::partial_sum(local_size, communicator);
 
       local_range_data = {prefix_sum, prefix_sum + local_size};
 
@@ -245,17 +235,8 @@ namespace Utilities
       if (my_pid == 0)
         my_size += local_range_data.first;
 
-      types::global_dof_index my_shift = 0;
-      {
-        const int ierr = MPI_Exscan(
-          &my_size,
-          &my_shift,
-          1,
-          Utilities::MPI::mpi_type_id_for_type<types::global_dof_index>,
-          MPI_SUM,
-          communicator);
-        AssertThrowMPI(ierr);
-      }
+      types::global_dof_index my_shift =
+        Utilities::MPI::partial_sum(my_size, communicator);
 
       // Allow non-zero start index for the vector. Part 2:
       // We correct the assumption made above and let the

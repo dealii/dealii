@@ -199,14 +199,9 @@ namespace Particles
 
           // The local particle start index is the number of all particles
           // generated on lower MPI ranks.
-          const int ierr = MPI_Exscan(
-            &n_particles_to_generate,
-            &particle_index,
-            1,
-            Utilities::MPI::mpi_type_id_for_type<types::particle_index>,
-            MPI_SUM,
-            tria->get_mpi_communicator());
-          AssertThrowMPI(ierr);
+          particle_index =
+            Utilities::MPI::partial_sum(n_particles_to_generate,
+                                        tria->get_mpi_communicator());
         }
 #endif
 
