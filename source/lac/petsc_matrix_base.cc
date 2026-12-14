@@ -272,13 +272,10 @@ namespace PETScWrappers
           int my_int_last_action = last_action;
           int all_int_last_action;
 
-          const int ierr = MPI_Allreduce(&my_int_last_action,
-                                         &all_int_last_action,
-                                         1,
-                                         MPI_INT,
-                                         MPI_BOR,
-                                         get_mpi_communicator());
-          AssertThrowMPI(ierr);
+          all_int_last_action =
+            Utilities::MPI::all_reduce<int>(my_int_last_action,
+                                            get_mpi_communicator(),
+                                            std::bit_or<int>());
 
           AssertThrow(all_int_last_action !=
                         (VectorOperation::add | VectorOperation::insert),
