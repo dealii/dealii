@@ -16,7 +16,11 @@
 
 #ifdef DEAL_II_WITH_AMG4PSBLAS
 
+#endif // DEAL_II_WITH_AMG4PSBLAS
+
 DEAL_II_NAMESPACE_OPEN
+
+#ifdef DEAL_II_WITH_AMG4PSBLAS
 
 namespace PSCToolkitWrappers
 {
@@ -168,6 +172,6 @@ namespace PSCToolkitWrappers
 
 } // namespace PSCToolkitWrappers
 
-DEAL_II_NAMESPACE_CLOSE
+#endif // DEAL_II_WITH_AMG4PSBLAS
 
-#endif
+DEAL_II_NAMESPACE_CLOSE

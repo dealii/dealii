@@ -21,7 +21,11 @@
 #  include <psb_c_base.h>
 #  include <psb_c_dbase.h>
 
+#endif // DEAL_II_WITH_PSBLAS
+
 DEAL_II_NAMESPACE_OPEN
+
+#ifdef DEAL_II_WITH_PSBLAS
 
 namespace PSCToolkitWrappers
 {
@@ -860,5 +864,6 @@ namespace PSCToolkitWrappers
 
 } // namespace PSCToolkitWrappers
 
+#endif // DEAL_II_WITH_PSBLAS
+
 DEAL_II_NAMESPACE_CLOSE
-#endif

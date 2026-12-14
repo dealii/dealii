@@ -12,9 +12,9 @@
 
 #include <deal.II/lac/trilinos_tpetra_precondition_frosch.templates.h>
 
-#ifdef DEAL_II_TRILINOS_WITH_SHYLU_DDFROSCH
-
 DEAL_II_NAMESPACE_OPEN
+
+#ifdef DEAL_II_TRILINOS_WITH_SHYLU_DDFROSCH
 
 #  ifndef DOXYGEN
 // explicit instantiations
@@ -98,6 +98,6 @@ namespace LinearAlgebra
 
 #  endif // DOXYGEN
 
-DEAL_II_NAMESPACE_CLOSE
-
 #endif // DEAL_II_TRILINOS_WITH_SHYLU_DDFROSCH
+
+DEAL_II_NAMESPACE_CLOSE
