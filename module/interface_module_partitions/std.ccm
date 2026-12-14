@@ -737,7 +737,12 @@ export {
 // libstdc++ versions these comparisons are available via operator<=>, but
 // Clang does not reliably synthesize the rewritten relational operators when
 // the iterators are used through an imported module interface.
-#if defined(__GLIBCXX__) && defined(__clang__)
+//
+// Starting with libstdc++ 16 the operators of __gnu_cxx::__normal_iterator
+// are hidden friends. They are no longer declared at namespace scope and
+// thus can neither be named in a using declaration, nor do they need to
+// be exported.
+#if defined(__GLIBCXX__) && defined(__clang__) && (_GLIBCXX_RELEASE < 16)
 
   namespace __gnu_cxx
   {
