@@ -81,14 +81,20 @@ foreach(build ${DEAL_II_BUILD_TYPES})
   #
   # Combine all ${build} OBJECT targets to a ${build} library:
   #
+  # We add the object files of all object targets directly to the library
+  # instead of declaring the object targets as private link dependencies.
+  # The latter would require us to export the object targets as soon as
+  # the library target carries a file set of type CXX_MODULES: CMake
+  # records the private link interface of such a target because it is
+  # needed for compiling the module interface units in downstream
+  # projects.
+  #
 
   set(_object_files "")
-  if(NOT BUILD_SHARED_LIBS)
-    get_property(_object_targets GLOBAL PROPERTY DEAL_II_OBJECT_TARGETS_${build})
-    foreach(_target ${_object_targets})
-      list(APPEND _object_files "$<TARGET_OBJECTS:${_target}>")
-    endforeach()
-  endif()
+  get_property(_object_targets GLOBAL PROPERTY DEAL_II_OBJECT_TARGETS_${build})
+  foreach(_target ${_object_targets})
+    list(APPEND _object_files "$<TARGET_OBJECTS:${_target}>")
+  endforeach()
 
   add_library(${DEAL_II_TARGET_NAME}_${build_lowercase} dummy.cc ${_object_files})
   add_dependencies(library ${DEAL_II_TARGET_NAME}_${build_lowercase})
@@ -108,16 +114,6 @@ foreach(build ${DEAL_II_BUILD_TYPES})
   target_compile_features(${DEAL_II_TARGET_NAME}_${build_lowercase}
     INTERFACE cxx_std_${CMAKE_CXX_STANDARD}
     )
-
-  if(BUILD_SHARED_LIBS)
-    #
-    # Add all object targets as private link targets
-    #
-    get_property(_object_targets GLOBAL PROPERTY DEAL_II_OBJECT_TARGETS_${build})
-    target_link_libraries(${DEAL_II_TARGET_NAME}_${build_lowercase}
-      PRIVATE ${_object_targets}
-      )
-  endif()
 
   set_target_properties(${DEAL_II_TARGET_NAME}_${build_lowercase}
     PROPERTIES
