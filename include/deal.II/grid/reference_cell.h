@@ -1529,21 +1529,21 @@ namespace internal
  */
 namespace ReferenceCells
 {
-  constexpr ReferenceCell<0> Vertex =
+  inline constexpr ReferenceCell<0> Vertex =
     internal::make_reference_cell_from_int<0>(0);
-  constexpr ReferenceCell<1> Line =
+  inline constexpr ReferenceCell<1> Line =
     internal::make_reference_cell_from_int<1>(1);
-  constexpr ReferenceCell<2> Triangle =
+  inline constexpr ReferenceCell<2> Triangle =
     internal::make_reference_cell_from_int<2>(2);
-  constexpr ReferenceCell<2> Quadrilateral =
+  inline constexpr ReferenceCell<2> Quadrilateral =
     internal::make_reference_cell_from_int<2>(3);
-  constexpr ReferenceCell<3> Tetrahedron =
+  inline constexpr ReferenceCell<3> Tetrahedron =
     internal::make_reference_cell_from_int<3>(4);
-  constexpr ReferenceCell<3> Pyramid =
+  inline constexpr ReferenceCell<3> Pyramid =
     internal::make_reference_cell_from_int<3>(5);
-  constexpr ReferenceCell<3> Wedge =
+  inline constexpr ReferenceCell<3> Wedge =
     internal::make_reference_cell_from_int<3>(6);
-  constexpr ReferenceCell<3> Hexahedron =
+  inline constexpr ReferenceCell<3> Hexahedron =
     internal::make_reference_cell_from_int<3>(7);
 
   template <int dim>

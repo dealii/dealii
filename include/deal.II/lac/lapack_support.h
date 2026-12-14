@@ -148,39 +148,39 @@ namespace LAPACKSupport
   /**
    * Character constant.
    */
-  constexpr char A = 'A';
+  inline constexpr char A = 'A';
   /**
    * Character constant.
    */
-  constexpr char N = 'N';
+  inline constexpr char N = 'N';
   /**
    * Character constant.
    */
-  constexpr char O = 'O';
+  inline constexpr char O = 'O';
   /**
    * Character constant.
    */
-  constexpr char T = 'T';
+  inline constexpr char T = 'T';
   /**
    * Character constant.
    */
-  constexpr char U = 'U';
+  inline constexpr char U = 'U';
   /**
    * Character constant.
    */
-  constexpr char L = 'L';
+  inline constexpr char L = 'L';
   /**
    * Character constant.
    */
-  constexpr char V = 'V';
+  inline constexpr char V = 'V';
   /**
    * Integer constant.
    */
-  constexpr types::blas_int zero = 0;
+  inline constexpr types::blas_int zero = 0;
   /**
    * Integer constant.
    */
-  constexpr types::blas_int one = 1;
+  inline constexpr types::blas_int one = 1;
 
   /**
    * A LAPACK function returned an error code.
