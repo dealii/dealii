@@ -8286,40 +8286,17 @@ namespace internal
                              const std::uint64_t n_cells_local,
                              const MPI_Comm      comm)
     {
-      const std::uint64_t n_local[2] = {n_nodes_local, n_cells_local};
-      std::uint64_t       n_global[2];
-      std::uint64_t       offsets[2] = {0, 0};
+      const auto [offset_nodes, n_nodes_global] =
+        Utilities::MPI::partial_and_total_sum(n_nodes_local, comm);
+      const auto [offset_cells, n_cells_global] =
+        Utilities::MPI::partial_and_total_sum(n_cells_local, comm);
 
-#  ifdef DEAL_II_WITH_MPI
-      int ierr = MPI_Allreduce(
-        n_local,
-        n_global,
-        2,
-        Utilities::MPI::mpi_type_id_for_type<decltype(n_local[0])>,
-        MPI_SUM,
-        comm);
-      AssertThrowMPI(ierr);
-      ierr =
-        MPI_Exscan(n_local,
-                   offsets,
-                   2,
-                   Utilities::MPI::mpi_type_id_for_type<decltype(n_local[0])>,
-                   MPI_SUM,
-                   comm);
-      AssertThrowMPI(ierr);
-#  else
-      n_global[0] = n_local[0];
-      n_global[1] = n_local[1];
-      offsets[0]  = 0;
-      offsets[1]  = 0;
-#  endif
-
-      return {n_local[0],
-              n_local[1],
-              n_global[0],
-              n_global[1],
-              offsets[0],
-              offsets[1]};
+      return {n_nodes_local,
+              n_cells_local,
+              n_nodes_global,
+              n_cells_global,
+              offset_nodes,
+              offset_cells};
     }
 #endif
 
