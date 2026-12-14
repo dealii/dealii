@@ -255,19 +255,18 @@ InitFinalize::InitFinalize([[maybe_unused]] int    &argc,
 
           // search how often our own hostname appears and the how-manyth
           // instance the current process represents
-          unsigned int n_local_processes   = 0;
-          unsigned int nth_process_on_host = 0;
-          int          rank                = 0;
-          if (MPI_has_been_started)
-            {
-              ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-              AssertThrowMPI(ierr);
-            }
+          unsigned int       n_local_processes   = 0;
+          unsigned int       nth_process_on_host = 0;
+          const unsigned int rank =
+            (MPI_has_been_started ?
+               Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) :
+               0);
+
           for (unsigned int i = 0; i < n_mpi_processes; ++i)
             if (all_hostnames[i] == hostname)
               {
                 ++n_local_processes;
-                if (i <= static_cast<unsigned int>(rank))
+                if (i <= rank)
                   ++nth_process_on_host;
               }
           Assert(nth_process_on_host > 0, ExcInternalError());
