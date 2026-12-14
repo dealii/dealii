@@ -314,12 +314,10 @@ namespace internal
 
             do
               {
-                int ierr = MPI_Bcast(interesting_range,
-                                     2,
-                                     MPI_DOUBLE,
-                                     root_mpi_rank,
-                                     mpi_communicator);
-                AssertThrowMPI(ierr);
+                Utilities::MPI::broadcast(interesting_range,
+                                          2,
+                                          root_mpi_rank,
+                                          mpi_communicator);
 
                 if (interesting_range[0] == interesting_range[1])
                   return interesting_range[0];
@@ -397,12 +395,10 @@ namespace internal
 
             do
               {
-                int ierr = MPI_Bcast(interesting_range,
-                                     2,
-                                     MPI_DOUBLE,
-                                     root_mpi_rank,
-                                     mpi_communicator);
-                AssertThrowMPI(ierr);
+                Utilities::MPI::broadcast(interesting_range,
+                                          2,
+                                          root_mpi_rank,
+                                          mpi_communicator);
 
                 if (interesting_range[0] == interesting_range[1])
                   {
@@ -415,12 +411,10 @@ namespace internal
                     // threshold by the actual largest value
                     double final_threshold =
                       std::min(interesting_range[0], global_min_and_max.second);
-                    ierr = MPI_Bcast(&final_threshold,
-                                     1,
-                                     MPI_DOUBLE,
-                                     root_mpi_rank,
-                                     mpi_communicator);
-                    AssertThrowMPI(ierr);
+                    final_threshold =
+                      Utilities::MPI::broadcast(mpi_communicator,
+                                                final_threshold,
+                                                root_mpi_rank);
 
                     return final_threshold;
                   }
@@ -439,13 +433,13 @@ namespace internal
 
                 double total_error = 0.;
 
-                ierr = MPI_Reduce(&my_error,
-                                  &total_error,
-                                  1,
-                                  MPI_DOUBLE,
-                                  MPI_SUM,
-                                  root_mpi_rank,
-                                  mpi_communicator);
+                const int ierr = MPI_Reduce(&my_error,
+                                            &total_error,
+                                            1,
+                                            MPI_DOUBLE,
+                                            MPI_SUM,
+                                            root_mpi_rank,
+                                            mpi_communicator);
                 AssertThrowMPI(ierr);
 
                 // now adjust the range. if we have too many cells, we take the
