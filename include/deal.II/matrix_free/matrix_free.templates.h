@@ -1566,22 +1566,26 @@ namespace internal
           task_info.n_active_cells + task_info.n_ghost_cells,
           numbers::invalid_unsigned_int);
 
-        constexpr unsigned int max_children_per_cell =
-          GeometryInfo<dim>::max_children_per_cell;
         const unsigned int n_levels =
           mg_level == numbers::invalid_unsigned_int ? tria.n_levels() - 1 :
                                                       mg_level;
-        std::vector<std::vector<
-          std::pair<unsigned int,
-                    std::array<unsigned int, max_children_per_cell>>>>
+        std::vector<std::vector<std::pair<
+          unsigned int,
+          std::array<unsigned int, ReferenceCells::max_n_children<dim>()>>>>
           cell_parents(n_levels);
+
+        std::vector<std::vector<unsigned int>> n_possible_children(n_levels);
 
         // Set up data structures, making sure that the current process has
         // cells on that level in the case of MG
         for (unsigned int level = 0; level < n_levels; ++level)
           if (tria.n_levels() > level)
-            cell_parents[level].resize(tria.n_raw_cells(level));
-
+            {
+              const unsigned int n_raw_cells = tria.n_raw_cells(level);
+              cell_parents[level].resize(n_raw_cells);
+              n_possible_children[level].resize(n_raw_cells,
+                                                numbers::invalid_unsigned_int);
+            }
         for (unsigned int c = 0; c < cell_level_index_end_local; ++c)
           if (cell_level_index[c].first > 0)
             {
@@ -1591,14 +1595,17 @@ namespace internal
               const auto parent = cell->parent();
               auto      &entry = cell_parents[parent->level()][parent->index()];
               entry.second[entry.first++] = c;
+
+              n_possible_children[parent->level()][parent->index()] =
+                parent->reference_cell().n_isotropic_children();
             }
         unsigned int position = 0;
-        for (const auto &cells_on_level : cell_parents)
-          for (const auto &it : cells_on_level)
-            if (it.first == GeometryInfo<dim>::max_children_per_cell)
+        for (unsigned int l = 0; l < cell_parents.size(); ++l)
+          for (unsigned int c = 0; c < cell_parents[l].size(); ++c)
+            if (cell_parents[l][c].first == n_possible_children[l][c])
               {
-                for (auto i : it.second)
-                  parent_relation[i] = position;
+                for (unsigned int i = 0; i < cell_parents[l][c].first; ++i)
+                  parent_relation[cell_parents[l][c].second[i]] = position;
                 ++position;
               }
         task_info.create_blocks_serial(
