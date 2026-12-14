@@ -277,40 +277,30 @@ namespace PETScWrappers
             local_row_start + local_rows.n_elements();
 
 
-          // first set up the column number
-          // array for the rows to be stored
-          // on the local processor. have one
-          // dummy entry at the end to make
-          // sure petsc doesn't read past the
-          // end
+          // first set up the column number array for the rows to be stored on
+          // the local processor. we do this with a single pass through the
+          // data and extracting the loop bounds as temporary variable to
+          // avoid recomputing the things happening inside
+          // `sparsity_pattern.end(i)`.
           std::vector<PetscInt> rowstart_in_window(local_row_end -
                                                      local_row_start + 1,
-                                                   0),
-            colnums_in_window;
-          {
-            unsigned int n_cols = 0;
-            for (PetscInt i = local_row_start; i < local_row_end; ++i)
-              {
-                const PetscInt row_length = sparsity_pattern.row_length(i);
-                rowstart_in_window[i + 1 - local_row_start] =
-                  rowstart_in_window[i - local_row_start] + row_length;
-                n_cols += row_length;
-              }
-            colnums_in_window.resize(n_cols + 1, -1);
-          }
+                                                   0);
+          std::vector<PetscInt> colnums_in_window;
+          colnums_in_window.reserve(sparsity_pattern.n_nonzero_elements() + 1);
 
-          // now copy over the information
-          // from the sparsity pattern.
-          {
-            PetscInt *ptr = colnums_in_window.data();
-            for (PetscInt i = local_row_start; i < local_row_end; ++i)
-              for (typename SparsityPatternType::iterator p =
-                     sparsity_pattern.begin(i);
-                   p != sparsity_pattern.end(i);
-                   ++p, ++ptr)
-                *ptr = p->column();
-          }
+          auto p = sparsity_pattern.begin(local_row_start);
+          for (PetscInt row = local_row_start; row < local_row_end; ++row)
+            {
+              const auto row_end = sparsity_pattern.end(row);
+              for (; p != row_end; ++p)
+                colnums_in_window.push_back(p->column());
+              rowstart_in_window[row + 1 - local_row_start] =
+                colnums_in_window.size();
+            }
 
+          // have one dummy entry at the end to make sure petsc doesn't read
+          // past the end
+          colnums_in_window.push_back(-1);
 
           // then call the petsc functions
           // that summarily allocates these
