@@ -1302,6 +1302,32 @@ namespace Portable
                           dealii::DoFCellAccessor<dim, dim, false>>>>
                         inner_cells;
 
+                      // a cell is also at the boundary if a DoF of it is
+                      // constrained to a DoF of another process (e.g. hanging
+                      // nodes or periodicity)
+                      std::vector<types::global_dof_index> dof_indices;
+                      const auto has_ghost_dof = [&](const CellFilter &cell) {
+                        for (unsigned int c = 0; c < dof_handler_.size(); ++c)
+                          {
+                            const auto dof_cell =
+                              cell->as_dof_handler_iterator(*dof_handler_[c]);
+                            const IndexSet &owned_dofs =
+                              dof_handler_[c]->locally_owned_dofs();
+                            dof_indices.resize(
+                              dof_cell->get_fe().n_dofs_per_cell());
+                            dof_cell->get_dof_indices(dof_indices);
+                            for (const auto index : dof_indices)
+                              if (constraints_[c]->can_store_line(index))
+                                if (const auto *entries =
+                                      constraints_[c]->get_constraint_entries(
+                                        index))
+                                  for (const auto &entry : *entries)
+                                    if (!owned_dofs.is_element(entry.first))
+                                      return true;
+                          }
+                        return false;
+                      };
+
                       for (auto cell = begin; cell != end; ++cell)
                         {
                           bool ghost_vertex = false;
@@ -1315,7 +1341,7 @@ namespace Portable
                                 break;
                               }
 
-                          if (ghost_vertex)
+                          if (ghost_vertex || has_ghost_dof(cell))
                             graph[1].emplace_back(cell);
                           else
                             inner_cells.emplace_back(cell);
