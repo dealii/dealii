@@ -922,7 +922,7 @@ namespace internal
 #ifndef DEBUG
     DEAL_II_ALWAYS_INLINE
 #endif
-      static void
+      static inline void
       do_forward(const unsigned int            n_components,
                  const AlignedVector<Number2> &transformation_matrix,
                  const Number                 *values_in,
@@ -1043,7 +1043,7 @@ namespace internal
 #ifndef DEBUG
     DEAL_II_ALWAYS_INLINE
 #endif
-      static void
+      static inline void
       do_backward(const unsigned int            n_components,
                   const AlignedVector<Number2> &transformation_matrix,
                   const bool                    add_into_result,

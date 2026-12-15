@@ -55,14 +55,15 @@ if(DEAL_II_WITH_CXX20_MODULE)
       "${CMAKE_CURRENT_SOURCE_DIR}/include/deal.II/petsc_macros.h"
     COMMAND
       ${CMAKE_COMMAND}
-      ARGS -E cat
+      ARGS "-DOUT=${_dealii_macros_header}"
+      -P "${CMAKE_SOURCE_DIR}/cmake/scripts/concatenate_files.cmake"
+      --
       "${CMAKE_CURRENT_BINARY_DIR}/../include/deal.II/base/config.h"
       "${CMAKE_CURRENT_BINARY_DIR}/../include/deal.II/base/revision.h"
       "${CMAKE_CURRENT_SOURCE_DIR}/../include/deal.II/base/exception_macros.h"
       "${CMAKE_CURRENT_SOURCE_DIR}/include/deal.II/boost_macros.h"
       "${CMAKE_CURRENT_SOURCE_DIR}/include/deal.II/petsc_macros.h"
-      ">"
-      "${_dealii_macros_header}"
+    VERBATIM
     )
   add_custom_target(build_macros_header DEPENDS ${_dealii_macros_header})
 
@@ -124,7 +125,7 @@ if(DEAL_II_WITH_CXX20_MODULE)
       )
 
     # Compiling this file will require access to the deal.II/macros.h header:
-    set_property(SOURCE _module_file APPEND PROPERTY
+    set_property(SOURCE "${_module_file}" APPEND PROPERTY
       OBJECT_DEPENDS ${_dealii_macros_header}
       )
 
@@ -259,12 +260,30 @@ if(DEAL_II_WITH_CXX20_MODULE)
       )
 
     # Compiling this file will require access to the deal.II/macros.h header:
-    set_property(SOURCE _module_file APPEND PROPERTY
+    set_property(SOURCE "${_module_file}" APPEND PROPERTY
       OBJECT_DEPENDS ${_dealii_macros_header}
       )
 
     list(APPEND _implementation_module_partition_units "${_module_file}")
   endforeach()
+
+  #
+  # We never import implementation partitions, so silence the following
+  # GCC warning about templates using anonymous namespace helpers:
+  #
+  #     warning: 'template<...> void foo()' refers to TU-local entity
+  #     'template<...> void {anonymous}::bar()' and cannot be instantiated
+  #     in other TUs [-Wtemplate-names-tu-local]
+  #
+  set(_implementation_module_partition_flags "")
+  enable_if_supported(
+    _implementation_module_partition_flags "-Wno-template-names-tu-local"
+    )
+  if(NOT "${_implementation_module_partition_flags}" STREQUAL "")
+    set_property(SOURCE ${_implementation_module_partition_units} APPEND PROPERTY
+      COMPILE_OPTIONS ${_implementation_module_partition_flags}
+      )
+  endif()
 
   #
   # Generate two top-level targets for compiling the implementation module
