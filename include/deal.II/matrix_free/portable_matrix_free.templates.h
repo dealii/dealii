@@ -466,6 +466,8 @@ namespace Portable
         // DoFs with a constraint without entries (Dirichlet constraints)
         // are stored as numbers::invalid_dof_index:
         // FEEvaluation reads them as zero and does not write to them.
+        // DoFs constrained to one other DoF with weight 1 (e.g. periodicity
+        // constraints) are stored as that DoF.
         for (unsigned int i = 0; i < dofs_per_cell; ++i)
           {
             const types::global_dof_index index = lexicographic_dof_indices[i];
@@ -475,10 +477,19 @@ namespace Portable
               constraints.can_store_line(global_index) ?
                 constraints.get_constraint_entries(global_index) :
                 nullptr;
-            local_to_global_host(i, cell_id) =
-              (entries != nullptr && entries->empty()) ?
-                numbers::invalid_dof_index :
-                index;
+            if (entries == nullptr)
+              local_to_global_host(i, cell_id) = index;
+            else if (entries->empty())
+              local_to_global_host(i, cell_id) = numbers::invalid_dof_index;
+            else if (entries->size() == 1 &&
+                     std::abs((*entries)[0].second - 1.) <
+                       100 * std::numeric_limits<double>::epsilon())
+              local_to_global_host(i, cell_id) =
+                partitioner ?
+                  partitioner->global_to_local((*entries)[0].first) :
+                  (*entries)[0].first;
+            else
+              local_to_global_host(i, cell_id) = index;
           }
 
         fe_values.reinit(cell);
