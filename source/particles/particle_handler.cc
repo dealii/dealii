@@ -398,9 +398,9 @@ namespace Particles
       }
     else
       {
-        Utilities::MPI::max(result,
-                            triangulation->get_mpi_communicator(),
-                            result);
+        dealii::Utilities::MPI::max(result,
+                                    triangulation->get_mpi_communicator(),
+                                    result);
 
         next_free_particle_index      = result[1] + 1;
         global_max_particles_per_cell = result[0];
@@ -723,13 +723,13 @@ namespace Particles
             &*triangulation))
       {
         types::particle_index particles_to_add_locally = positions.size();
-        const int             ierr =
-          MPI_Scan(&particles_to_add_locally,
-                   &local_start_index,
-                   1,
-                   Utilities::MPI::mpi_type_id_for_type<types::particle_index>,
-                   MPI_SUM,
-                   parallel_triangulation->get_mpi_communicator());
+        const int             ierr                     = MPI_Scan(
+          &particles_to_add_locally,
+          &local_start_index,
+          1,
+          dealii::Utilities::MPI::mpi_type_id_for_type<types::particle_index>,
+          MPI_SUM,
+          parallel_triangulation->get_mpi_communicator());
         AssertThrowMPI(ierr);
         local_start_index -= particles_to_add_locally;
       }
@@ -788,15 +788,15 @@ namespace Particles
 
     const auto comm = triangulation->get_mpi_communicator();
 
-    const auto n_mpi_processes = Utilities::MPI::n_mpi_processes(comm);
+    const auto n_mpi_processes = dealii::Utilities::MPI::n_mpi_processes(comm);
 
     // Compute the global number of properties
     const auto n_global_properties =
-      Utilities::MPI::sum(properties.size(), comm);
+      dealii::Utilities::MPI::sum(properties.size(), comm);
 
     // Gather the number of points per processor
     const auto n_particles_per_proc =
-      Utilities::MPI::all_gather(comm, positions.size());
+      dealii::Utilities::MPI::all_gather(comm, positions.size());
 
     // Calculate all starting points locally
     std::vector<unsigned int> particle_start_indices(n_mpi_processes);
@@ -890,7 +890,7 @@ namespace Particles
       {
         // Gather whom I sent my own particles to, to decide whom to send
         // the particle properties or the ids
-        auto send_to_cpu = Utilities::MPI::some_to_some(
+        auto send_to_cpu = dealii::Utilities::MPI::some_to_some(
           comm, original_process_to_local_particle_indices);
 
         // Prepare the vector of properties to send
@@ -914,7 +914,8 @@ namespace Particles
             // Send the non locally owned properties to each mpi process
             // that needs them
             locally_owned_properties_from_other_processes =
-              Utilities::MPI::some_to_some(comm, non_locally_owned_properties);
+              dealii::Utilities::MPI::some_to_some(
+                comm, non_locally_owned_properties);
 
             AssertDimension(
               locally_owned_properties_from_other_processes.size(),
@@ -938,7 +939,7 @@ namespace Particles
             // Send the non locally owned ids to each mpi process
             // that needs them
             locally_owned_ids_from_other_processes =
-              Utilities::MPI::some_to_some(comm, non_locally_owned_ids);
+              dealii::Utilities::MPI::some_to_some(comm, non_locally_owned_ids);
 
             AssertDimension(locally_owned_ids_from_other_processes.size(),
                             original_process_to_local_particle_indices.size());
@@ -1914,7 +1915,7 @@ namespace Particles
     std::vector<unsigned int> recv_offsets(n_neighbors);
 
     {
-      const int mpi_tag = Utilities::MPI::internal::Tags::
+      const int mpi_tag = dealii::Utilities::MPI::internal::Tags::
         particle_handler_send_recv_particles_setup;
 
       std::vector<MPI_Request> n_requests(2 * n_neighbors);
@@ -1965,7 +1966,7 @@ namespace Particles
       unsigned int             send_ops = 0;
       unsigned int             recv_ops = 0;
 
-      const int mpi_tag = Utilities::MPI::internal::Tags::
+      const int mpi_tag = dealii::Utilities::MPI::internal::Tags::
         particle_handler_send_recv_particles_send;
 
       for (unsigned int i = 0; i < n_neighbors; ++i)
@@ -2123,7 +2124,7 @@ namespace Particles
       unsigned int             send_ops = 0;
       unsigned int             recv_ops = 0;
 
-      const int mpi_tag = Utilities::MPI::internal::Tags::
+      const int mpi_tag = dealii::Utilities::MPI::internal::Tags::
         particle_handler_send_recv_particles_send;
 
       for (unsigned int i = 0; i < neighbors.size(); ++i)
