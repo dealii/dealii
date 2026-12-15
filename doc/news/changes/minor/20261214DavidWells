@@ -1,0 +1,5 @@
+Improved: Triangulation no longer stores the indices of children for objects on
+the finest level. This reduces memory usage of Triangulations with only one
+level by about 15\%.
+<br>
+(David Wells, 2026/12/14)

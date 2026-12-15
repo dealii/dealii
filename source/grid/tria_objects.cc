@@ -74,8 +74,9 @@ namespace internal
       if (structdim > 1)
         refinement_cases.assign(n_objects, 0);
 
+      // This function is only ever called on level 0: we don't need to allocate
+      // children yet
       Assert(children_per_object % 2 == 0, ExcNotImplemented());
-      children.assign(children_per_object / 2 * n_objects, -1);
 
       bounding_objects.assign(n_objects * faces_per_object, -1);
 
@@ -95,7 +96,8 @@ namespace internal
 
     void
     TriaObjects::allocate_end(const std::size_t new_objects_in_pairs,
-                              const std::size_t new_objects_single)
+                              const std::size_t new_objects_single,
+                              const bool        children_needed)
     {
       if (structdim <= 2)
         {
@@ -166,11 +168,6 @@ namespace internal
                                 new_size - user_flags.size(),
                                 false);
 
-              const auto factor = children_per_object / 2;
-              children.reserve(factor * new_size);
-              children.insert(children.end(),
-                              factor * new_size - children.size(),
-                              -1);
 
               if (structdim > 1)
                 {
@@ -224,11 +221,6 @@ namespace internal
                                 new_size - user_flags.size(),
                                 false);
 
-              const auto factor = children_per_object / 2;
-              children.reserve(factor * new_size);
-              children.insert(children.end(),
-                              factor * new_size - children.size(),
-                              -1);
 
               // for the following fields, we know exactly how many elements
               // we need, so first reserve then resize (resize itself, at least
@@ -251,6 +243,18 @@ namespace internal
                                       /*RefinementCase::no_refinement=*/0);
             }
           next_free_single = next_free_pair = 0;
+        }
+
+      if (children_needed || !children.empty())
+        {
+          const std::size_t n_pairs = children_per_object / 2 * n_objects();
+          if (children.size() < n_pairs)
+            {
+              // reserve first so that we do not allocate more memory than
+              // needed
+              children.reserve(n_pairs);
+              children.resize(n_pairs, -1);
+            }
         }
     }
 

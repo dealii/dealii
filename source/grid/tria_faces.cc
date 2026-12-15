@@ -70,7 +70,11 @@ namespace internal
         return;
 
       const auto old_n_objects = quads.n_objects();
-      quads.allocate_end(new_quads_in_pairs, new_quads_single);
+      // If we are refining the Triangulation then we must allocate children
+      if (new_quads_in_pairs > 0 || new_quads_single > 0)
+        quads.allocate_end(new_quads_in_pairs,
+                           new_quads_single,
+                           /*children_needed=*/true);
 
       if (quads.n_objects() > old_n_objects)
         {
