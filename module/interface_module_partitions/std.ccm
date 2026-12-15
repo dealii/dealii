@@ -365,6 +365,7 @@ export {
     using std::bind;
     using std::bind_front;
     using std::bit_and;
+    using std::bit_or;
     using std::cref;
     using std::divides;
     using std::equal_to;
