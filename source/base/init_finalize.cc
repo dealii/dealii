@@ -248,35 +248,10 @@ InitFinalize::InitFinalize([[maybe_unused]] int    &argc,
           // terminating \0 on C-style strings
           const std::string hostname = Utilities::System::get_hostname();
 
-          int my_hostname_size  = hostname.size() + 1;
-          int max_hostname_size = -1;
-          ierr                  = MPI_Allreduce(&my_hostname_size,
-                                                &max_hostname_size,
-                                                1,
-                                                MPI_INT,
-                                                MPI_MAX,
-                                                MPI_COMM_WORLD);
-          AssertThrowMPI(ierr);
-          std::vector<char> hostname_array(max_hostname_size);
-          std::copy(hostname.c_str(),
-                    hostname.c_str() + hostname.size() + 1,
-                    hostname_array.begin());
+          const std::vector<std::string> all_hostnames =
+            Utilities::MPI::all_gather(MPI_COMM_WORLD, hostname);
 
-          int n_mpi_processes = 1;
-          if (MPI_has_been_started)
-            {
-              ierr = MPI_Comm_size(MPI_COMM_WORLD, &n_mpi_processes);
-              AssertThrowMPI(ierr);
-            }
-          std::vector<char> all_hostnames(max_hostname_size * n_mpi_processes);
-          ierr = MPI_Allgather(hostname_array.data(),
-                               max_hostname_size,
-                               MPI_CHAR,
-                               all_hostnames.data(),
-                               max_hostname_size,
-                               MPI_CHAR,
-                               MPI_COMM_WORLD);
-          AssertThrowMPI(ierr);
+          const unsigned int n_mpi_processes = all_hostnames.size();
 
           // search how often our own hostname appears and the how-manyth
           // instance the current process represents
@@ -288,12 +263,11 @@ InitFinalize::InitFinalize([[maybe_unused]] int    &argc,
               ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank);
               AssertThrowMPI(ierr);
             }
-          for (int i = 0; i < n_mpi_processes; ++i)
-            if (std::string(all_hostnames.data() + i * max_hostname_size) ==
-                hostname)
+          for (unsigned int i = 0; i < n_mpi_processes; ++i)
+            if (all_hostnames[i] == hostname)
               {
                 ++n_local_processes;
-                if (i <= rank)
+                if (i <= static_cast<unsigned int>(rank))
                   ++nth_process_on_host;
               }
           Assert(nth_process_on_host > 0, ExcInternalError());
