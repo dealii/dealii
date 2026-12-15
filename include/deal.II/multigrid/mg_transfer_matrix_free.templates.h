@@ -1457,8 +1457,249 @@ namespace internal
 
 
 
+  /**
+   * Create a partitioner with the locally owned degrees of freedom given by
+   * @p locally_owned_dofs and the ghost indices given by all entries in
+   * @p indices outside the locally owned range.
+   */
+  inline std::shared_ptr<const Utilities::MPI::Partitioner>
+  create_partitioner_for_indices(
+    const std::vector<types::global_dof_index> &indices,
+    const IndexSet                             &locally_owned_dofs,
+    const MPI_Comm                              communicator)
+  {
+    std::vector<types::global_dof_index> ghost_indices;
+    for (const types::global_dof_index index : indices)
+      if (index != numbers::invalid_dof_index &&
+          locally_owned_dofs.is_element(index) == false)
+        ghost_indices.push_back(index);
+    std::sort(ghost_indices.begin(), ghost_indices.end());
+    IndexSet ghosts(locally_owned_dofs.size());
+    ghosts.add_indices(ghost_indices.begin(), ghost_indices.end());
+
+    return std::make_shared<Utilities::MPI::Partitioner>(locally_owned_dofs,
+                                                         ghosts,
+                                                         communicator);
+  }
+
+
+
+  /**
+   * Compute a mask for the fine degrees of freedom of the transfer, given
+   * the global indices of all fine degrees of freedom in the order of cells
+   * (and their local degrees of freedom) as visited by the transfer. For
+   * each unconstrained degree of freedom, exactly one entry among all MPI
+   * processes is set to 1, all other entries (as well as the entries of
+   * constrained degrees of freedom) are set to 0. The selection is
+   * consistent in parallel: if the process owning a degree of freedom
+   * touches it, that process is responsible for it, which avoids access to
+   * ghost entries in the transfer. Otherwise, the process with the lowest
+   * rank among those touching the degree of freedom is responsible. Within
+   * the responsible process, the first occurrence in the list of indices is
+   * selected. Invalid indices are masked out.
+   *
+   * @param indices The global indices of the fine degrees of freedom.
+   * @param partitioner A partitioner with the locally owned degrees of
+   * freedom and all entries of @p indices as ghosts, see
+   * create_partitioner_for_indices().
+   * @param is_constrained A function that returns whether a locally owned
+   * degree of freedom (given by its global index) is constrained.
+   */
+  inline std::vector<unsigned char>
+  compute_fine_dof_mask(
+    const std::vector<types::global_dof_index>               &indices,
+    const std::shared_ptr<const Utilities::MPI::Partitioner> &partitioner,
+    const std::function<bool(const types::global_dof_index)> &is_constrained)
+  {
+    // determine the process responsible for each degree of freedom: the
+    // owner marks the indices it touches by -1, the other processes by
+    // their rank, and the minimum is selected. Ranks are exactly
+    // representable in double precision.
+    const double my_rank =
+      Utilities::MPI::this_mpi_process(partitioner->get_mpi_communicator());
+    const double not_touched       = std::numeric_limits<double>::max();
+    const double touched_by_owner  = -1.;
+    const double is_constrained_id = -2.;
+    LinearAlgebra::distributed::Vector<double> owner(partitioner);
+    for (unsigned int i = 0; i < partitioner->locally_owned_size(); ++i)
+      owner.local_element(i) = not_touched;
+    for (const types::global_dof_index index : indices)
+      if (index != numbers::invalid_dof_index)
+        owner(index) =
+          partitioner->in_local_range(index) ? touched_by_owner : my_rank;
+    owner.compress(VectorOperation::min);
+
+    // constrained degrees of freedom are not handled by any process; only
+    // the owner of a degree of freedom queries the constraints
+    {
+      unsigned int i = 0;
+      for (const types::global_dof_index index :
+           partitioner->locally_owned_range())
+        {
+          if (is_constrained(index))
+            owner.local_element(i) = is_constrained_id;
+          ++i;
+        }
+    }
+    owner.update_ghost_values();
+
+    // the first occurrence of an index on the responsible process gets the
+    // mask entry 1
+    std::vector<unsigned char> mask(indices.size(), 0);
+    std::vector<unsigned char> touched(partitioner->locally_owned_size() +
+                                         partitioner->n_ghost_indices(),
+                                       0);
+    for (std::size_t k = 0; k < indices.size(); ++k)
+      if (indices[k] != numbers::invalid_dof_index)
+        {
+          const unsigned int local_index =
+            partitioner->global_to_local(indices[k]);
+          const double responsible = owner.local_element(local_index);
+          const bool   is_mine =
+            (responsible == touched_by_owner &&
+             local_index < partitioner->locally_owned_size()) ||
+            responsible == my_rank;
+          if (is_mine && touched[local_index] == 0)
+            {
+              touched[local_index] = 1;
+              mask[k]              = 1;
+            }
+        }
+
+    return mask;
+  }
+
+
+
+  /**
+   * Return the index of the lowest set bit of @p bits, which must be nonzero.
+   */
+  inline unsigned int
+  index_of_lowest_set_bit(const unsigned int bits)
+  {
+    Assert(bits != 0, ExcInternalError());
+#if defined(__GNUC__)
+    return __builtin_ctz(bits);
+#else
+    unsigned int index = 0;
+    while (((bits >> index) & 1u) == 0)
+      ++index;
+    return index;
+#endif
+  }
+
+
+
+  /**
+   * Set the entries in the cell-wise array of vectorized values to zero for
+   * which the lane mask has a cleared bit. There is one mask per entry of
+   * @p values, with bit @p v referring to SIMD lane @p v.
+   */
+  template <typename LaneMaskType, typename VectorizedArrayType>
+  inline void
+  apply_fine_dof_mask(const LaneMaskType  *mask,
+                      const unsigned int   n_dofs_per_cell,
+                      VectorizedArrayType *values)
+  {
+    constexpr unsigned int n_lanes = VectorizedArrayType::size();
+    constexpr LaneMaskType all_lanes =
+      std::numeric_limits<LaneMaskType>::max() >>
+      (8 * sizeof(LaneMaskType) - n_lanes);
+
+    for (unsigned int i = 0; i < n_dofs_per_cell; ++i)
+      {
+        const LaneMaskType lane_mask = mask[i];
+        if (lane_mask == all_lanes)
+          continue;
+        else if (lane_mask == 0)
+          values[i] = 0.;
+        else
+          for (unsigned int cleared = all_lanes & ~lane_mask; cleared != 0;
+               cleared &= cleared - 1)
+            values[i][index_of_lowest_set_bit(cleared)] = 0.;
+      }
+  }
+
+
+
   class MGTwoLevelTransferImplementation
   {
+    /**
+     * Set up the indices of the fine degrees of freedom from the global
+     * indices collected per cell. For continuous elements, a degree of
+     * freedom is shared between several cells, and only one cell among all
+     * MPI processes is responsible for writing it in prolongation and reading
+     * it in restriction. The indices of the other cells are set to invalid
+     * ones in @p transfer.constraint_info_fine, such that they are skipped
+     * without accessing the global vector. As interpolation needs all fine
+     * values, the complete list of indices is stored separately in this case,
+     * together with its own partitioner.
+     */
+    template <int dim, typename Number, typename MemorySpace>
+    static void
+    setup_fine_dof_indices(
+      const DoFHandler<dim>                   &dof_handler_fine,
+      const unsigned int                       mg_level_fine,
+      const dealii::AffineConstraints<Number> &constraints_fine,
+      const std::vector<std::vector<types::global_dof_index>>
+        &fine_indices_per_cell,
+      MGTwoLevelTransfer<
+        dim,
+        LinearAlgebra::distributed::Vector<Number, MemorySpace>> &transfer)
+    {
+      transfer.dof_indices_fine_interpolation.clear();
+      transfer.partitioner_fine_interpolation.reset();
+      transfer.fine_dof_mask.clear();
+
+      if (transfer.fine_element_is_continuous == false)
+        {
+          for (unsigned int cell = 0; cell < fine_indices_per_cell.size();
+               ++cell)
+            transfer.constraint_info_fine.read_dof_indices(
+              cell, fine_indices_per_cell[cell], {});
+          return;
+        }
+
+      std::vector<types::global_dof_index> indices;
+      for (const auto &cell_indices : fine_indices_per_cell)
+        indices.insert(indices.end(), cell_indices.begin(), cell_indices.end());
+
+      const auto partitioner = create_partitioner_for_indices(
+        indices,
+        mg_level_fine == numbers::invalid_unsigned_int ?
+          dof_handler_fine.locally_owned_dofs() :
+          dof_handler_fine.locally_owned_mg_dofs(mg_level_fine),
+        dof_handler_fine.get_mpi_communicator());
+
+      const std::vector<unsigned char> mask =
+        compute_fine_dof_mask(indices,
+                              partitioner,
+                              [&](const types::global_dof_index index) {
+                                return constraints_fine.is_constrained(index);
+                              });
+
+      std::size_t                          k = 0;
+      std::vector<types::global_dof_index> masked_indices;
+      for (unsigned int cell = 0; cell < fine_indices_per_cell.size(); ++cell)
+        {
+          masked_indices = fine_indices_per_cell[cell];
+          for (auto &index : masked_indices)
+            if (mask[k++] == 0)
+              index = numbers::invalid_dof_index;
+          transfer.constraint_info_fine.read_dof_indices(cell,
+                                                         masked_indices,
+                                                         {});
+        }
+
+      transfer.partitioner_fine_interpolation = partitioner;
+      transfer.dof_indices_fine_interpolation.resize(indices.size());
+      for (std::size_t i = 0; i < indices.size(); ++i)
+        transfer.dof_indices_fine_interpolation[i] =
+          indices[i] == numbers::invalid_dof_index ?
+            numbers::invalid_unsigned_int :
+            partitioner->global_to_local(indices[i]);
+    }
+
   public:
     template <int dim, typename Number>
     static std::shared_ptr<const Utilities::MPI::Partitioner>
@@ -1812,11 +2053,10 @@ namespace internal
             dof_handler_fine.locally_owned_dofs() :
             dof_handler_fine.locally_owned_mg_dofs(mg_level_fine));
 
-        const IndexSet &fine_dofs =
-          mg_level_fine == numbers::invalid_unsigned_int ?
-            dof_handler_fine.locally_owned_dofs() :
-            dof_handler_fine.locally_owned_mg_dofs(mg_level_fine);
-        std::vector<unsigned char> touch_count(fine_dofs.n_elements(), 0);
+        // global indices of the fine degrees of freedom per cell, passed to
+        // constraint_info_fine in setup_fine_dof_indices()
+        std::vector<std::vector<types::global_dof_index>> fine_indices_per_cell(
+          n_coarse_cells_total);
 
         std::vector<unsigned int> cell_no(transfer.schemes.size(), 0);
         for (unsigned int i = 1; i < transfer.schemes.size(); ++i)
@@ -1841,22 +2081,10 @@ namespace internal
               for (unsigned int i = 0;
                    i < transfer.schemes[0].n_dofs_per_cell_coarse;
                    i++)
-                {
-                  const types::global_dof_index index =
-                    local_dof_indices[lexicographic_numbering_fine[i]];
-                  if (!constraints_fine.is_constrained(index) &&
-                      fine_dofs.is_element(index) &&
-                      touch_count[fine_dofs.index_within_set(index)] == 0)
-                    {
-                      touch_count[fine_dofs.index_within_set(index)] = 1;
-                      level_dof_indices_coarse[i]                    = index;
-                    }
-                  else
-                    level_dof_indices_coarse[i] = numbers::invalid_dof_index;
-                }
+                level_dof_indices_coarse[i] =
+                  local_dof_indices[lexicographic_numbering_fine[i]];
 
-              transfer.constraint_info_fine.read_dof_indices(
-                cell_no[0], level_dof_indices_coarse, {});
+              fine_indices_per_cell[cell_no[0]] = level_dof_indices_coarse;
             }
 
             // move pointers
@@ -1900,27 +2128,25 @@ namespace internal
                            level_dof_indices_fine[cell_child_i] == index,
                          ExcInternalError());
 
-                  if (!constraints_fine.is_constrained(index) &&
-                      level_dof_indices_fine[cell_child_i] ==
-                        numbers::invalid_dof_index &&
-                      fine_dofs.is_element(index) &&
-                      touch_count[fine_dofs.index_within_set(index)] == 0)
-                    {
-                      touch_count[fine_dofs.index_within_set(index)] = 1;
-                      level_dof_indices_fine[cell_child_i]           = index;
-                    }
+                  level_dof_indices_fine[cell_child_i] = index;
                 }
             }
 
             // move pointers (only once at the end)
             if (c + 1 == GeometryInfo<dim>::max_children_per_cell)
               {
-                transfer.constraint_info_fine.read_dof_indices(
-                  cell_no[refinement_case], level_dof_indices_fine, {});
+                fine_indices_per_cell[cell_no[refinement_case]] =
+                  level_dof_indices_fine;
 
                 ++cell_no[refinement_case];
               }
           });
+
+        setup_fine_dof_indices(dof_handler_fine,
+                               mg_level_fine,
+                               constraints_fine,
+                               fine_indices_per_cell,
+                               transfer);
       }
 
       {
@@ -2471,8 +2697,10 @@ namespace internal
             dof_handler_fine.locally_owned_dofs() :
             dof_handler_fine.locally_owned_mg_dofs(mg_level_fine));
 
-        const IndexSet &fine_dofs = dof_handler_fine.locally_owned_dofs();
-        std::vector<unsigned char> touch_count(fine_dofs.n_elements(), 0);
+        // global indices of the fine degrees of freedom per cell, passed to
+        // constraint_info_fine in setup_fine_dof_indices()
+        std::vector<std::vector<types::global_dof_index>> fine_indices_per_cell(
+          cell_no.back());
 
         process_cells([&](const auto &cell_coarse, const auto &cell_fine) {
           const auto fe_pair_no =
@@ -2496,23 +2724,11 @@ namespace internal
             for (unsigned int i = 0;
                  i < transfer.schemes[fe_pair_no].n_dofs_per_cell_fine;
                  ++i)
-              {
-                const types::global_dof_index index = local_dof_indices_fine
-                  [fe_pair_no][lexicographic_numbering_fine[fe_pair_no][i]];
-                if (!constraints_fine.is_constrained(index) &&
-                    fine_dofs.is_element(index) &&
-                    touch_count[fine_dofs.index_within_set(index)] == 0)
-                  {
-                    touch_count[fine_dofs.index_within_set(index)] = 1;
-                    local_dof_indices_fine_lex[fe_pair_no][i]      = index;
-                  }
-                else
-                  local_dof_indices_fine_lex[fe_pair_no][i] =
-                    numbers::invalid_dof_index;
-              }
+              local_dof_indices_fine_lex[fe_pair_no][i] = local_dof_indices_fine
+                [fe_pair_no][lexicographic_numbering_fine[fe_pair_no][i]];
 
-            transfer.constraint_info_fine.read_dof_indices(
-              cell_no[fe_pair_no], local_dof_indices_fine_lex[fe_pair_no], {});
+            fine_indices_per_cell[cell_no[fe_pair_no]] =
+              local_dof_indices_fine_lex[fe_pair_no];
           }
 
           // move pointers
@@ -2520,6 +2736,12 @@ namespace internal
             cell_no[fe_pair_no]++;
           }
         });
+
+        setup_fine_dof_indices(dof_handler_fine,
+                               mg_level_fine,
+                               constraints_fine,
+                               fine_indices_per_cell,
+                               transfer);
       }
 
       {
@@ -2895,6 +3117,15 @@ MGTwoLevelTransfer<dim, VectorType>::prolongate_and_add_internal(
                       eval_fine.begin_dof_values()[i] =
                         eval_coarse.begin_dof_values()[i];
 
+                  // skip entries written by other cells or other processes
+                  if (fine_dof_mask.empty() == false)
+                    internal::apply_fine_dof_mask(
+                      fine_dof_mask.data() +
+                        (std::size_t(cell) * n_components + comp) *
+                          eval_fine.dofs_per_cell,
+                      eval_fine.dofs_per_cell,
+                      eval_fine.begin_dof_values());
+
                   eval_fine.distribute_local_to_global_unconstrained(dst);
                 }
             }
@@ -2909,8 +3140,7 @@ MGTwoLevelTransfer<dim, VectorType>::prolongate_and_add_internal(
       AlignedVector<VectorizedArrayType> evaluation_data_fine;
       AlignedVector<VectorizedArrayType> evaluation_data_coarse;
 
-      unsigned int cell_counter  = 0;
-      unsigned int batch_counter = 0;
+      unsigned int cell_counter = 0;
 
       for (const auto &scheme : schemes)
         {
@@ -2938,7 +3168,7 @@ MGTwoLevelTransfer<dim, VectorType>::prolongate_and_add_internal(
             scheme.n_dofs_per_cell_coarse / n_components;
 
           for (unsigned int cell = 0; cell < scheme.n_coarse_cells;
-               cell += n_lanes, ++batch_counter)
+               cell += n_lanes)
             {
               const unsigned int n_lanes_filled =
                 (cell + n_lanes > scheme.n_coarse_cells) ?
@@ -3036,6 +3266,15 @@ MGTwoLevelTransfer<dim, VectorType>::restrict_and_add_internal(
 
                   eval_fine.read_dof_values_unconstrained(src);
 
+                  // skip entries read by other cells or other processes
+                  if (fine_dof_mask.empty() == false)
+                    internal::apply_fine_dof_mask(
+                      fine_dof_mask.data() +
+                        (std::size_t(cell) * n_components + comp) *
+                          eval_fine.dofs_per_cell,
+                      eval_fine.dofs_per_cell,
+                      eval_fine.begin_dof_values());
+
                   if (schemes[0].prolongation_matrix.empty() == false)
                     {
                       internal::CellRestrictor<dim, double, VectorizedArrayType>
@@ -3069,8 +3308,7 @@ MGTwoLevelTransfer<dim, VectorType>::restrict_and_add_internal(
       AlignedVector<VectorizedArrayType> evaluation_data_fine;
       AlignedVector<VectorizedArrayType> evaluation_data_coarse;
 
-      unsigned int cell_counter  = 0;
-      unsigned int batch_counter = 0;
+      unsigned int cell_counter = 0;
 
       for (const auto &scheme : schemes)
         {
@@ -3098,7 +3336,7 @@ MGTwoLevelTransfer<dim, VectorType>::restrict_and_add_internal(
             scheme.n_dofs_per_cell_coarse / n_components;
 
           for (unsigned int cell = 0; cell < scheme.n_coarse_cells;
-               cell += n_lanes, ++batch_counter)
+               cell += n_lanes)
             {
               const unsigned int n_lanes_filled =
                 (cell + n_lanes > scheme.n_coarse_cells) ?
@@ -3238,19 +3476,37 @@ MGTwoLevelTransfer<dim, VectorType>::interpolate(VectorType       &dst,
 
       const bool src_ghosts_have_been_set = src.has_ghost_elements();
 
-      if (use_src_inplace == false)
-        this->vec_fine.copy_locally_owned_data_from(src);
+      // For continuous elements, the indices in constraint_info_fine only
+      // contain the entries a cell is responsible for in prolongation and
+      // restriction. Interpolation needs all fine values, which are read via
+      // a separate list of indices with its own (larger) set of ghosts.
+      const bool use_full_fine_indices =
+        partitioner_fine_interpolation.get() != nullptr;
+      VectorType vec_fine_full;
+      if (use_full_fine_indices)
+        {
+          vec_fine_full.reinit(partitioner_fine_interpolation);
+          vec_fine_full.copy_locally_owned_data_from(src);
+          vec_fine_full.update_ghost_values();
+        }
+      else
+        {
+          if (use_src_inplace == false)
+            this->vec_fine.copy_locally_owned_data_from(src);
 
-      if ((use_src_inplace == false) || (this->vec_fine_needs_ghost_update &&
-                                         (src_ghosts_have_been_set == false)))
-        this->update_ghost_values(*vec_fine_ptr);
+          if ((use_src_inplace == false) ||
+              (this->vec_fine_needs_ghost_update &&
+               (src_ghosts_have_been_set == false)))
+            this->update_ghost_values(*vec_fine_ptr);
+        }
 
       *vec_coarse_ptr = Number(0.0);
 
       AlignedVector<VectorizedArrayType> evaluation_data_fine;
       AlignedVector<VectorizedArrayType> evaluation_data_coarse;
 
-      unsigned int cell_counter = 0;
+      unsigned int cell_counter      = 0;
+      std::size_t  full_index_offset = 0;
 
       for (const auto &scheme : schemes)
         {
@@ -3261,6 +3517,8 @@ MGTwoLevelTransfer<dim, VectorType>::interpolate(VectorType       &dst,
               scheme.n_dofs_per_cell_coarse == 0)
             {
               cell_counter += scheme.n_coarse_cells;
+              full_index_offset += std::size_t(scheme.n_coarse_cells) *
+                                   scheme.n_dofs_per_cell_fine;
 
               continue;
             }
@@ -3289,15 +3547,32 @@ MGTwoLevelTransfer<dim, VectorType>::interpolate(VectorType       &dst,
                   n_lanes;
 
               // read from source vector
-              internal::VectorReader<Number, VectorizedArrayType> reader;
-              constraint_info_fine.read_write_operation(
-                reader,
-                *vec_fine_ptr,
-                evaluation_data_fine.data(),
-                cell_counter,
-                n_lanes_filled,
-                scheme.n_dofs_per_cell_fine,
-                false);
+              if (use_full_fine_indices)
+                {
+                  const unsigned int *indices =
+                    dof_indices_fine_interpolation.data() + full_index_offset;
+                  for (unsigned int v = 0; v < n_lanes_filled; ++v)
+                    for (unsigned int i = 0; i < scheme.n_dofs_per_cell_fine;
+                         ++i, ++indices)
+                      evaluation_data_fine[i][v] =
+                        (*indices == numbers::invalid_unsigned_int) ?
+                          Number(0.) :
+                          vec_fine_full.local_element(*indices);
+                  full_index_offset +=
+                    std::size_t(n_lanes_filled) * scheme.n_dofs_per_cell_fine;
+                }
+              else
+                {
+                  internal::VectorReader<Number, VectorizedArrayType> reader;
+                  constraint_info_fine.read_write_operation(
+                    reader,
+                    *vec_fine_ptr,
+                    evaluation_data_fine.data(),
+                    cell_counter,
+                    n_lanes_filled,
+                    scheme.n_dofs_per_cell_fine,
+                    false);
+                }
 
               // ------------------------------ fine ---------------------------
               if (needs_interpolation)
@@ -3337,12 +3612,19 @@ MGTwoLevelTransfer<dim, VectorType>::interpolate(VectorType       &dst,
             }
         }
 
+      if (use_full_fine_indices)
+        AssertDimension(dof_indices_fine_interpolation.size(),
+                        full_index_offset);
+
       // clean up related to update_ghost_values()
-      if (use_src_inplace == false)
-        vec_fine_ptr->set_ghost_state(false); // internal vector
-      else if (this->fine_element_is_continuous &&
-               (src_ghosts_have_been_set == false))
-        this->zero_out_ghost_values(*vec_fine_ptr); // external vector
+      if (use_full_fine_indices == false)
+        {
+          if (use_src_inplace == false)
+            vec_fine_ptr->set_ghost_state(false); // internal vector
+          else if (this->fine_element_is_continuous &&
+                   (src_ghosts_have_been_set == false))
+            this->zero_out_ghost_values(*vec_fine_ptr); // external vector
+        }
 
       if (use_dst_inplace == false)
         dst.copy_locally_owned_data_from(this->vec_coarse);
@@ -3702,6 +3984,104 @@ MGTwoLevelTransfer<dim, VectorType>::reinit(
                                 ->active_cell_index()];
       }
 
+  // Compute the mask of fine degrees of freedom for continuous elements,
+  // with the layout used in prolongate_and_add_internal() and
+  // restrict_and_add_internal(): the global indices are collected per cell
+  // batch, component, SIMD lane and degree of freedom of the component, and
+  // the resulting mask is combined into one lane mask per cell batch,
+  // component and degree of freedom
+  this->fine_element_is_continuous = fe_fine.n_dofs_per_vertex() > 0;
+  fine_dof_mask.clear();
+  dof_indices_fine_interpolation.clear();
+  partitioner_fine_interpolation.reset();
+  if (this->fine_element_is_continuous)
+    {
+      const unsigned int               n_lanes = VectorizedArrayType::size();
+      const std::vector<unsigned int> &lexicographic_numbering =
+        matrix_free_fine.get_shape_info(dof_handler_index_fine)
+          .lexicographic_numbering;
+      const unsigned int n_dofs_per_cell = fe_fine.n_dofs_per_cell();
+      AssertDimension(lexicographic_numbering.size(), n_dofs_per_cell);
+      const unsigned int n_scalar_dofs = n_dofs_per_cell / n_components;
+
+      std::vector<types::global_dof_index> indices(
+        std::size_t(matrix_free_fine.n_cell_batches()) * n_lanes *
+          n_dofs_per_cell,
+        numbers::invalid_dof_index);
+      std::vector<types::global_dof_index> dof_indices(n_dofs_per_cell);
+      for (unsigned int cell = 0; cell < matrix_free_fine.n_cell_batches();
+           ++cell)
+        for (unsigned int v = 0;
+             v < matrix_free_fine.n_active_entries_per_cell_batch(cell);
+             ++v)
+          {
+            const auto cell_it =
+              matrix_free_fine.get_cell_iterator(cell,
+                                                 v,
+                                                 dof_handler_index_fine);
+            if (this->mg_level_fine == numbers::invalid_unsigned_int)
+              cell_it->get_dof_indices(dof_indices);
+            else
+              cell_it->get_mg_dof_indices(dof_indices);
+            for (unsigned int comp = 0; comp < n_components; ++comp)
+              for (unsigned int i = 0; i < n_scalar_dofs; ++i)
+                indices[((std::size_t(cell) * n_components + comp) * n_lanes +
+                         v) *
+                          n_scalar_dofs +
+                        i] =
+                  dof_indices[lexicographic_numbering[comp * n_scalar_dofs +
+                                                      i]];
+          }
+
+      const auto &partitioner =
+        matrix_free_fine.get_vector_partitioner(dof_handler_index_fine);
+      std::vector<unsigned char> is_constrained(
+        partitioner->locally_owned_size(), 0);
+      for (const unsigned int i :
+           matrix_free_fine.get_constrained_dofs(dof_handler_index_fine))
+        is_constrained[i] = 1;
+
+      const std::vector<unsigned char> mask_per_index =
+        internal::compute_fine_dof_mask(
+          indices,
+          internal::create_partitioner_for_indices(
+            indices,
+            partitioner->locally_owned_range(),
+            dof_fine.get_mpi_communicator()),
+          [&](const types::global_dof_index index) {
+            return is_constrained[partitioner->global_to_local(index)] == 1;
+          });
+
+      // combine the entries of the SIMD lanes into one integer per cell
+      // batch, component and degree of freedom; lanes not filled in a cell
+      // batch get a set bit
+      fine_dof_mask.resize(std::size_t(matrix_free_fine.n_cell_batches()) *
+                           n_dofs_per_cell);
+      for (unsigned int cell = 0; cell < matrix_free_fine.n_cell_batches();
+           ++cell)
+        {
+          const unsigned int n_filled =
+            matrix_free_fine.n_active_entries_per_cell_batch(cell);
+          for (unsigned int comp = 0; comp < n_components; ++comp)
+            for (unsigned int i = 0; i < n_scalar_dofs; ++i)
+              {
+                LaneMaskType lane_mask = 0;
+                for (unsigned int v = 0; v < n_lanes; ++v)
+                  if (v >= n_filled ||
+                      mask_per_index[((std::size_t(cell) * n_components +
+                                       comp) *
+                                        n_lanes +
+                                      v) *
+                                       n_scalar_dofs +
+                                     i] == 1)
+                    lane_mask |= LaneMaskType(1u << v);
+                fine_dof_mask[(std::size_t(cell) * n_components + comp) *
+                                n_scalar_dofs +
+                              i] = lane_mask;
+              }
+        }
+    }
+
   // Compute interpolation matrices, possibly in the 1D version
   schemes.resize(1);
   internal::MGTwoLevelTransferImplementation::
@@ -3755,6 +4135,8 @@ MGTwoLevelTransfer<dim, VectorType>::memory_consumption() const
   size += this->vec_coarse.memory_consumption();
   size += constraint_info_coarse.memory_consumption();
   size += constraint_info_fine.memory_consumption();
+  size += MemoryConsumption::memory_consumption(fine_dof_mask);
+  size += MemoryConsumption::memory_consumption(dof_indices_fine_interpolation);
 
   return size;
 }
