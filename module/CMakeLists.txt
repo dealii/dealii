@@ -359,13 +359,15 @@ if(DEAL_II_WITH_CXX20_MODULE)
       BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/interface_module_partitions"
       )
 
+    # Also state the converted source files as inputs to the module
+    # library. These are, strictly speaking, not module *partitions*
+    # (because they are just 'module dealii;' and not named partitions
+    # one would get if we wrote 'module dealii : partition_name;').
+    # So CMake doesn't want them marked as CXX_MODULES, just as private
+    # source files.
     target_sources(${DEAL_II_TARGET_NAME}_module_${build_lowercase}
       PRIVATE
-      FILE_SET module_implementation_units
-      TYPE CXX_MODULES
-      FILES
         ${_implementation_module_partition_units}
-      BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
       )
 
     target_sources(${DEAL_II_TARGET_NAME}_module_${build_lowercase}
