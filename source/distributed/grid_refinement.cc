@@ -88,12 +88,9 @@ namespace
                       /* do accumulation in the correct data type: */
                       number());
 
-    const double result =
-      Utilities::MPI::reduce<double>(my_sum,
-                                     mpi_communicator,
-                                     [](const double left, const double right) {
-                                       return left + right;
-                                     });
+    const double result = Utilities::MPI::reduce<double>(my_sum,
+                                                         mpi_communicator,
+                                                         std::plus<double>());
 
     // make sure only processor zero got something
     if (Utilities::MPI::this_mpi_process(mpi_communicator) != 0)
