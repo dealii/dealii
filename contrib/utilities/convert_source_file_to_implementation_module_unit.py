@@ -73,7 +73,6 @@ output.write("#include <deal.II/macros.h>\n\n")
 
 # Then go through the lines of the input file again:
 for line in lines:
-
     # If this was an '#include' directive for a deal.II header, or an
     # external project that we wrap, then just ignore/remove this
     # line.
@@ -98,9 +97,7 @@ for line in lines:
     # statements that correspond to the previously '#include'd header
     # files, but importantly no 'export {' statement:
     elif match_dealii_open.match(line):
-        output.write(
-            "module dealii : " + implementation_module_partition_name + ";\n\n"
-        )
+        output.write("module dealii;\n\n")
 
         for external_project in used_external_projects:
             output.write("import dealii.external." + external_project + ";\n")
