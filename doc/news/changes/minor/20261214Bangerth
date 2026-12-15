@@ -1,0 +1,7 @@
+New: There was already a function
+Utilities::MPI::partial_and_total_sum() that computes prefix sums
+("exclusive scans"), but no function that only computed the partial
+sum by itself. This function now exists:
+Utilities::MPI::partial_sum().
+<br>
+(Wolfgang Bangerth, 2026/12/14)

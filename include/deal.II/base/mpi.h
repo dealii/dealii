@@ -1339,6 +1339,24 @@ namespace Utilities
 
 
     /**
+     * For each process $p$ on a communicator with $P$ processes, compute
+     * the (exclusive) partial sum $\sum_{i=0}^{p-1} v_i$. The operation
+     * corresponds to the `MPI_Exscan` function where the partial
+     * sum is typically called "(exclusive) scan" of the values $v_p$ provided
+     * by the individual processes. The term "prefix sum" is also used.
+     *
+     * This function is only available if `T` is a type natively supported
+     * by MPI, and if it is an arithmetic type (i.e., if it is a type that
+     * allow for arithmetic operations that, for the current purpose, includes
+     * addition).
+     */
+    template <
+      typename T,
+      typename = std::enable_if_t<is_mpi_type<T> && std::is_arithmetic_v<T>>>
+    [[nodiscard]] T
+    partial_sum(const T &value, const MPI_Comm comm);
+
+    /**
      * For each process $p$ on a communicator with $P$ processes, compute both
      * the (exclusive) partial sum $\sum_{i=0}^{p-1} v_i$ and the total
      * sum $\sum_{i=0}^{P-1} v_i$, and return these two values as a pair.
@@ -1347,12 +1365,15 @@ namespace Utilities
      * by the individual processes. The term "prefix sum" is also used.
      *
      * This function is only available if `T` is a type natively supported
-     * by MPI.
+     * by MPI, and if it is an arithmetic type (i.e., if it is a type that
+     * allow for arithmetic operations that, for the current purpose, includes
+     * addition).
      */
-    template <typename T, typename = std::enable_if_t<is_mpi_type<T> == true>>
+    template <
+      typename T,
+      typename = std::enable_if_t<is_mpi_type<T> && std::is_arithmetic_v<T>>>
     [[nodiscard]] std::pair<T, T>
     partial_and_total_sum(const T &value, const MPI_Comm comm);
-
 
     /**
      * A function that combines values @p local_value from all processes
@@ -1938,15 +1959,16 @@ namespace Utilities
 
 
     template <typename T, typename>
-    std::pair<T, T>
-    partial_and_total_sum(const T &value, const MPI_Comm comm)
+    T
+    partial_sum(const T &value, const MPI_Comm comm)
     {
 #  ifndef DEAL_II_WITH_MPI
+      (void)value;
       (void)comm;
-      return {0, value};
+      return 0;
 #  else
       if (Utilities::MPI::n_mpi_processes(comm) == 1)
-        return {0, value};
+        return 0;
       else
         {
           T prefix = {};
@@ -1960,6 +1982,28 @@ namespace Utilities
                        MPI_SUM,
                        comm);
           AssertThrowMPI(ierr);
+
+          return prefix;
+        }
+#  endif
+    }
+
+
+
+    template <typename T, typename>
+    std::pair<T, T>
+    partial_and_total_sum(const T &value, const MPI_Comm comm)
+    {
+#  ifndef DEAL_II_WITH_MPI
+      (void)comm;
+      return {0, value};
+#  else
+      if (Utilities::MPI::n_mpi_processes(comm) == 1)
+        return {0, value};
+      else
+        {
+          // First obtain every process's prefix sum:
+          const T prefix = partial_sum(value, comm);
 
           // Then we also need the total sum. We could obtain it by
           // calling Utilities::MPI::sum(), but it is cheaper if we
