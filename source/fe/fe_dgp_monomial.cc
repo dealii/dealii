@@ -436,63 +436,57 @@ FE_DGPMonomial<dim>::compare_for_domination(const FiniteElement<dim> &fe_other,
 
 
 
-template <>
+template <int dim>
 bool
-FE_DGPMonomial<1>::has_support_on_face(const unsigned int,
-                                       const unsigned int face_index) const
+FE_DGPMonomial<dim>::has_support_on_face(const unsigned int shape_index,
+                                         const unsigned int face_index) const
 {
-  return face_index == 1 || (face_index == 0 && this->degree == 0);
-}
-
-
-
-template <>
-bool
-FE_DGPMonomial<2>::has_support_on_face(const unsigned int shape_index,
-                                       const unsigned int face_index) const
-{
-  bool support_on_face = false;
-  if (face_index == 1 || face_index == 2)
-    support_on_face = true;
-  else
+  if constexpr (dim == 1)
     {
-      auto *const polynomial_space_p =
-        dynamic_cast<PolynomialsP<2> *>(this->poly_space.get());
-      Assert(polynomial_space_p != nullptr, ExcInternalError());
-      const std::array<unsigned int, 2> degrees =
-        polynomial_space_p->directional_degrees(shape_index);
-
-      if ((face_index == 0 && degrees[1] == 0) ||
-          (face_index == 3 && degrees[0] == 0))
-        support_on_face = true;
+      (void)shape_index;
+      return face_index == 1 || (face_index == 0 && this->degree == 0);
     }
-  return support_on_face;
-}
-
-
-
-template <>
-bool
-FE_DGPMonomial<3>::has_support_on_face(const unsigned int shape_index,
-                                       const unsigned int face_index) const
-{
-  bool support_on_face = false;
-  if (face_index == 1 || face_index == 3 || face_index == 4)
-    support_on_face = true;
-  else
+  else if constexpr (dim == 2)
     {
-      auto *const polynomial_space_p =
-        dynamic_cast<PolynomialsP<3> *>(this->poly_space.get());
-      Assert(polynomial_space_p != nullptr, ExcInternalError());
-      const std::array<unsigned int, 3> degrees =
-        polynomial_space_p->directional_degrees(shape_index);
-
-      if ((face_index == 0 && degrees[1] == 0) ||
-          (face_index == 2 && degrees[2] == 0) ||
-          (face_index == 5 && degrees[0] == 0))
+      bool support_on_face = false;
+      if (face_index == 1 || face_index == 2)
         support_on_face = true;
+      else
+        {
+          auto *const polynomial_space_p =
+            dynamic_cast<PolynomialsP<2> *>(this->poly_space.get());
+          Assert(polynomial_space_p != nullptr, ExcInternalError());
+          const std::array<unsigned int, 2> degrees =
+            polynomial_space_p->directional_degrees(shape_index);
+
+          if ((face_index == 0 && degrees[1] == 0) ||
+              (face_index == 3 && degrees[0] == 0))
+            support_on_face = true;
+        }
+      return support_on_face;
     }
-  return support_on_face;
+  else if constexpr (dim == 3)
+    {
+      bool support_on_face = false;
+      if (face_index == 1 || face_index == 3 || face_index == 4)
+        support_on_face = true;
+      else
+        {
+          auto *const polynomial_space_p =
+            dynamic_cast<PolynomialsP<3> *>(this->poly_space.get());
+          Assert(polynomial_space_p != nullptr, ExcInternalError());
+          const std::array<unsigned int, 3> degrees =
+            polynomial_space_p->directional_degrees(shape_index);
+
+          if ((face_index == 0 && degrees[1] == 0) ||
+              (face_index == 2 && degrees[2] == 0) ||
+              (face_index == 5 && degrees[0] == 0))
+            support_on_face = true;
+        }
+      return support_on_face;
+    }
+  else
+    DEAL_II_NOT_IMPLEMENTED();
 }
 
 
