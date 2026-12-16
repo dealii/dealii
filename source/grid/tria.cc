@@ -2097,8 +2097,9 @@ namespace internal
       if (tria_object.structdim > 0)
         {
           const unsigned int factor = tria_object.children_per_object / 2;
-          Assert(factor * tria_object.n_objects() ==
-                   tria_object.children.size(),
+          Assert(tria_object.children.empty() ||
+                   factor * tria_object.n_objects() ==
+                     tria_object.children.size(),
                  ExcMemoryInexact(tria_object.n_objects(),
                                   tria_object.children.size()));
         }
@@ -5511,8 +5512,16 @@ namespace internal
                                       // We are in 2d so there are no tetrahedra
                                       false);
 
+            // If we are creating new cells then the current level needs to
+            // allocate children. Don't allocate children (yet) on the next
+            // level.
+            if (needed_cells > 0)
+              triangulation.levels[level_no]->cells.allocate_end(
+                0, 0, /*children_needed=*/true);
             // TODO: perhaps we can merge this with TriaLevel::allocate_end()
-            next_level.cells.allocate_end(needed_cells, 0);
+            next_level.cells.allocate_end(needed_cells,
+                                          0,
+                                          /*children_needed=*/false);
           }
 
         for (auto line = triangulation.begin_line();
@@ -5525,7 +5534,9 @@ namespace internal
               needed_vertices += 1;
             }
 
-        triangulation.faces->lines.allocate_end(n_lines_in_pairs, 0);
+        triangulation.faces->lines.allocate_end(n_lines_in_pairs,
+                                                0,
+                                                /*children_needed=*/true);
 
         needed_vertices += std::count(triangulation.vertices_used.begin(),
                                       triangulation.vertices_used.end(),
@@ -5603,7 +5614,9 @@ namespace internal
               }
         }
 
-        triangulation.faces->lines.allocate_end(0, n_single_lines);
+        triangulation.faces->lines.allocate_end(0,
+                                                n_single_lines,
+                                                /*children_needed=*/true);
 
 
         typename Triangulation<dim, spacedim>::DistortedCellList
@@ -5964,7 +5977,14 @@ namespace internal
                                       false);
 
             // TODO: perhaps we can merge this with TriaLevel::allocate_end()
-            next_level.cells.allocate_end(needed_cells, 0);
+            next_level.cells.allocate_end(needed_cells,
+                                          0,
+                                          /*children_needed=*/false);
+            // If some cells on this level have children then we must allocate
+            // space for them
+            if (needed_cells > 0)
+              triangulation.levels[level_no]->cells.allocate_end(
+                0, 0, /*children_needed=*/true);
             needed_vertices += needed_cells / 2;
           }
 
@@ -6288,9 +6308,17 @@ namespace internal
                     // We are in 2d so there are no tetrahedra
                     false);
 
+                // If we are creating new cells then the current level needs to
+                // allocate children. Don't allocate children (yet) on the next
+                // level.
+                if (needed_cells > 0)
+                  triangulation.levels[level_no]->cells.allocate_end(
+                    0, 0, /*children_needed=*/true);
                 // TODO: perhaps we can merge this with
                 // TriaLevel::allocate_end()
-                next_level.cells.allocate_end(needed_cells, 0);
+                next_level.cells.allocate_end(needed_cells,
+                                              0,
+                                              /*children_needed=*/false);
               }
 
             // now count the lines which were flagged for refinement
@@ -6311,7 +6339,9 @@ namespace internal
             // to store all lines. memory reservation for n_single_lines
             // can only be done AFTER we refined the lines of the current
             // cells
-            triangulation.faces->lines.allocate_end(n_lines_in_pairs, 0);
+            triangulation.faces->lines.allocate_end(n_lines_in_pairs,
+                                                    0,
+                                                    /*children_needed=*/true);
 
             // add to needed vertices how many vertices are already in use
             needed_vertices += std::count(triangulation.vertices_used.begin(),
@@ -6425,7 +6455,9 @@ namespace internal
 
             // reserve space for inner lines (can be stored as single
             // lines)
-            triangulation.faces->lines.allocate_end(0, n_single_lines);
+            triangulation.faces->lines.allocate_end(0,
+                                                    n_single_lines,
+                                                    /*children_needed=*/true);
 
             typename Triangulation<2, spacedim>::DistortedCellList
               cells_with_distorted_children;
@@ -6632,8 +6664,16 @@ namespace internal
                   // RefinementCase.
                   !triangulation.all_reference_cells_are_hyper_cube());
 
+              // If we are creating new cells then the current level needs to
+              // allocate children. Don't allocate children (yet) on the next
+              // level.
+              if (needed_cells > 0)
+                triangulation.levels[level_no]->cells.allocate_end(
+                  0, 0, /*children_needed=*/true);
               // TODO: perhaps we can merge this with TriaLevel::allocate_end()
-              next_level.cells.allocate_end(needed_cells, 0);
+              next_level.cells.allocate_end(needed_cells,
+                                            0,
+                                            /*children_needed=*/false);
             }
 
           // In case a pyramid is going to be refined we will get additional
@@ -6695,7 +6735,8 @@ namespace internal
           triangulation.faces->allocate_end(needed_faces_pair,
                                             needed_faces_single);
           triangulation.faces->lines.allocate_end(needed_lines_pair,
-                                                  needed_lines_single);
+                                                  needed_lines_single,
+                                                  /*children_needed=*/true);
 
           // add to needed vertices how many vertices are already in use
           needed_vertices += std::count(triangulation.vertices_used.begin(),
@@ -8256,8 +8297,16 @@ namespace internal
                 // RefinementCase.
                 !triangulation.all_reference_cells_are_hyper_cube());
 
+            // If we are creating new cells then the current level needs to
+            // allocate children. Don't allocate children (yet) on the next
+            // level.
+            if (needed_cells > 0)
+              triangulation.levels[level_no]->cells.allocate_end(
+                0, 0, /*children_needed=*/true);
             // TODO: perhaps we can merge this with TriaLevel::allocate_end()
-            next_level.cells.allocate_end(needed_cells, 0);
+            next_level.cells.allocate_end(needed_cells,
+                                          0,
+                                          /*children_needed=*/false);
           } // for all levels
         // now count the quads and lines which were flagged for
         // refinement
@@ -8324,7 +8373,8 @@ namespace internal
 
         // reserve space for needed_lines new lines stored in pairs
         triangulation.faces->lines.allocate_end(needed_lines_pair,
-                                                needed_lines_single);
+                                                needed_lines_single,
+                                                /*children_needed=*/true);
 
         // reserve space for needed_quads new quads stored in pairs
         triangulation.faces->allocate_end(needed_quads_pair,

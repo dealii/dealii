@@ -76,6 +76,9 @@ namespace internal
        *
        * @param[in] n_objects Total number of objects this object
        *            should store.
+       *
+       * @note In practice this is only called on the coarsest level during
+       * create_triangulation(), so it does not need to allocate children.
        */
       void
       allocate(const std::size_t n_objects);
@@ -91,10 +94,14 @@ namespace internal
        *            added alone (i.e., not in pairs). For example, in 2d refined
        *            lines have to be stored in pairs, whereas new lines in the
        *            interior of refined cells can be stored as single lines.
+       *
+       * @param[in] children_needed Whether or not the children array should be
+       *            allocated.
        */
       void
       allocate_end(const std::size_t new_objects_in_pairs,
-                   const std::size_t new_objects_single);
+                   const std::size_t new_objects_single,
+                   const bool        children_needed);
 
       /**
        * The dimension of the structures which this object stores.
@@ -153,9 +160,8 @@ namespace internal
        * therefore only store the index of the even children, the uneven follow
        * immediately afterwards.
        *
-       * If an object has no children, -1 is stored in this list. An object is
-       * called active if it has no children. The function
-       * TriaAccessorBase::has_children() tests for this.
+       * If no objects have children (e.g., cells on the finest level) then this
+       * vector is empty. "No children" is encoded by an index of -1.
        */
       std::vector<int> children;
 

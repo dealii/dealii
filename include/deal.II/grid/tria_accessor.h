@@ -5693,7 +5693,7 @@ TriaAccessor<structdim, dim, spacedim>::refinement_case() const
     {
       case 1:
         return (RefinementCase<structdim>(
-          this->objects().children[this->present_index] != -1 ?
+          this->has_children() ?
             // cast the branches here first to uchar and then (above) to
             // RefinementCase<structdim> so that the conversion is valid even
             // for the case structdim>1 (for which this part of the code is dead
@@ -5805,11 +5805,15 @@ TriaAccessor<structdim, dim, spacedim>::has_children() const
          TriaAccessorExceptions::ExcDereferenceInvalidObject<TriaAccessor>(
            *this));
 
-  // each set of two children are stored consecutively, so we only have to find
-  // the location of the set of children
+  // If the children array is not allocated then no cells on this level have
+  // children (or, if we are a line or face, no line or face has children). If
+  // it is nonempty, then calculate the stride (children are stored in pairs)
+  // and check if we stored a child (the default, which signifies no children,
+  // is -1)
   const auto        &objects       = this->objects();
   const unsigned int n_sets_of_two = objects.children_per_object / 2;
-  return (objects.children[n_sets_of_two * this->present_index] != -1);
+  return (!objects.children.empty() &&
+          objects.children[n_sets_of_two * this->present_index] != -1);
 }
 
 
@@ -5888,6 +5892,10 @@ TriaAccessor<structdim, dim, spacedim>::set_children(const unsigned int i,
        objects.children[n_sets_of_two * this->present_index + i / 2] == -1),
     TriaAccessorExceptions::ExcCantSetChildren(index));
 
+  // See the comment in has_children()
+  if (index == -1 && objects.children.empty())
+    return;
+  Assert(!objects.children.empty(), ExcInternalError());
   objects.children[n_sets_of_two * this->present_index + i / 2] = index;
 }
 
