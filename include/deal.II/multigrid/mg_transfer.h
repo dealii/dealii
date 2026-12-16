@@ -43,6 +43,31 @@ DEAL_II_NAMESPACE_OPEN
 
 namespace internal
 {
+  /*
+   * MatrixSelector<VectorType> picks the transfer matrix type that
+   * MGTransferPrebuilt uses for a given vector type:
+   *
+   * +-----------------------------------+-----------------------------------+
+   * | VectorType                        | Matrix                            |
+   * +-----------------------------------+-----------------------------------+
+   * | LA::distributed::Vector<Number>   |                                   |
+   * |   with Epetra                     | TrilinosWrappers::SparseMatrix    |
+   * |   without Epetra, with Tpetra     | TpetraWrappers::SparseMatrix      |
+   * |     and MPI, Number instantiated  |   <Number, MemorySpace::Host>     |
+   * |   with Trilinos, otherwise        | SparseMatrix<Number> (serial)     |
+   * |   without Trilinos                | (throws ExcNotImplemented)        |
+   * +-----------------------------------+-----------------------------------+
+   * | TrilinosWrappers::MPI::Vector     | TrilinosWrappers::SparseMatrix    |
+   * | EpetraWrappers::Vector            |   (requires Epetra)               |
+   * +-----------------------------------+-----------------------------------+
+   * | TpetraWrappers::Vector            | TpetraWrappers::SparseMatrix      |
+   * |   <Number, MemorySpace>           |   <Number, MemorySpace>           |
+   * +-----------------------------------+-----------------------------------+
+   * | PETScWrappers::MPI::Vector        | PETScWrappers::MPI::SparseMatrix  |
+   * +-----------------------------------+-----------------------------------+
+   * | any other VectorType              | SparseMatrix<value_type> (serial) |
+   * +-----------------------------------+-----------------------------------+
+   */
   template <typename VectorType>
   struct MatrixSelector
   {
@@ -143,6 +168,49 @@ namespace internal
                     false);
     }
   };
+
+#      ifndef DEAL_II_TRILINOS_WITH_EPETRA
+  // Without Epetra, use Tpetra matrices for LinearAlgebra::distributed::Vector
+  // if Tpetra is instantiated for the vector's scalar type:
+  template <typename Number>
+  struct TpetraMatrixSelector
+  {
+    using Sparsity = ::dealii::LinearAlgebra::TpetraWrappers::SparsityPattern<
+      MemorySpace::Host>;
+    using Matrix =
+      ::dealii::LinearAlgebra::TpetraWrappers::SparseMatrix<Number,
+                                                            MemorySpace::Host>;
+
+    template <typename SparsityPatternType, int dim, int spacedim>
+    static void
+    reinit(Matrix &matrix,
+           Sparsity &,
+           int                              level,
+           const SparsityPatternType       &sp,
+           const DoFHandler<dim, spacedim> &dh)
+    {
+      matrix.reinit(dh.locally_owned_mg_dofs(level + 1),
+                    dh.locally_owned_mg_dofs(level),
+                    sp,
+                    dh.get_mpi_communicator(),
+                    false);
+    }
+  };
+
+#        ifdef DEAL_II_TRILINOS_WITH_TPETRA_INST_DOUBLE
+  template <>
+  struct MatrixSelector<LinearAlgebra::distributed::Vector<double>>
+    : TpetraMatrixSelector<double>
+  {};
+#        endif
+
+#        ifdef DEAL_II_TRILINOS_WITH_TPETRA_INST_FLOAT
+  template <>
+  struct MatrixSelector<LinearAlgebra::distributed::Vector<float>>
+    : TpetraMatrixSelector<float>
+  {};
+#        endif
+#      endif
 #    endif
 
 #    ifdef DEAL_II_TRILINOS_WITH_EPETRA

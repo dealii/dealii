@@ -1,0 +1,5 @@
+Fixed: MGTransferPrebuilt with LinearAlgebra::distributed::Vector used a
+serial matrix if Trilinos was configured without Epetra. It now uses
+LinearAlgebra::TpetraWrappers::SparseMatrix.
+<br>
+(Matthias Maier, 2026/12/12)
