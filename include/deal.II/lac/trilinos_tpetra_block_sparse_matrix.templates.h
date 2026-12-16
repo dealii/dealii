@@ -155,13 +155,37 @@ namespace LinearAlgebra
     BlockSparseMatrix<Number, MemorySpace>::reinit(
       const BlockSparsityPatternType &block_sparsity_pattern)
     {
-      std::vector<IndexSet> parallel_partitioning;
-      parallel_partitioning.reserve(block_sparsity_pattern.n_block_rows());
-      for (size_type i = 0; i < block_sparsity_pattern.n_block_rows(); ++i)
-        parallel_partitioning.emplace_back(
-          complete_index_set(block_sparsity_pattern.block(i, 0).n_rows()));
+      using TpetraBlockPattern =
+        dealii::BlockSparsityPatternBase<SparsityPattern<MemorySpace>>;
+      constexpr bool has_tpetra_blocks =
+        std::is_base_of_v<TpetraBlockPattern, BlockSparsityPatternType>;
 
-      reinit(parallel_partitioning, block_sparsity_pattern);
+      if constexpr (has_tpetra_blocks)
+        {
+          // The blocks are Tpetra sparsity patterns that already store their
+          // parallel distribution, so initialize every block from its pattern.
+          reinit(block_sparsity_pattern.n_block_rows(),
+                 block_sparsity_pattern.n_block_cols());
+
+          this->row_block_indices = block_sparsity_pattern.get_row_indices();
+          this->column_block_indices =
+            block_sparsity_pattern.get_column_indices();
+
+          for (size_type r = 0; r < this->n_block_rows(); ++r)
+            for (size_type c = 0; c < this->n_block_cols(); ++c)
+              this->sub_objects[r][c]->reinit(
+                block_sparsity_pattern.block(r, c));
+        }
+      else
+        {
+          std::vector<IndexSet> parallel_partitioning;
+          parallel_partitioning.reserve(block_sparsity_pattern.n_block_rows());
+          for (size_type i = 0; i < block_sparsity_pattern.n_block_rows(); ++i)
+            parallel_partitioning.emplace_back(
+              complete_index_set(block_sparsity_pattern.block(i, 0).n_rows()));
+
+          reinit(parallel_partitioning, block_sparsity_pattern);
+        }
     }
 
 

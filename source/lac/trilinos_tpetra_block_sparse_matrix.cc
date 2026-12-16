@@ -14,6 +14,7 @@
 
 #ifdef DEAL_II_TRILINOS_WITH_TPETRA
 
+#  include <deal.II/lac/block_sparsity_pattern.h>
 #  include <deal.II/lac/trilinos_tpetra_block_sparse_matrix.templates.h>
 
 
@@ -26,6 +27,15 @@ DEAL_II_NAMESPACE_OPEN
 #  ifndef DOXYGEN
 
 #    include "lac/trilinos_tpetra_block_sparse_matrix.inst"
+
+#    if !defined(DEAL_II_TRILINOS_WITH_EPETRA) && \
+      defined(DEAL_II_TRILINOS_WITH_TPETRA_INST_DOUBLE)
+// Without Epetra, TrilinosWrappers::BlockSparsityPattern is a block of
+// Tpetra sparsity patterns.
+template void
+LinearAlgebra::TpetraWrappers::BlockSparseMatrix<double, MemorySpace::Host>::
+  reinit(const TrilinosWrappers::BlockSparsityPattern &);
+#    endif
 
 #  endif // DOXYGEN
 
