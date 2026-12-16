@@ -102,6 +102,7 @@ pipeline
                     cmake \
                       -D DEAL_II_WITH_MPI=OFF \
                       -D DEAL_II_CXX_FLAGS="--std=c++17 -Werror" \
+                      -D DEAL_II_CXX_FLAGS_DEBUG='-Og -g0' \
                       -D DEAL_II_EARLY_DEPRECATIONS=ON \
                       -D CMAKE_BUILD_TYPE=Debug \
 		      -G Ninja \
@@ -118,6 +119,7 @@ pipeline
             always
             {
               archiveArtifacts artifacts: 'build/detailed.log', fingerprint: true
+              sh "du -sh build || true"
             }
 
             failure
