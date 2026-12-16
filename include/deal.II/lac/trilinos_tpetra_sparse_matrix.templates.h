@@ -1318,6 +1318,70 @@ namespace LinearAlgebra
     template <typename Number, typename MemorySpace>
     void
     SparseMatrix<Number, MemorySpace>::add(
+      const std::vector<size_type> &indices,
+      const FullMatrix<Number>     &full_matrix,
+      const bool                    elide_zero_values)
+    {
+      Assert(indices.size() == full_matrix.m(),
+             ExcDimensionMismatch(indices.size(), full_matrix.m()));
+      Assert(full_matrix.m() == full_matrix.n(), ExcNotQuadratic());
+
+      for (size_type i = 0; i < indices.size(); ++i)
+        add(indices[i],
+            indices.size(),
+            indices.data(),
+            &full_matrix(i, 0),
+            elide_zero_values);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    void
+    SparseMatrix<Number, MemorySpace>::add(
+      const std::vector<size_type> &row_indices,
+      const std::vector<size_type> &col_indices,
+      const FullMatrix<Number>     &full_matrix,
+      const bool                    elide_zero_values)
+    {
+      Assert(row_indices.size() == full_matrix.m(),
+             ExcDimensionMismatch(row_indices.size(), full_matrix.m()));
+      Assert(col_indices.size() == full_matrix.n(),
+             ExcDimensionMismatch(col_indices.size(), full_matrix.n()));
+
+      for (size_type i = 0; i < row_indices.size(); ++i)
+        add(row_indices[i],
+            col_indices.size(),
+            col_indices.data(),
+            &full_matrix(i, 0),
+            elide_zero_values);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    void
+    SparseMatrix<Number, MemorySpace>::add(
+      const size_type               row,
+      const std::vector<size_type> &col_indices,
+      const std::vector<Number>    &values,
+      const bool                    elide_zero_values)
+    {
+      Assert(col_indices.size() == values.size(),
+             ExcDimensionMismatch(col_indices.size(), values.size()));
+
+      add(row,
+          col_indices.size(),
+          col_indices.data(),
+          values.data(),
+          elide_zero_values);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    void
+    SparseMatrix<Number, MemorySpace>::add(
       const size_type  row,
       const size_type  n_cols,
       const size_type *col_indices,
