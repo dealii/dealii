@@ -36,10 +36,11 @@ class RefinementCase;
 
 
 /**
- * Enum of different choices for istropic refinement.
- * There are 3 different ways to refine a tetrahedral, here we save the
- * different possibilities. It is different to RefinementPossibilities are these
- * are options in the case that an isotropic refinement is conducted.
+ * @brief Choices for isotropic tetrahedral refinement.
+ *
+ * Refining a tetrahedron requires adding one new internal line. There are three
+ * possibilities for this line, which correspond to three distinct ways to
+ * isotropically refine a tetrahedron.
  */
 enum class IsotropicRefinementChoice : std::uint8_t
 {
