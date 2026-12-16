@@ -322,6 +322,30 @@ for (S : TRILINOS_SCALARS; MEMORY_SPACE : MEMORY_SPACES)
       LinearAlgebra::TpetraWrappers::BlockSparseMatrix<S, MEMORY_SPACE> &)
       const;
 
+    // Tpetra matrices together with LinearAlgebra::distributed vectors, as
+    // instantiated for the Epetra matrices in affine_constraints.cc
+    template void AffineConstraints<S>::distribute_local_to_global<
+      LinearAlgebra::TpetraWrappers::SparseMatrix<S, MEMORY_SPACE>,
+      LinearAlgebra::distributed::Vector<S, MemorySpace::Host>>(
+      const FullMatrix<S> &,
+      const Vector<S> &,
+      const std::vector<AffineConstraints<S>::size_type> &,
+      LinearAlgebra::TpetraWrappers::SparseMatrix<S, MEMORY_SPACE> &,
+      LinearAlgebra::distributed::Vector<S, MemorySpace::Host> &,
+      bool,
+      std::bool_constant<false>) const;
+
+    template void AffineConstraints<S>::distribute_local_to_global<
+      LinearAlgebra::TpetraWrappers::BlockSparseMatrix<S, MEMORY_SPACE>,
+      LinearAlgebra::distributed::BlockVector<S, MemorySpace::Host>>(
+      const FullMatrix<S> &,
+      const Vector<S> &,
+      const std::vector<AffineConstraints<S>::size_type> &,
+      LinearAlgebra::TpetraWrappers::BlockSparseMatrix<S, MEMORY_SPACE> &,
+      LinearAlgebra::distributed::BlockVector<S, MemorySpace::Host> &,
+      bool,
+      std::bool_constant<true>) const;
+
     // These are unusual combinations between Tpetra matrices and deal.II
     // vectors that are required to create Vector dummy objects in the
     // variants of the function without a provided vector type
