@@ -14,8 +14,6 @@
 
 // Test ARKode::solver_should_restart() with LSRKStepperSSP.
 
-#if DEAL_II_SUNDIALS_VERSION_GTE(7, 2, 0)
-
 int
 main()
 {
@@ -23,13 +21,3 @@ main()
 
   run_restart_test<SUNDIALS::LSRKStepperSSP<VectorType>>("LSRKStepperSSP");
 }
-
-#else
-
-int
-main()
-{
-  return 0;
-}
-
-#endif

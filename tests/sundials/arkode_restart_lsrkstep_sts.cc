@@ -10,15 +10,13 @@
 //
 // -----------------------------------------------------------------------------
 
-#include "arkode_restart_common.h"
-
 #include <complex>
+
+#include "arkode_restart_common.h"
 
 // Test ARKode::solver_should_restart() with LSRKStepperSTS. With SUNDIALS 7.5
 // and later this also covers the rebuild of the built-in dominant eigenvalue
 // estimator.
-
-#if DEAL_II_SUNDIALS_VERSION_GTE(7, 2, 0)
 
 int
 main()
@@ -29,21 +27,11 @@ main()
 
   run_restart_test<Stepper>("LSRKStepperSTS", [](Stepper &stepper) {
     stepper.explicit_function = rhs;
-#  if !DEAL_II_SUNDIALS_VERSION_GTE(7, 5, 0)
+#if !DEAL_II_SUNDIALS_VERSION_GTE(7, 5, 0)
     stepper.dominant_eigenvalue_function =
       [](double, const VectorType &, const VectorType &) {
         return std::complex<double>(-1., 0.);
       };
-#  endif
+#endif
   });
 }
-
-#else
-
-int
-main()
-{
-  return 0;
-}
-
-#endif
