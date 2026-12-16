@@ -100,8 +100,8 @@ namespace internal
     types::coarse_cell_id id_temp = id - tree_sizes[level];
     for (std::uint8_t l = 0; l < level; ++l)
       {
-        // Dividing by a known constant is much more efficient than diving by an
-        // arbitrary integer, so special case Pyramids and non-Pyramids:
+        // Dividing by a known constant is much more efficient than dividing by
+        // an arbitrary integer, so special case Pyramids and non-Pyramids:
         if (has_pyramids)
           {
             constexpr unsigned int pyramid_max_children_per_cell =
