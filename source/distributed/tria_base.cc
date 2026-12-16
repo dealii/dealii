@@ -417,16 +417,9 @@ namespace parallel
       this->n_locally_owned_active_cells();
 
     // 2) determine the offset of each process
-    types::global_cell_index cell_index = 0;
-
-    const int ierr = MPI_Exscan(
-      &n_locally_owned_cells,
-      &cell_index,
-      1,
-      Utilities::MPI::mpi_type_id_for_type<decltype(n_locally_owned_cells)>,
-      MPI_SUM,
-      this->mpi_communicator);
-    AssertThrowMPI(ierr);
+    types::global_cell_index cell_index =
+      Utilities::MPI::partial_sum(n_locally_owned_cells,
+                                  this->mpi_communicator);
 
     // 3) give global indices to locally-owned cells and mark all other cells as
     //    invalid

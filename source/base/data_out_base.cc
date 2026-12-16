@@ -7595,14 +7595,8 @@ namespace DataOutBase
 
     // Write the main part on each rank:
     {
-      std::uint64_t prefix_sum = 0;
-      ierr = MPI_Exscan(&my_size,
-                        &prefix_sum,
-                        1,
-                        Utilities::MPI::mpi_type_id_for_type<std::uint64_t>,
-                        MPI_SUM,
-                        comm);
-      AssertThrowMPI(ierr);
+      const std::uint64_t prefix_sum =
+        Utilities::MPI::partial_sum(my_size, comm);
 
       // Locate specific offset for each processor.
       const MPI_Offset offset = static_cast<MPI_Offset>(sizeof(header)) +
@@ -7879,14 +7873,8 @@ DataOutInterface<dim, spacedim>::write_vtu_in_parallel(
 
   // Use prefix sum to find specific offset to write at.
   const std::uint64_t size_on_proc = chunk.size();
-  std::uint64_t       offset       = 0;
-  int ierr = MPI_Exscan(&size_on_proc,
-                        &offset,
-                        1,
-                        Utilities::MPI::mpi_type_id_for_type<std::uint64_t>,
-                        MPI_SUM,
-                        comm);
-  AssertThrowMPI(ierr);
+  const std::uint64_t offset = Utilities::MPI::partial_sum(size_on_proc, comm);
+  int                 ierr   = 0;
 
   MPI_File fh;
   ierr = MPI_File_open(comm,

@@ -1524,15 +1524,9 @@ namespace GridTools
 
     // Make indices global by getting the number of vertices owned by each
     // processors and shifting the indices accordingly
-    types::global_vertex_index shift = 0;
-    int                        ierr  = MPI_Exscan(
-      &next_index,
-      &shift,
-      1,
-      Utilities::MPI::mpi_type_id_for_type<types::global_vertex_index>,
-      MPI_SUM,
-      triangulation.get_mpi_communicator());
-    AssertThrowMPI(ierr);
+    const types::global_vertex_index shift =
+      Utilities::MPI::partial_sum(next_index,
+                                  triangulation.get_mpi_communicator());
 
     for (auto &global_index_it : local_to_global_vertex_index)
       global_index_it.second += shift;
@@ -1577,7 +1571,7 @@ namespace GridTools
           }
 
         // Send the message
-        ierr = MPI_Isend(
+        const int ierr = MPI_Isend(
           vertices_send_buffers[i].data(),
           buffer_size,
           Utilities::MPI::mpi_type_id_for_type<types::global_vertex_index>,
@@ -1603,7 +1597,7 @@ namespace GridTools
         vertices_recv_buffers[i].resize(buffer_size);
 
         // Receive the message
-        ierr = MPI_Recv(
+        const int ierr = MPI_Recv(
           vertices_recv_buffers[i].data(),
           buffer_size,
           Utilities::MPI::mpi_type_id_for_type<types::global_vertex_index>,
@@ -1650,13 +1644,13 @@ namespace GridTools
           }
 
         // Send the message
-        ierr = MPI_Isend(cellids_send_buffers[i].data(),
-                         buffer_size,
-                         MPI_CHAR,
-                         destination,
-                         mpi_tag2,
-                         triangulation.get_mpi_communicator(),
-                         &second_requests[i]);
+        const int ierr = MPI_Isend(cellids_send_buffers[i].data(),
+                                   buffer_size,
+                                   MPI_CHAR,
+                                   destination,
+                                   mpi_tag2,
+                                   triangulation.get_mpi_communicator(),
+                                   &second_requests[i]);
         AssertThrowMPI(ierr);
       }
 
@@ -1673,13 +1667,13 @@ namespace GridTools
         cellids_recv_buffers[i].resize(buffer_size);
 
         // Receive the message
-        ierr = MPI_Recv(cellids_recv_buffers[i].data(),
-                        buffer_size,
-                        MPI_CHAR,
-                        source,
-                        mpi_tag2,
-                        triangulation.get_mpi_communicator(),
-                        MPI_STATUS_IGNORE);
+        const int ierr = MPI_Recv(cellids_recv_buffers[i].data(),
+                                  buffer_size,
+                                  MPI_CHAR,
+                                  source,
+                                  mpi_tag2,
+                                  triangulation.get_mpi_communicator(),
+                                  MPI_STATUS_IGNORE);
         AssertThrowMPI(ierr);
       }
 

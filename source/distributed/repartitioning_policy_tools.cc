@@ -79,17 +79,8 @@ namespace RepartitioningPolicyTools
         Utilities::MPI::n_mpi_processes(comm))
       return {}; // nothing to do, since all processes have cells
 
-    unsigned int offset = 0;
-
-    const int ierr =
-      MPI_Exscan(&process_has_active_locally_owned_cells,
-                 &offset,
-                 1,
-                 Utilities::MPI::mpi_type_id_for_type<
-                   decltype(process_has_active_locally_owned_cells)>,
-                 MPI_SUM,
-                 comm);
-    AssertThrowMPI(ierr);
+    const unsigned int offset =
+      Utilities::MPI::partial_sum(process_has_active_locally_owned_cells, comm);
 
     LinearAlgebra::distributed::Vector<double> partition(
       tria->global_active_cell_index_partitioner().lock());

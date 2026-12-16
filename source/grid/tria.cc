@@ -873,14 +873,8 @@ namespace internal
             // processor and compute the prefix sum. We do this in 64 bit
             // to avoid overflow for files larger than 4GB:
             const std::uint64_t size_on_proc = src_data_variable.size();
-            std::uint64_t       prefix_sum   = 0;
-            ierr                             = MPI_Exscan(&size_on_proc,
-                                                          &prefix_sum,
-                                                          1,
-                                                          MPI_UINT64_T,
-                                                          MPI_SUM,
-                                                          mpi_communicator);
-            AssertThrowMPI(ierr);
+            const std::uint64_t prefix_sum =
+              Utilities::MPI::partial_sum(size_on_proc, mpi_communicator);
 
             const MPI_Offset my_global_file_position =
               static_cast<MPI_Offset>(global_num_cells) * sizeof(unsigned int) +
@@ -1088,14 +1082,8 @@ namespace internal
                               dest_sizes_variable.end(),
                               0ULL);
 
-            std::uint64_t prefix_sum = 0;
-            ierr                     = MPI_Exscan(&size_on_proc,
-                                                  &prefix_sum,
-                                                  1,
-                                                  MPI_UINT64_T,
-                                                  MPI_SUM,
-                                                  mpi_communicator);
-            AssertThrowMPI(ierr);
+            const std::uint64_t prefix_sum =
+              Utilities::MPI::partial_sum(size_on_proc, mpi_communicator);
 
             const MPI_Offset my_global_file_position =
               static_cast<MPI_Offset>(global_num_cells) * sizeof(unsigned int) +
