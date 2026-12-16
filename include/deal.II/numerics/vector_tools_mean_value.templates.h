@@ -268,21 +268,6 @@ namespace VectorTools
     AssertThrow(false, ExcNotImplemented());
   }
 #  endif
-
-
-
-#  ifdef DEAL_II_TRILINOS_WITH_TPETRA
-  template <int dim, int spacedim, typename ValueType, typename MemorySpace>
-  void
-  add_constant(LinearAlgebra::TpetraWrappers::Vector<ValueType, MemorySpace> &,
-               const DoFHandler<dim, spacedim> &,
-               const unsigned int,
-               const ValueType)
-  {
-    // TODO: no vector access using operator()
-    AssertThrow(false, ExcNotImplemented());
-  }
-#  endif
 #endif
 
 
