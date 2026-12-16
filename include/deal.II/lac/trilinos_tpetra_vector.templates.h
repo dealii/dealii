@@ -22,6 +22,7 @@
 #ifdef DEAL_II_TRILINOS_WITH_TPETRA
 
 #  include <deal.II/base/index_set.h>
+#  include <deal.II/base/partitioner.h>
 #  include <deal.II/base/trilinos_utilities.h>
 
 #  include <deal.II/lac/read_write_vector.h>
@@ -267,6 +268,31 @@ namespace LinearAlgebra
 
       compressed  = true;
       last_action = VectorOperation::unknown;
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    void
+    Vector<Number, MemorySpace>::reinit(
+      const std::shared_ptr<const Utilities::MPI::Partitioner> &partitioner,
+      const bool                                                make_ghosted,
+      const bool                                                vector_writable)
+    {
+      if (make_ghosted)
+        {
+          Assert(partitioner->ghost_indices_initialized(),
+                 ExcMessage("You asked to create a ghosted vector, but the "
+                            "partitioner does not provide ghost indices."));
+
+          reinit(partitioner->locally_owned_range(),
+                 partitioner->ghost_indices(),
+                 partitioner->get_mpi_communicator(),
+                 vector_writable);
+        }
+      else
+        reinit(partitioner->locally_owned_range(),
+               partitioner->get_mpi_communicator());
     }
 
 
