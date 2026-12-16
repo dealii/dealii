@@ -103,13 +103,15 @@ namespace LinearAlgebra
        * @param src Result vector
        */
       virtual void
-      vmult(dealii::Vector<Number> &dst, dealii::Vector<Number> &src) const;
+      vmult(dealii::Vector<Number>       &dst,
+            const dealii::Vector<Number> &src) const;
 
       /**
        * @brief Apply the transpose preconditioner
        */
       virtual void
-      Tvmult(dealii::Vector<Number> &dst, dealii::Vector<Number> &src) const;
+      Tvmult(dealii::Vector<Number>       &dst,
+             const dealii::Vector<Number> &src) const;
 
       /**
        * @brief Access to underlying Trilinos data

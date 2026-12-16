@@ -139,8 +139,8 @@ namespace LinearAlgebra
     template <typename Number, typename MemorySpace>
     inline void
     PreconditionBase<Number, MemorySpace>::vmult(
-      dealii::Vector<Number> &dst,
-      dealii::Vector<Number> &src) const
+      dealii::Vector<Number>       &dst,
+      const dealii::Vector<Number> &src) const
     {
       AssertDimension(dst.size(),
                       preconditioner->getRangeMap()->getGlobalNumElements());
@@ -162,7 +162,9 @@ namespace LinearAlgebra
                      std::is_same_v<value_type, Number>));
 
       TpetraTypes::HostViewType<Number> host_src(
-        reinterpret_cast<value_type *>(src.data()), src.size(), 1);
+        reinterpret_cast<value_type *>(const_cast<Number *>(src.data())),
+        src.size(),
+        1);
       TpetraTypes::HostViewType<Number> host_dst(
         reinterpret_cast<value_type *>(dst.data()), dst.size(), 1);
 
@@ -197,8 +199,8 @@ namespace LinearAlgebra
     template <typename Number, typename MemorySpace>
     inline void
     PreconditionBase<Number, MemorySpace>::Tvmult(
-      dealii::Vector<Number> &dst,
-      dealii::Vector<Number> &src) const
+      dealii::Vector<Number>       &dst,
+      const dealii::Vector<Number> &src) const
     {
       AssertDimension(dst.size(),
                       preconditioner->getDomainMap()->getGlobalNumElements());
@@ -221,7 +223,9 @@ namespace LinearAlgebra
                      std::is_same_v<value_type, Number>));
 
       TpetraTypes::HostViewType<Number> host_src(
-        reinterpret_cast<value_type *>(src.data()), src.size(), 1);
+        reinterpret_cast<value_type *>(const_cast<Number *>(src.data())),
+        src.size(),
+        1);
       TpetraTypes::HostViewType<Number> host_dst(
         reinterpret_cast<value_type *>(dst.data()), dst.size(), 1);
 
