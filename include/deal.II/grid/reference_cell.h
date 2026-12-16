@@ -68,34 +68,6 @@ namespace internal
 
 
 /**
- * Enum of different choices for istropic refinement.
- * There are 3 different ways to refine a tetrahedral, here we save the
- * different possibilities. It is different to RefinementPossibilities are these
- * are options in the case that an isotropic refinement is conducted.
- */
-enum class IsotropicRefinementChoice : std::uint8_t
-{
-  /**
-   * Decide where to perform a cut based on the shortest edge length.
-   */
-  isotropic_refinement = 0,
-  /**
-   * Perform a cut in the along the edge (6,8).
-   */
-  cut_tet_68 = 1,
-  /**
-   * Perform a cut in the along the edge (5,7).
-   */
-  cut_tet_57 = 2,
-  /**
-   * Perform a cut in the along the edge (4,9).
-   */
-  cut_tet_49 = 3,
-};
-
-
-
-/**
  * A type that describes the kinds of reference cells that can be
  * used.  This includes quadrilaterals and hexahedra (i.e.,
  * "hypercubes"), triangles and tetrahedra (simplices), and the
@@ -413,12 +385,12 @@ public:
   isotropic_child_indices() const;
 
   /**
-   * Convert an internal::SubfaceCase into its equivalent RefinementCase. For
-   * example, SubfacePossibilities<3>::Possibilities::y1x2x is is geometrically
-   * equivalent to RefinementPossibilities<3>::cut_xy.
+   * Convert an internal::SubfaceCase into its equivalent RefinementChoice.
+   * For example, SubfacePossibilities<3>::Possibilities::y1x2x is
+   * geometrically equivalent to RefinementChoices::Isotropic<2>.
    *
    * @return A pair consisting of the equivalent subface number and refinement
-   * case.
+   * choice.
    *
    * @note In 1d faces cannot be refined - however, to enable dimension-independent
    * programming, this function always returns `(0, isotropic_refinement)`.
@@ -431,6 +403,19 @@ public:
    * @note In 3d, for backwards compatibility, we treat
    * internal::SubfaceCase::case_none as internal::SubfaceCase::case_isotropic.
    */
+  std::pair<unsigned int, RefinementChoice<dim - 1>>
+  equivalent_refinement_choice(
+    const types::geometric_orientation combined_face_orientation,
+    const internal::SubfaceCase<dim>   subface_case,
+    const unsigned int                 subface_no) const;
+
+  /**
+   * Same as equivalent_refinement_choice(), but return a RefinementCase.
+   *
+   * @deprecated Use equivalent_refinement_choice() instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT(
+    "Use equivalent_refinement_choice() instead.")
   std::pair<unsigned int, RefinementCase<dim - 1>>
   equivalent_refinement_case(
     const types::geometric_orientation combined_face_orientation,
@@ -438,12 +423,38 @@ public:
     const unsigned int                 subface_no) const;
 
   /**
+   * Return an ArrayView of the possible ways (e.g., RefinementChoices::CutX)
+   * in which the current ReferenceCell may be refined. This ArrayView does
+   * not include RefinementChoices::None. For example, for a tetrahedron this
+   * returns RefinementChoices::Cut49, RefinementChoices::Cut57, and
+   * RefinementChoices::Cut68 and for a triangle this returns
+   * RefinementChoices::Isotropic.
+   */
+  ArrayView<const RefinementChoice<dim>>
+  refinement_choices() const;
+
+  /**
+   * Return an array index, starting at zero, for @p refinement_choice. This
+   * is the position of @p refinement_choice in the array returned by
+   * refinement_choices() and is useful for storing data which depends on how
+   * a cell is refined (e.g., prolongation and restriction matrices).
+   *
+   * @p refinement_choice must be compatible with the current cell (see
+   * is_compatible_with()) and may not be RefinementChoices::None.
+   */
+  unsigned int
+  refinement_choice_index(const RefinementChoice<dim> &refinement_choice) const;
+
+  /**
    * Return an ArrayView of the possible refinements (e.g.,
    * `RefinementPossibilities<2>::cut_x`) of the current ReferenceCell. This
    * ArrayView will not include `RefinementPossibilities<dim>::no_refinement`:
    * instead, for elements which do not yet support refinement (e.g.,
    * ReferenceCell<dim>::Pyramid) the ArrayView will be empty.
+   *
+   * @deprecated Use refinement_choices() instead.
    */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT("Use refinement_choices() instead.")
   ArrayView<const RefinementCase<dim>>
   refinement_cases() const;
 
@@ -528,6 +539,92 @@ public:
     const unsigned int                 face,
     const unsigned int                 subface,
     const types::geometric_orientation combined_orientation) const;
+
+  /**
+   * Same as above, but for a cell refined with @p cell_refinement_choice
+   * whose face @p face_no is refined with @p face_refinement_choice. The face
+   * refinement may be finer than the one induced by the cell's refinement
+   * (e.g., if a neighbor is refined): in that case @p subface refers to the
+   * finer refinement of the face and the returned child is the one which
+   * contains that subface.
+   *
+   * This is the equivalent of GeometryInfo::child_cell_on_face().
+   *
+   * @note Faces of one-dimensional cells (i.e., vertices) cannot be
+   * refined, so this function may only be called for dim > 1.
+   */
+  unsigned int
+  child_cell_on_face(
+    const unsigned int                 face_no,
+    const unsigned int                 subface,
+    const types::geometric_orientation combined_orientation,
+    const RefinementChoice<dim>       &cell_refinement_choice,
+    const RefinementChoice<dim - 1>   &face_refinement_choice) const;
+
+  /**
+   * Return the refinement of face @p face_no created by refining the current
+   * cell with @p cell_refinement_choice. The face's orientation relative to
+   * the cell is given by @p combined_orientation.
+   *
+   * Faces of cells which are refined isotropically (including the three
+   * tetrahedral refinements RefinementChoices::Cut49,
+   * RefinementChoices::Cut57, and RefinementChoices::Cut68) are refined
+   * isotropically.
+   *
+   * This is the equivalent of GeometryInfo::face_refinement_case().
+   *
+   * @note Faces of one-dimensional cells (i.e., vertices) cannot be
+   * refined, so this function may only be called for dim > 1.
+   */
+  RefinementChoice<dim - 1>
+  face_refinement_choice(
+    const RefinementChoice<dim>       &cell_refinement_choice,
+    const unsigned int                 face_no,
+    const types::geometric_orientation combined_orientation) const;
+
+  /**
+   * Return the minimal refinement of the current cell which refines face
+   * @p face_no (with orientation @p combined_orientation) at least with
+   * @p face_refinement_choice.
+   *
+   * @note Since a tetrahedron can be refined in three distinct ways, this
+   * function is not defined for tetrahedra.
+   *
+   * This is the equivalent of
+   * GeometryInfo::min_cell_refinement_case_for_face_refinement().
+   *
+   * @note Faces of one-dimensional cells (i.e., vertices) cannot be
+   * refined, so this function may only be called for dim > 1.
+   */
+  RefinementChoice<dim>
+  min_cell_refinement_choice_for_face_refinement(
+    const RefinementChoice<dim - 1>   &face_refinement_choice,
+    const unsigned int                 face_no,
+    const types::geometric_orientation combined_orientation) const;
+
+  /**
+   * Return the refinement of line @p line_no created by refining the current
+   * cell with @p cell_refinement_choice.
+   *
+   * This is the equivalent of GeometryInfo::line_refinement_case().
+   */
+  RefinementChoice<1>
+  line_refinement_choice(const RefinementChoice<dim> &cell_refinement_choice,
+                         const unsigned int           line_no) const;
+
+  /**
+   * Return the minimal refinement of the current cell which refines line
+   * @p line_no.
+   *
+   * @note Since a tetrahedron can be refined in three distinct ways, this
+   * function is not defined for tetrahedra.
+   *
+   * This is the equivalent of
+   * GeometryInfo::min_cell_refinement_case_for_line_refinement().
+   */
+  RefinementChoice<dim>
+  min_cell_refinement_choice_for_line_refinement(
+    const unsigned int line_no) const;
 
   /**
    * For a given vertex in a cell, return a pair of a face index and a
@@ -670,9 +767,25 @@ public:
    *
    * @param[in] subface_vertex_no Index of the vertex within the subface.
    *
-   * @param[in] face_refinement_case The way in which the current face is
+   * @param[in] face_refinement_choice The way in which the current face is
    * refined.
    */
+  Point<dim>
+  subface_vertex_location(
+    const unsigned int               face_no,
+    const unsigned int               subface_no,
+    const unsigned int               subface_vertex_no,
+    const RefinementChoice<dim - 1> &face_refinement_choice) const;
+
+  /**
+   * Same as above, but with the refinement of the face given by a
+   * RefinementCase.
+   *
+   * @deprecated Use the version of this function which takes a
+   * RefinementChoice instead.
+   */
+  DEAL_II_DEPRECATED_EARLY_WITH_COMMENT(
+    "Use the version of this function which takes a RefinementChoice instead.")
   Point<dim>
   subface_vertex_location(
     const unsigned int            face_no,
@@ -2937,6 +3050,103 @@ ReferenceCell<dim>::line_indices() const
 {
   return std_cxx20::ranges::iota_view<unsigned int, unsigned int>(0U,
                                                                   n_lines());
+}
+
+
+
+template <int dim>
+inline ArrayView<const RefinementChoice<dim>>
+ReferenceCell<dim>::refinement_choices() const
+{
+  Assert(*this != ReferenceCells::Invalid<dim>, ExcNotImplemented());
+
+  if constexpr (dim == 0 || dim == 1)
+    {
+      // Like equivalent_refinement_choice(), to better enable generic
+      // programming, return a value implying vertices can be refined since 1d
+      // Triangulations can be refined.
+      static constexpr std::array<RefinementChoice<dim>, 1> choices{
+        {RefinementChoices::Isotropic<dim>}};
+      return make_array_view(choices);
+    }
+  else if constexpr (dim == 2)
+    {
+      switch (this->kind)
+        {
+          case ReferenceCells::Triangle:
+            {
+              static constexpr std::array<RefinementChoice<2>, 1> choices{
+                {RefinementChoices::Isotropic<2>}};
+              return make_array_view(choices);
+            }
+          case ReferenceCells::Quadrilateral:
+            {
+              static constexpr std::array<RefinementChoice<2>, 3> choices{
+                {RefinementChoices::CutX<2>,
+                 RefinementChoices::CutY<2>,
+                 RefinementChoices::Isotropic<2>}};
+              return make_array_view(choices);
+            }
+        }
+    }
+  else if constexpr (dim == 3)
+    {
+      switch (this->kind)
+        {
+          case ReferenceCells::Tetrahedron:
+            {
+              static constexpr std::array<RefinementChoice<3>, 3> choices{
+                {RefinementChoices::Cut49<3>,
+                 RefinementChoices::Cut57<3>,
+                 RefinementChoices::Cut68<3>}};
+              return make_array_view(choices);
+            }
+          case ReferenceCells::Pyramid:
+          case ReferenceCells::Wedge:
+            {
+              static constexpr std::array<RefinementChoice<3>, 1> choices{
+                {RefinementChoices::Isotropic<3>}};
+              return make_array_view(choices);
+            }
+          case ReferenceCells::Hexahedron:
+            {
+              static constexpr std::array<RefinementChoice<3>, 7> choices{
+                {RefinementChoices::CutX<3>,
+                 RefinementChoices::CutY<3>,
+                 RefinementChoices::CutXY<3>,
+                 RefinementChoices::CutZ<3>,
+                 RefinementChoices::CutXZ<3>,
+                 RefinementChoices::CutYZ<3>,
+                 RefinementChoices::Isotropic<3>}};
+              return make_array_view(choices);
+            }
+        }
+    }
+
+  DEAL_II_NOT_IMPLEMENTED();
+  return ArrayView<const RefinementChoice<dim>>();
+}
+
+
+
+template <int dim>
+inline unsigned int
+ReferenceCell<dim>::refinement_choice_index(
+  const RefinementChoice<dim> &refinement_choice) const
+{
+  Assert(refinement_choice != RefinementChoices::None<dim>,
+         ExcMessage("RefinementChoices::None does not have an index."));
+  Assert(is_compatible_with(refinement_choice),
+         ExcMessage("The given RefinementChoice is not valid for this "
+                    "ReferenceCell."));
+
+  const auto choices = refinement_choices();
+  for (unsigned int i = 0; i < choices.size(); ++i)
+    if (choices[i] == refinement_choice)
+      return i;
+
+  DEAL_II_ASSERT_UNREACHABLE();
+  return numbers::invalid_unsigned_int;
 }
 
 
