@@ -273,6 +273,28 @@ namespace LinearAlgebra
 
 
 
+    template <typename Number, typename MemorySpace>
+    void
+    PreconditionIdentity<Number, MemorySpace>::vmult(
+      Vector<Number, MemorySpace>       &dst,
+      const Vector<Number, MemorySpace> &src) const
+    {
+      dst = src;
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    void
+    PreconditionIdentity<Number, MemorySpace>::Tvmult(
+      Vector<Number, MemorySpace>       &dst,
+      const Vector<Number, MemorySpace> &src) const
+    {
+      dst = src;
+    }
+
+
+
     /* ---------------------- PreconditionIfpackBase ------------------------ */
     template <typename Number, typename MemorySpace>
     PreconditionIfpackBase<Number, MemorySpace>::PreconditionIfpackBase(

@@ -231,6 +231,25 @@ namespace LinearAlgebra
        */
       void
       initialize(const SparseMatrix<Number, MemorySpace> &A);
+
+      /**
+       * Copy @p src into @p dst. This does not require initialize() to have
+       * been called.
+       */
+      void
+      vmult(Vector<Number, MemorySpace>       &dst,
+            const Vector<Number, MemorySpace> &src) const override;
+
+      /**
+       * Copy @p src into @p dst. This does not require initialize() to have
+       * been called.
+       */
+      void
+      Tvmult(Vector<Number, MemorySpace>       &dst,
+             const Vector<Number, MemorySpace> &src) const override;
+
+      using PreconditionBase<Number, MemorySpace>::vmult;
+      using PreconditionBase<Number, MemorySpace>::Tvmult;
     };
 
 
