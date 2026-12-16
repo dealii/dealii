@@ -425,6 +425,21 @@ namespace LinearAlgebra
         const ArrayView<Number> &elements) const override;
 
       /**
+       * Instead of getting individual elements of a vector via operator(),
+       * this function allows getting a whole set of elements at once. The
+       * indices of the elements are obtained by dereferencing all elements
+       * of the iterator range provided by the first two arguments, and the
+       * vector values are put into memory locations obtained by dereferencing
+       * a range of iterators starting at the location pointed to by the third
+       * argument.
+       */
+      template <typename ForwardIterator, typename OutputIterator>
+      void
+      extract_subvector_to(ForwardIterator       indices_begin,
+                           const ForwardIterator indices_end,
+                           OutputIterator        values_begin) const;
+
+      /**
        * Copy function. This function takes a Vector and copies all the
        * elements. The Vector will have the same parallel distribution as @p
        * V.
@@ -1558,6 +1573,24 @@ namespace LinearAlgebra
     {
       return internal::VectorReference(*this, index);
     }
+
+    template <typename Number, typename MemorySpace>
+    template <typename ForwardIterator, typename OutputIterator>
+    inline void
+    Vector<Number, MemorySpace>::extract_subvector_to(
+      ForwardIterator       indices_begin,
+      const ForwardIterator indices_end,
+      OutputIterator        values_begin) const
+    {
+      while (indices_begin != indices_end)
+        {
+          *values_begin = operator()(*indices_begin);
+          ++indices_begin;
+          ++values_begin;
+        }
+    }
+
+
 
     template <typename Number, typename MemorySpace>
     inline internal::VectorReference<Number, MemorySpace>
