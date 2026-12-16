@@ -80,6 +80,14 @@ IndexSet::IndexSet(
   compress();
 }
 
+
+
+template <typename NodeType>
+IndexSet::IndexSet(
+  const Tpetra::Map<int, types::signed_global_dof_index, NodeType> &map)
+  : IndexSet(Teuchos::rcpFromRef(map))
+{}
+
 #  endif // DEAL_II_TRILINOS_WITH_TPETRA
 
 
@@ -1214,6 +1222,22 @@ template IndexSet::IndexSet(
     int,
     types::signed_global_dof_index,
     LinearAlgebra::TpetraWrappers::TpetraTypes::NodeType<MemorySpace::Default>>>
+    &);
+#      endif
+
+template IndexSet::IndexSet(
+  const Tpetra::Map<
+    int,
+    types::signed_global_dof_index,
+    LinearAlgebra::TpetraWrappers::TpetraTypes::NodeType<MemorySpace::Host>> &);
+
+#      if defined(KOKKOS_ENABLE_CUDA) || defined(KOKKOS_ENABLE_HIP) || \
+        defined(KOKKOS_ENABLE_SYCL)
+template IndexSet::IndexSet(
+  const Tpetra::Map<
+    int,
+    types::signed_global_dof_index,
+    LinearAlgebra::TpetraWrappers::TpetraTypes::NodeType<MemorySpace::Default>>
     &);
 #      endif
 
