@@ -794,6 +794,25 @@ namespace LinearAlgebra
     template <typename Number, typename MemorySpace>
     void
     SparseMatrix<Number, MemorySpace>::reinit(
+      const dealii::SparseMatrix<Number> &dealii_sparse_matrix,
+      const double                        drop_tolerance,
+      const bool                          copy_values,
+      const dealii::SparsityPattern      *use_this_sparsity)
+    {
+      reinit(complete_index_set(dealii_sparse_matrix.m()),
+             complete_index_set(dealii_sparse_matrix.n()),
+             dealii_sparse_matrix,
+             MPI_COMM_SELF,
+             drop_tolerance,
+             copy_values,
+             use_this_sparsity);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    void
+    SparseMatrix<Number, MemorySpace>::reinit(
       const IndexSet                     &row_parallel_partitioning,
       const IndexSet                     &col_parallel_partitioning,
       const dealii::SparseMatrix<Number> &dealii_sparse_matrix,
