@@ -141,6 +141,10 @@ check_output(OutputType                        &output,
     }
   if constexpr (!complex)
     log_output(output);
+  // Omit the timestamp, which can change between the two writes below.
+  DataOutBase::VtkFlags flags;
+  flags.print_date_and_time = false;
+  output.set_flags(flags);
   std::ostringstream vtk;
   output.write_vtk(vtk);
   AssertThrow(vtk.str().find("ignored_") == std::string::npos,
