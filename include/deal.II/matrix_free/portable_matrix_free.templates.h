@@ -1254,7 +1254,6 @@ namespace Portable
 
     // Perform Graph coloring
     {
-      const Triangulation<dim> &tria = dof_handler_[0]->get_triangulation();
       graph.clear();
       level_graph.clear();
 
@@ -1287,24 +1286,14 @@ namespace Portable
                       // interior cells.
                       graph.resize(3, std::vector<CellFilter>());
 
-                      std::vector<bool> ghost_vertices(tria.n_vertices(),
-                                                       false);
-
-                      for (const auto &cell : tria.active_cell_iterators())
-                        if (cell->is_ghost())
-                          for (unsigned int i = 0;
-                               i < GeometryInfo<dim>::vertices_per_cell;
-                               i++)
-                            ghost_vertices[cell->vertex_index(i)] = true;
-
                       std::vector<
                         dealii::FilteredIterator<dealii::TriaActiveIterator<
                           dealii::DoFCellAccessor<dim, dim, false>>>>
                         inner_cells;
 
-                      // a cell is also at the boundary if a DoF of it is
-                      // constrained to a DoF of another process (e.g. hanging
-                      // nodes or periodicity)
+                      // a cell is at the boundary if it accesses a DoF of
+                      // another process, either directly or through a
+                      // constraint (e.g. hanging nodes or periodicity)
                       std::vector<types::global_dof_index> dof_indices;
                       const auto has_ghost_dof = [&](const CellFilter &cell) {
                         for (unsigned int c = 0; c < dof_handler_.size(); ++c)
@@ -1317,31 +1306,25 @@ namespace Portable
                               dof_cell->get_fe().n_dofs_per_cell());
                             dof_cell->get_dof_indices(dof_indices);
                             for (const auto index : dof_indices)
-                              if (constraints_[c]->can_store_line(index))
-                                if (const auto *entries =
-                                      constraints_[c]->get_constraint_entries(
-                                        index))
+                              {
+                                if (!owned_dofs.is_element(index))
+                                  return true;
+
+                                const auto *entries =
+                                  constraints_[c]->get_constraint_entries(
+                                    index);
+                                if (entries != nullptr)
                                   for (const auto &entry : *entries)
                                     if (!owned_dofs.is_element(entry.first))
                                       return true;
+                              }
                           }
                         return false;
                       };
 
                       for (auto cell = begin; cell != end; ++cell)
                         {
-                          bool ghost_vertex = false;
-
-                          for (unsigned int i = 0;
-                               i < GeometryInfo<dim>::vertices_per_cell;
-                               i++)
-                            if (ghost_vertices[cell->vertex_index(i)])
-                              {
-                                ghost_vertex = true;
-                                break;
-                              }
-
-                          if (ghost_vertex || has_ghost_dof(cell))
+                          if (has_ghost_dof(cell))
                             graph[1].emplace_back(cell);
                           else
                             inner_cells.emplace_back(cell);
