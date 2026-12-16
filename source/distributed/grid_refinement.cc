@@ -88,11 +88,9 @@ namespace
                       /* do accumulation in the correct data type: */
                       number());
 
-    double result = 0;
-    // compute the minimum on processor zero
-    const int ierr =
-      MPI_Reduce(&my_sum, &result, 1, MPI_DOUBLE, MPI_SUM, 0, mpi_communicator);
-    AssertThrowMPI(ierr);
+    const double result = Utilities::MPI::reduce<double>(my_sum,
+                                                         mpi_communicator,
+                                                         std::plus<double>());
 
     // make sure only processor zero got something
     if (Utilities::MPI::this_mpi_process(mpi_communicator) != 0)
@@ -431,16 +429,11 @@ namespace internal
                   if (criteria(i) > test_threshold)
                     my_error += criteria(i);
 
-                double total_error = 0.;
-
-                const int ierr = MPI_Reduce(&my_error,
-                                            &total_error,
-                                            1,
-                                            MPI_DOUBLE,
-                                            MPI_SUM,
-                                            root_mpi_rank,
-                                            mpi_communicator);
-                AssertThrowMPI(ierr);
+                const double total_error =
+                  Utilities::MPI::reduce<double>(my_error,
+                                                 mpi_communicator,
+                                                 std::plus<double>(),
+                                                 root_mpi_rank);
 
                 // now adjust the range. if we have too many cells, we take the
                 // upper half of the previous range, otherwise the lower half.
