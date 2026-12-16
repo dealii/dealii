@@ -101,7 +101,7 @@ pipeline
                   cd /home/dealii/build
                   cmake -G "Ninja" \
                     -D DEAL_II_CXX_FLAGS='-Werror' \
-                    -D DEAL_II_CXX_FLAGS_DEBUG='-Og' \
+                    -D DEAL_II_CXX_FLAGS_DEBUG='-Og -g0' \
                     -D DEAL_II_EARLY_DEPRECATIONS=ON \
                     -D CMAKE_BUILD_TYPE=Debug \
                     -D DEAL_II_WITH_MPI=OFF \
@@ -125,6 +125,7 @@ pipeline
               xunit tools: [CTest(pattern: '*.xml')]
               sh "cp /home/dealii/build/detailed.log $WORKSPACE/detailed-serial.log || true"
               archiveArtifacts artifacts: 'detailed-serial.log', fingerprint: true
+              sh "du -sh /home/dealii/build || true"
             }
 
             failure

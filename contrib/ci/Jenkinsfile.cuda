@@ -127,6 +127,7 @@ pipeline
               xunit tools: [CTest(pattern: '*.xml')]
               sh "cp build/detailed.log $WORKSPACE/detailed-cuda.log || true"
               archiveArtifacts artifacts: 'detailed-cuda.log', fingerprint: true
+              sh "du -sh build || true"
             }
 
             failure
