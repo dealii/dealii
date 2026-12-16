@@ -93,16 +93,6 @@ namespace
   }
 
 
-  template <int dim, int spacedim>
-  void
-  assign_1d_boundary_ids(
-    const std::vector<std::pair<Point<spacedim>, types::boundary_id>> &,
-    Triangulation<dim, spacedim> &)
-  {
-    // we shouldn't get here since boundary ids are not assigned to
-    // vertices except in 1d
-    Assert(dim != 1, ExcInternalError());
-  }
 
   /**
    * Apply each of the grid fixup routines in the correct sequence.
