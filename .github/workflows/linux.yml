@@ -38,12 +38,12 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     #
-    # The following condition only runs the workflow on 'push' or if the
-    # 'pull_request' is not a draft. This is only useful for hackathons or
-    # other situations when the CI is massively overburdened with pull
-    # requests.
+    # The following condition skips the workflow on draft 'pull_request'
+    # events when explicitly configured through a repository variable.
+    # This is only useful for hackathons or other situations when the CI
+    # is massively overburdened with pull requests.
     #
-    # if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    if: ${{ !(github.event.pull_request.draft && vars.SKIP_DRAFT_PRS == 'true') }}
 
     strategy:
       fail-fast: false
@@ -94,12 +94,12 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     #
-    # The following condition only runs the workflow on 'push' or if the
-    # 'pull_request' is not a draft. This is only useful for hackathons or
-    # other situations when the CI is massively overburdened with pull
-    # requests.
+    # The following condition skips the workflow on draft 'pull_request'
+    # events when explicitly configured through a repository variable.
+    # This is only useful for hackathons or other situations when the CI
+    # is massively overburdened with pull requests.
     #
-    # if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    if: ${{ !(github.event.pull_request.draft && vars.SKIP_DRAFT_PRS == 'true') }}
 
     strategy:
       fail-fast: false
@@ -195,12 +195,12 @@ jobs:
     runs-on: ubuntu-26.04
 
     #
-    # The following condition only runs the workflow on 'push' or if the
-    # 'pull_request' is not a draft. This is only useful for hackathons or
-    # other situations when the CI is massively overburdened with pull
-    # requests.
+    # The following condition skips the workflow on draft 'pull_request'
+    # events when explicitly configured through a repository variable.
+    # This is only useful for hackathons or other situations when the CI
+    # is massively overburdened with pull requests.
     #
-    # if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    if: ${{ !(github.event.pull_request.draft && vars.SKIP_DRAFT_PRS == 'true') }}
 
     strategy:
       fail-fast: false
@@ -267,12 +267,12 @@ jobs:
       image: intel/oneapi:2026.1.0-devel-ubuntu26.04@sha256:45de6b5bf2083179b420f01bd68781da218d6b72dcba7f1e35aa0c108526f819
 
     #
-    # The following condition only runs the workflow on 'push' or if the
-    # 'pull_request' is not a draft. This is only useful for hackathons or
-    # other situations when the CI is massively overburdened with pull
-    # requests.
+    # The following condition skips the workflow on draft 'pull_request'
+    # events when explicitly configured through a repository variable.
+    # This is only useful for hackathons or other situations when the CI
+    # is massively overburdened with pull requests.
     #
-    # if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    if: ${{ !(github.event.pull_request.draft && vars.SKIP_DRAFT_PRS == 'true') }}
 
     steps:
     - uses: actions/checkout@v7.0.1
@@ -323,12 +323,12 @@ jobs:
     runs-on: ubuntu-24.04
 
     #
-    # The following condition only runs the workflow on 'push' or if the
-    # 'pull_request' is not a draft. This is only useful for hackathons or
-    # other situations when the CI is massively overburdened with pull
-    # requests.
+    # The following condition skips the workflow on draft 'pull_request'
+    # events when explicitly configured through a repository variable.
+    # This is only useful for hackathons or other situations when the CI
+    # is massively overburdened with pull requests.
     #
-    # if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    if: ${{ !(github.event.pull_request.draft && vars.SKIP_DRAFT_PRS == 'true') }}
 
     env:
       CUDA_ROOT: /usr/local/cuda
@@ -435,12 +435,12 @@ jobs:
     runs-on: ubuntu-24.04
 
     #
-    # The following condition only runs the workflow on 'push' or if the
-    # 'pull_request' is not a draft. This is only useful for hackathons or
-    # other situations when the CI is massively overburdened with pull
-    # requests.
+    # The following condition skips the workflow on draft 'pull_request'
+    # events when explicitly configured through a repository variable.
+    # This is only useful for hackathons or other situations when the CI
+    # is massively overburdened with pull requests.
     #
-    # if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    if: ${{ !(github.event.pull_request.draft && vars.SKIP_DRAFT_PRS == 'true') }}
 
     env:
       CUDA_ROOT: /usr/local/cuda
@@ -529,12 +529,13 @@ jobs:
     container:
       image: dealii/dependencies:noble-v9.7.1@sha256:badc6aa7d57df142b58d2ea594b427336a9790903dcd052cfa7302f84f327daa
 
-    # The following condition only runs the workflow on 'push' or if the
-    # 'pull_request' is not a draft. This is only useful for hackathons or
-    # other situations when the CI is massively overburdened with pull
-    # requests.
     #
-    # if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    # The following condition skips the workflow on draft 'pull_request'
+    # events when explicitly configured through a repository variable.
+    # This is only useful for hackathons or other situations when the CI
+    # is massively overburdened with pull requests.
+    #
+    if: ${{ !(github.event.pull_request.draft && vars.SKIP_DRAFT_PRS == 'true') }}
 
     steps:
     - name: modules

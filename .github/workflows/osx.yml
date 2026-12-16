@@ -33,12 +33,12 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     #
-    # The following condition only runs the workflow on 'push' or if the
-    # 'pull_request' is not a draft. This is only useful for hackathons or
-    # other situations when the CI is massively overburdened with pull
-    # requests.
+    # The following condition skips the workflow on draft 'pull_request'
+    # events when explicitly configured through a repository variable.
+    # This is only useful for hackathons or other situations when the CI
+    # is massively overburdened with pull requests.
     #
-    # if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    if: ${{ !(github.event.pull_request.draft && vars.SKIP_DRAFT_PRS == 'true') }}
 
     strategy:
       fail-fast: false
@@ -80,12 +80,12 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     #
-    # The following condition only runs the workflow on 'push' or if the
-    # 'pull_request' is not a draft. This is only useful for hackathons or
-    # other situations when the CI is massively overburdened with pull
-    # requests.
+    # The following condition skips the workflow on draft 'pull_request'
+    # events when explicitly configured through a repository variable.
+    # This is only useful for hackathons or other situations when the CI
+    # is massively overburdened with pull requests.
     #
-    # if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    if: ${{ !(github.event.pull_request.draft && vars.SKIP_DRAFT_PRS == 'true') }}
 
     strategy:
       fail-fast: false
