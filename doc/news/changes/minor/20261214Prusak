@@ -1,0 +1,9 @@
+Fixed: Portable::MatrixFree with overlapping communication and computation
+now selects the cells at the boundary of the subdomain by their DoFs: a cell is
+put into the color of these cells if one of its DoFs is owned by another process
+or constrained to a DoF of another process, like a hanging node on the interface
+between two processes. Before, this was decided by the vertices shared with
+ghost cells, so cells with such constraints could read ghost values before they
+were updated and their contributions to ghost entries could be lost.
+<br>
+(Ivan Prusak, 2026/12/14)
