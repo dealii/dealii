@@ -1337,6 +1337,20 @@ namespace Utilities
            const std::function<T(const T &, const T &)> &combiner,
            const unsigned int                            root_process = 0);
 
+    /**
+     * A function that combines values @p local_value from all processes
+     * via a user-specified binary operation @p combiner and distributes the
+     * result back to all processes. As such this function is similar to
+     * MPI_Allreduce (if it were implemented by a global reduction followed
+     * by a broadcast step) but due to the user-specified binary operation also
+     * general object types, including ones that store variable amounts of data,
+     * can be handled.
+     */
+    template <typename T>
+    [[nodiscard]] T
+    all_reduce(const T                                      &local_value,
+               const MPI_Comm                                comm,
+               const std::function<T(const T &, const T &)> &combiner);
 
     /**
      * For each process $p$ on a communicator with $P$ processes, compute
@@ -1374,22 +1388,6 @@ namespace Utilities
       typename = std::enable_if_t<is_mpi_type<T> && std::is_arithmetic_v<T>>>
     [[nodiscard]] std::pair<T, T>
     partial_and_total_sum(const T &value, const MPI_Comm comm);
-
-    /**
-     * A function that combines values @p local_value from all processes
-     * via a user-specified binary operation @p combiner and distributes the
-     * result back to all processes. As such this function is similar to
-     * MPI_Allreduce (if it were implemented by a global reduction followed
-     * by a broadcast step) but due to the user-specified binary operation also
-     * general object types, including ones that store variable amounts of data,
-     * can be handled.
-     */
-    template <typename T>
-    [[nodiscard]] T
-    all_reduce(const T                                      &local_value,
-               const MPI_Comm                                comm,
-               const std::function<T(const T &, const T &)> &combiner);
-
 
     /**
      * A function that takes a given argument `object` and, using MPI,
