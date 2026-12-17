@@ -486,6 +486,21 @@ public:
                          const unsigned int        face_no = 0) const override;
 
   /**
+   * @copydoc FiniteElement::get_interpolation_matrix()
+   *
+   * Because FE_Nedelec uses a strictly hierarchical basis, interpolation from
+   * a lower- or equal-order FE_Nedelec element is exact hierarchical embedding
+   * via get_embedding_dofs(), while interpolation from a higher-order
+   * FE_Nedelec element truncates the higher-order hierarchical modes (matching
+   * FE_Q_Hierarchical::get_interpolation_matrix()). This preserves shared
+   * `hp` edge/face DoF identities, orientation invariance, and the discrete
+   * gradient subspace during partial `p`-coarsening.
+   */
+  void
+  get_interpolation_matrix(const FiniteElement<dim> &source,
+                           FullMatrix<double>       &matrix) const override;
+
+  /**
    * Return the matrix interpolating from a face of one element to the face of
    * the neighboring element. The size of the matrix is then
    * <tt>source.dofs_per_face</tt> times <tt>this->dofs_per_face</tt>.
@@ -584,9 +599,10 @@ public:
   clone() const override;
 
   /**
-   * For a finite element of degree larger than @p sub_degree, we return a
-   * vector which maps the numbering on an FE of degree @p sub_degree into the
-   * numbering on this element.
+   * For a finite element of degree larger than or equal to @p sub_degree,
+   * return a vector which maps the DoF numbering on an FE_Nedelec element of
+   * degree @p sub_degree into the numbering on this element (yielding the
+   * identity map when @p sub_degree equals this element's degree).
    *
    * Note that for the Nedelec element, by @p sub_degree,
    * we refer to the maximal polynomial degree (in any coordinate direction) as
