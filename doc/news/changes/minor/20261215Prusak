@@ -1,0 +1,5 @@
+Fixed: Portable::MatrixFree now resolves constraints of a DoF to one other DoF
+with weight 1, like periodicity constraints. Before, such DoFs were read and
+written as independent unknowns.
+<br>
+(Ivan Prusak, 2026/12/15)
