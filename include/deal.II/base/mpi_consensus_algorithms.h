@@ -1621,8 +1621,7 @@ namespace Utilities
             {
               // note: IBarrier seems to make problem during testing, this
               // additional Barrier seems to help
-              ierr = MPI_Barrier(comm);
-              AssertThrowMPI(ierr);
+              Utilities::MPI::barrier(comm);
             }
         }
 #  endif

@@ -2932,8 +2932,7 @@ ScaLAPACKMatrix<NumberType>::save_parallel(
 
   // before writing the state and property to file wait for
   // all processes to finish writing the matrix content to the file
-  int ierr = MPI_Barrier(tmp.grid->mpi_communicator);
-  AssertThrowMPI(ierr);
+  Utilities::MPI::barrier(tmp.grid->mpi_communicator);
 
   // only root process will write state and property to the file
   if (tmp.grid->this_mpi_process == 0)

@@ -2200,10 +2200,7 @@ namespace LinearAlgebra
 #ifdef DEAL_II_WITH_MPI
       if (partitioner->n_mpi_processes() > 1)
         for (unsigned int i = 0; i < partitioner->this_mpi_process(); ++i)
-          {
-            const int ierr = MPI_Barrier(partitioner->get_mpi_communicator());
-            AssertThrowMPI(ierr);
-          }
+          Utilities::MPI::barrier(partitioner->get_mpi_communicator());
 #endif
 
       std::vector<Number> stored_elements(allocated_size);
@@ -2244,16 +2241,12 @@ namespace LinearAlgebra
 #ifdef DEAL_II_WITH_MPI
       if (partitioner->n_mpi_processes() > 1)
         {
-          int ierr = MPI_Barrier(partitioner->get_mpi_communicator());
-          AssertThrowMPI(ierr);
+          Utilities::MPI::barrier(partitioner->get_mpi_communicator());
 
           for (unsigned int i = partitioner->this_mpi_process() + 1;
                i < partitioner->n_mpi_processes();
                i++)
-            {
-              ierr = MPI_Barrier(partitioner->get_mpi_communicator());
-              AssertThrowMPI(ierr);
-            }
+            Utilities::MPI::barrier(partitioner->get_mpi_communicator());
         }
 #endif
 

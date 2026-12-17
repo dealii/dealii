@@ -7573,8 +7573,7 @@ namespace DataOutBase
     AssertThrowMPI(ierr);
     // This barrier is necessary, because otherwise others might already write
     // while one core is still setting the size to zero.
-    ierr = MPI_Barrier(comm);
-    AssertThrowMPI(ierr);
+    Utilities::MPI::barrier(comm);
 
     // Write the two parts of the header on rank 0:
     if (my_rank == 0)
@@ -7888,8 +7887,7 @@ DataOutInterface<dim, spacedim>::write_vtu_in_parallel(
   AssertThrowMPI(ierr);
   // this barrier is necessary, because otherwise others might already write
   // while one core is still setting the size to zero.
-  ierr = MPI_Barrier(comm);
-  AssertThrowMPI(ierr);
+  Utilities::MPI::barrier(comm);
 
   ierr = Utilities::MPI::LargeCount::File_write_at_all_c(
     fh, offset, chunk.data(), chunk.size(), MPI_CHAR, MPI_STATUS_IGNORE);
@@ -9413,10 +9411,7 @@ DataOutBase::write_cf_parallel(const std::vector<Patch<dim, spacedim>> &patches,
 #else
   // Ensure that this function is always collective even if some
   // processes do not participate in writing data.
-  ScopeExit barrier_on_exit{[&comm] {
-    int ierr = MPI_Barrier(comm);
-    AssertThrowMPI(ierr);
-  }};
+  ScopeExit barrier_on_exit{[&comm] { Utilities::MPI::barrier(comm); }};
 
   // Verify that there are indeed patches to be written out. most of
   // the times, people just forget to call build_patches when there

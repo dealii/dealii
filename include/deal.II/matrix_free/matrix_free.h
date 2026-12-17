@@ -3902,11 +3902,8 @@ namespace internal
             }
 
           if (Utilities::MPI::job_supports_mpi())
-            {
-              const int ierr =
-                MPI_Barrier(matrix_free.get_task_info().communicator_sm);
-              AssertThrowMPI(ierr);
-            }
+            Utilities::MPI::barrier(
+              matrix_free.get_task_info().communicator_sm);
 #  endif
         }
     }

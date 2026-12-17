@@ -2035,8 +2035,7 @@ AlignedVector<T>::replicate_across_communicator(const MPI_Comm     communicator,
 
   // Make sure that the shared memory host has copied the data before we try to
   // access it.
-  const int ierr = MPI_Barrier(shmem_group_communicator);
-  AssertThrowMPI(ierr);
+  Utilities::MPI::barrier(shmem_group_communicator);
 
   // **** Step 7 ****
   // Finally, we need to set the pointers of this object to what we just
