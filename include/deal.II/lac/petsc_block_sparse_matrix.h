@@ -184,6 +184,39 @@ namespace PETScWrappers
 
 
       /**
+       * Reinitialize the block matrix with a PETSc MATIS matrix in each block.
+       * The overloads taking only ownership sets create AIJ blocks, which store
+       * entries by row owner. A MATIS block stores a sequential matrix on each
+       * MPI process and represents the sum of those local matrices mapped into
+       * the global block.
+       *
+       * The @p locally_owned_rows and @p locally_owned_columns sets describe
+       * the distributed row and column layouts, as in the other overloads.
+       * Each layout must be a contiguous, ascending, one-to-one partition.
+       *
+       * The @p locally_active_rows and @p locally_active_columns sets specify
+       * the local-to-global mappings for the rows and columns of each process's
+       * local matrices. These sets can overlap across processes, allowing each
+       * process to contribute entries outside its owned rows or columns.
+       *
+       * Pass one IndexSet per block row or column in the corresponding vector.
+       * Indices are numbered within each block, and @p bdsp must describe the
+       * sparsity of the local contributions in that numbering.
+       *
+       * This function is collective on @p com and requires PETSc 3.10 or later.
+       * One use is to pass an individual block to
+       * @ref PETScWrappers::PreconditionBDDC.
+       */
+      void
+      reinit(const std::vector<IndexSet>       &locally_owned_rows,
+             const std::vector<IndexSet>       &locally_active_rows,
+             const std::vector<IndexSet>       &locally_owned_columns,
+             const std::vector<IndexSet>       &locally_active_columns,
+             const BlockDynamicSparsityPattern &bdsp,
+             const MPI_Comm                     com);
+
+
+      /**
        * This method associates the PETSc Mat to the instance of the class.
        * Infers the number of blocks from A if it is of type MATNEST, otherwise
        * the block operator will only have a single block.
