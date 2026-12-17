@@ -717,23 +717,15 @@ namespace Particles
       get_next_free_particle_index();
     types::particle_index local_start_index = 0;
 
-#ifdef DEAL_II_WITH_MPI
     if (const auto parallel_triangulation =
           dynamic_cast<const parallel::TriangulationBase<dim, spacedim> *>(
             &*triangulation))
       {
-        types::particle_index particles_to_add_locally = positions.size();
-        const int             ierr                     = MPI_Scan(
-          &particles_to_add_locally,
-          &local_start_index,
-          1,
-          dealii::Utilities::MPI::mpi_type_id_for_type<types::particle_index>,
-          MPI_SUM,
+        const types::particle_index particles_to_add_locally = positions.size();
+        local_start_index = Utilities::MPI::partial_sum(
+          particles_to_add_locally,
           parallel_triangulation->get_mpi_communicator());
-        AssertThrowMPI(ierr);
-        local_start_index -= particles_to_add_locally;
       }
-#endif
 
     local_start_index += local_next_particle_index;
 
