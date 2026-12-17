@@ -267,6 +267,23 @@ namespace LinearAlgebra
        */
       void
       reinit(const SparseMatrix<Number, MemorySpace> &matrix);
+
+      /**
+       * This function initializes the Trilinos matrix using the deal.II sparse
+       * matrix and the entries stored therein. It uses a threshold to copy only
+       * elements with modulus larger than the threshold (so zeros in the
+       * deal.II matrix can be filtered away). The resulting matrix is stored
+       * completely on the calling process.
+       *
+       * The optional parameter <tt>copy_values</tt> decides whether only the
+       * sparsity structure of the input matrix should be used or the matrix
+       * entries should be copied, too.
+       */
+      void
+      reinit(const dealii::SparseMatrix<Number> &dealii_sparse_matrix,
+             const double                        drop_tolerance    = 1e-13,
+             const bool                          copy_values       = true,
+             const dealii::SparsityPattern      *use_this_sparsity = nullptr);
       /** @} */
 
       /**
