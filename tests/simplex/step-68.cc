@@ -441,7 +441,7 @@ namespace Step68
                 deallog << part.get_location() << std::endl;
               }
           }
-        MPI_Barrier(mpi_communicator);
+        Utilities::MPI::barrier(mpi_communicator);
       }
   }
 

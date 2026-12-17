@@ -104,7 +104,7 @@ test()
       }
     deallog << "Checksum: " << tr.get_checksum() << std::endl;
   }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   {
     parallel::distributed::Triangulation<dim> tr(MPI_COMM_WORLD);

@@ -114,7 +114,7 @@ main(int argc, char *argv[])
   deallog.push("2d");
   test<2>();
   deallog.pop();
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   deallog.push("3d");
   test<3>();
   deallog.pop();

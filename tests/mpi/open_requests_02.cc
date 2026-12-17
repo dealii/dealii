@@ -67,7 +67,7 @@ test2(MPI_Comm comm)
   // Check that we can use a mutex that is not static:
   Utilities::MPI::CollectiveMutex mutex;
   mutex.lock(comm);
-  MPI_Barrier(comm);
+  Utilities::MPI::barrier(comm);
   mutex.unlock(comm);
   mutex.lock(comm);
   mutex.unlock(comm);

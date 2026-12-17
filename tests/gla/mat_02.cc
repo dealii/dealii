@@ -65,7 +65,7 @@ test()
   if (local_active.is_element(1))
     mat.set(1, 1, 0.1);
 
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   mat.compress(VectorOperation::insert);
 

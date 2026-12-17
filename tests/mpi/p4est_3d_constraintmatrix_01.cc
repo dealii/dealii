@@ -82,7 +82,7 @@ test()
     cm2.print(file);
   }
 
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
 
 

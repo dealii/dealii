@@ -73,7 +73,7 @@ test()
   data_out.write_vtu_in_parallel("output.vtu",
                                  MPI_COMM_WORLD,
                                  DataOutBase::ParallelWriteMode::mpi_io);
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   if (myid == 0)
     {
