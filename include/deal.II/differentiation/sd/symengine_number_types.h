@@ -364,7 +364,7 @@ namespace Differentiation
       Expression(const Expression &rhs) = default;
 
       /**
-       * Copy constructor.
+       * Constructor from a SymEngine::Expression object.
        *
        * @note This constructor is marked as explicit to prevent any ambiguities
        * from implicit conversion when both the deal.II and SymEngine namespaces
@@ -373,7 +373,8 @@ namespace Differentiation
       explicit Expression(const SymEngine::Expression &rhs);
 
       /**
-       * Copy constructor.
+       * Constructor from a reference-counted pointer to a SymEngine::Basic
+       * object.
        *
        * This allows us to create our class straight from the results of
        * SymEngine operations. This is especially important for operations like
@@ -383,12 +384,30 @@ namespace Differentiation
       Expression(const SymEngine::RCP<const SymEngine::Basic> &rhs);
 
       /**
+       * Constructor from a reference-counted pointer to any type derived from
+       * SymEngine::Basic, e.g. the SymEngine::Boolean.
+       *
+       * Without this overload, constructing an Expression from, say, a
+       * <tt>SymEngine::RCP<const SymEngine::Boolean></tt> would be ambiguous
+       * with SymEngine versions that provide an implicit conversion from such
+       * pointers to SymEngine::Expression (0.16 and newer), since both the
+       * conversion to <tt>SymEngine::RCP<const SymEngine::Basic></tt> and to
+       * SymEngine::Expression would then be viable.
+       */
+      template <
+        typename T,
+        typename = std::enable_if_t<std::is_base_of_v<SymEngine::Basic, T> &&
+                                    !std::is_same_v<SymEngine::Basic, T>>>
+      Expression(const SymEngine::RCP<const T> &rhs);
+
+      /**
        * Move constructor.
        */
       Expression(Expression &&rhs) = default;
 
       /**
-       * Move constructor.
+       * Constructor from a reference-counted pointer to a SymEngine::Basic
+       * object, taking ownership of the pointer.
        *
        * This allows us to create our class straight from the results of
        * SymEngine operations. This is especially important for operations like
@@ -1244,6 +1263,12 @@ namespace Differentiation
       : expression(
           SymEngine::Rational::from_two_ints(*SymEngine::integer(numerator),
                                              *SymEngine::integer(denominator)))
+    {}
+
+
+    template <typename T, typename>
+    Expression::Expression(const SymEngine::RCP<const T> &rhs)
+      : expression(SymEngine::RCP<const SymEngine::Basic>(rhs))
     {}
 
 
