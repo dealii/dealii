@@ -36,15 +36,6 @@
 
 DEAL_II_NAMESPACE_OPEN
 
-namespace TrilinosWrappers
-{
-  class SparseMatrix;
-  namespace MPI
-  {
-    class SparseMatrix;
-    class Vector;
-  } // namespace MPI
-} // namespace TrilinosWrappers
 namespace PETScWrappers
 {
   namespace MPI
@@ -1435,10 +1426,11 @@ SparseDirectMUMPS::initialize_matrix(const Matrix &matrix)
       id.lrhs_loc  = n;
       id.nloc_rhs  = locally_owned_rows.n_elements();
     }
-  else if constexpr (std::is_same_v<Matrix,
-                                    TrilinosWrappers::BlockSparseMatrix> ||
-                     std::is_same_v<Matrix,
-                                    PETScWrappers::MPI::BlockSparseMatrix>)
+  else if constexpr (
+#  ifdef DEAL_II_WITH_TRILINOS
+    std::is_same_v<Matrix, TrilinosWrappers::BlockSparseMatrix> ||
+#  endif
+    std::is_same_v<Matrix, PETScWrappers::MPI::BlockSparseMatrix>)
     {
       int result;
       MPI_Comm_compare(mpi_communicator,
@@ -1448,12 +1440,9 @@ SparseDirectMUMPS::initialize_matrix(const Matrix &matrix)
                   ExcMessage("The matrix communicator must match the MUMPS "
                              "communicator."));
 
-      // extract individual block pointers and delegate to
-      // initialize_matrix_from_individual_blocks()
-      using MatrixBlockType = std::conditional_t<
-        std::is_same_v<Matrix, TrilinosWrappers::BlockSparseMatrix>,
-        TrilinosWrappers::SparseMatrix,
-        PETScWrappers::MPI::SparseMatrix>;
+      // extract individual block pointers and delegate to the
+      // initialize_matrix() function that takes individual blocks
+      using MatrixBlockType = typename Matrix::BlockType;
 
       const unsigned int n_block_rows = matrix.n_block_rows();
       const unsigned int n_block_cols = matrix.n_block_cols();
@@ -1464,9 +1453,7 @@ SparseDirectMUMPS::initialize_matrix(const Matrix &matrix)
         for (unsigned int bc = 0; bc < n_block_cols; ++bc)
           block_ptrs[br * n_block_cols + bc] = &matrix.block(br, bc);
 
-      initialize_matrix_from_individual_blocks(block_ptrs,
-                                               n_block_rows,
-                                               n_block_cols);
+      initialize_matrix(block_ptrs, n_block_rows, n_block_cols);
     }
   else
     {
@@ -1535,7 +1522,8 @@ SparseDirectMUMPS::initialize_from_individual_blocks(
   const unsigned int                          n_block_rows,
   const unsigned int                          n_block_cols)
 {
-  initialize_matrix_from_individual_blocks(blocks, n_block_rows, n_block_cols);
+  // Initialize MUMPS instance:
+  initialize_matrix(blocks, n_block_rows, n_block_cols);
 
   // Start analysis + factorization
   id.job = 4;
@@ -1546,7 +1534,7 @@ SparseDirectMUMPS::initialize_from_individual_blocks(
 
 template <class MatrixBlockType>
 void
-SparseDirectMUMPS::initialize_matrix_from_individual_blocks(
+SparseDirectMUMPS::initialize_matrix(
   const std::vector<const MatrixBlockType *> &blocks,
   const unsigned int                          n_block_rows,
   const unsigned int                          n_block_cols)
@@ -1631,13 +1619,16 @@ SparseDirectMUMPS::initialize_matrix_from_individual_blocks(
         if (block == nullptr)
           continue;
 
+#  ifdef DEAL_II_WITH_TRILINOS
         if constexpr (std::is_same_v<MatrixBlockType,
                                      TrilinosWrappers::SparseMatrix>)
           {
             total_local_non_zeros += block->trilinos_matrix().NumMyNonzeros();
           }
-        else if constexpr (std::is_same_v<MatrixBlockType,
-                                          PETScWrappers::MPI::SparseMatrix>)
+        else
+#  endif
+          if constexpr (std::is_same_v<MatrixBlockType,
+                                       PETScWrappers::MPI::SparseMatrix>)
           {
 #  ifdef DEAL_II_WITH_PETSC
             Mat &petsc_mat =
@@ -1666,13 +1657,16 @@ SparseDirectMUMPS::initialize_matrix_from_individual_blocks(
       if (first_block == nullptr)
         continue;
 
+#  ifdef DEAL_II_WITH_TRILINOS
       if constexpr (std::is_same_v<MatrixBlockType,
                                    TrilinosWrappers::SparseMatrix>)
         {
           total_local_rows += first_block->trilinos_matrix().NumMyRows();
         }
-      else if constexpr (std::is_same_v<MatrixBlockType,
-                                        PETScWrappers::MPI::SparseMatrix>)
+      else
+#  endif
+        if constexpr (std::is_same_v<MatrixBlockType,
+                                     PETScWrappers::MPI::SparseMatrix>)
         {
 #  ifdef DEAL_II_WITH_PETSC
           Mat &petsc_mat =
@@ -1690,15 +1684,16 @@ SparseDirectMUMPS::initialize_matrix_from_individual_blocks(
   a   = std::make_unique<double[]>(total_local_non_zeros);
   irhs_loc.resize(total_local_rows);
 
-  size_type n_non_zero_local = 0;
-  locally_owned_rows         = IndexSet(n);
-  size_type irhs_idx         = 0;
+  size_type n_non_zero_local          = 0;
+  locally_owned_rows                  = IndexSet(n);
+  [[maybe_unused]] size_type irhs_idx = 0;
 
   // Iterate over all blocks and fill coordinate arrays
   for (unsigned int br = 0; br < n_block_rows; ++br)
     {
-      const size_type row_offset = row_block_offset[br];
+      [[maybe_unused]] const size_type row_offset = row_block_offset[br];
 
+#  ifdef DEAL_II_WITH_TRILINOS
       if constexpr (std::is_same_v<MatrixBlockType,
                                    TrilinosWrappers::SparseMatrix>)
         {
@@ -1734,9 +1729,9 @@ SparseDirectMUMPS::initialize_matrix_from_individual_blocks(
                   double *values;
                   int    *local_cols;
                   int     ierr = trilinos_mat.ExtractMyRowView(local_row,
-                                                           num_entries,
-                                                           values,
-                                                           local_cols);
+                                                               num_entries,
+                                                               values,
+                                                               local_cols);
                   (void)ierr;
                   Assert(ierr == 0,
                          ExcMessage("Error extracting row view from Trilinos "
@@ -1763,8 +1758,10 @@ SparseDirectMUMPS::initialize_matrix_from_individual_blocks(
           for (const auto &local_row_idx : block_owned)
             irhs_loc[irhs_idx++] = row_offset + local_row_idx + 1;
         }
-      else if constexpr (std::is_same_v<MatrixBlockType,
-                                        PETScWrappers::MPI::SparseMatrix>)
+      else
+#  endif
+        if constexpr (std::is_same_v<MatrixBlockType,
+                                     PETScWrappers::MPI::SparseMatrix>)
         {
 #  ifdef DEAL_II_WITH_PETSC
           // Find the first non-null block in this row
@@ -1970,10 +1967,11 @@ SparseDirectMUMPS::vmult(VectorType &dst, const VectorType &src) const
 
       rhs.resize(0); // remove rhs again
     }
-  else if constexpr (std::is_same_v<VectorType,
-                                    TrilinosWrappers::MPI::BlockVector> ||
-                     std::is_same_v<VectorType,
-                                    PETScWrappers::MPI::BlockVector>)
+  else if constexpr (
+#  ifdef DEAL_II_WITH_TRILINOS
+    std::is_same_v<VectorType, TrilinosWrappers::MPI::BlockVector> ||
+#  endif
+    std::is_same_v<VectorType, PETScWrappers::MPI::BlockVector>)
     {
       // For block vectors, copy local data from each block into a flat
       // rhs_loc buffer.  The order must match how irhs_loc was filled in
@@ -1984,6 +1982,7 @@ SparseDirectMUMPS::vmult(VectorType &dst, const VectorType &src) const
 
       for (unsigned int b = 0; b < n_blocks; ++b)
         {
+#  ifdef DEAL_II_WITH_TRILINOS
           if constexpr (std::is_same_v<VectorType,
                                        TrilinosWrappers::MPI::BlockVector>)
             {
@@ -1991,8 +1990,10 @@ SparseDirectMUMPS::vmult(VectorType &dst, const VectorType &src) const
               for (auto it = bv.begin(); it != bv.end(); ++it)
                 local_rhs.push_back(*it);
             }
-          else if constexpr (std::is_same_v<VectorType,
-                                            PETScWrappers::MPI::BlockVector>)
+          else
+#  endif
+            if constexpr (std::is_same_v<VectorType,
+                                         PETScWrappers::MPI::BlockVector>)
             {
 #  ifdef DEAL_II_WITH_PETSC
               PetscScalar *local_array;

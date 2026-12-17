@@ -166,7 +166,7 @@ test()
   SparseDirectMUMPS Binv(data, B.get_mpi_communicator());
   Binv.initialize(B);
 
-  // same as mumps_07
+
   for (unsigned int i = 0; i < 3; ++i)
     {
       VectorType solution(locally_owned_partitioning, mpi_communicator);

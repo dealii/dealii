@@ -602,9 +602,26 @@ public:
   DeclException0(ExcInitializeAlreadyCalled);
 
   /**
-   * This function computes the LU factorization
-   * of the system's matrix <tt>matrix</tt> with the options given in the
+   * This function hands the system's matrix <tt>matrix</tt> over to MUMPS
+   * and computes its LU factorization with the options given in the
    * constructor's <tt>AdditionalData</tt>.
+   *
+   * The template argument @p Matrix can be one of the following types:
+   * - SparseMatrix<double>: The matrix is handed over to MUMPS in centralized
+   *   form, i.e., as a matrix stored on the process with rank zero of the
+   *   communicator.
+   * - TrilinosWrappers::SparseMatrix or PETScWrappers::MPI::SparseMatrix:
+   *   The matrix is handed over to MUMPS in distributed form, i.e., every
+   *   process provides the rows it locally owns.
+   * - TrilinosWrappers::BlockSparseMatrix or
+   *   PETScWrappers::MPI::BlockSparseMatrix: Block matrices whose blocks are
+   *   distributed matrices as in the previous item. The blocks are handed over
+   *   to MUMPS in distributed form, without first copying them into a single
+   *   monolithic matrix. This is the same as calling
+   *   initialize_from_individual_blocks() with pointers to all blocks of the
+   *   block matrix. In this case, vmult() and Tvmult() must then be called
+   *   with the corresponding block vector type, i.e.,
+   *   TrilinosWrappers::MPI::BlockVector or PETScWrappers::MPI::BlockVector.
    */
   template <class Matrix>
   void
@@ -614,7 +631,11 @@ public:
    * Initialize the MUMPS solver from individual block matrices. The blocks are
    * provided as a flat vector ordered row-major. In case of a 2 by 2 block
    * system, the vector must contain 4 pointers to individual sparse matrices,
-   * stored as <tt>{A,B,C,D}</tt>.
+   * stored as <tt>{A,B,C,D}</tt>. Like initialize(), this function hands the
+   * matrix over to MUMPS and then computes its LU factorization with the
+   * options given in the constructor's <tt>AdditionalData</tt>. Afterwards,
+   * vmult() and Tvmult() must be called with block vectors whose blocks match
+   * the block rows of the matrix.
    *
    * This is useful when the individual blocks have been assembled separately
    * rather than into a monolithic block matrix. The overall system must be
@@ -744,22 +765,25 @@ private:
 
   /**
    * This function initializes a MUMPS instance and hands over the system's
-   * matrix <tt>matrix</tt>.
+   * matrix <tt>matrix</tt>. It does not start the analysis and factorization
+   * of the matrix; this is done by the calling function initialize().
    */
   template <class Matrix>
   void
   initialize_matrix(const Matrix &matrix);
 
   /**
-   * This function initializes a MUMPS instance from individual block matrices
-   * stored in a row-major order. Used by initialize_from_individual_blocks().
+   * Like the previous function, but hand over a matrix given by individual
+   * blocks stored in row-major order; see initialize_from_individual_blocks()
+   * for a description of the arguments. Like the previous function, this
+   * function does not start the analysis and factorization of the matrix;
+   * this is done by the calling function initialize_from_individual_blocks().
    */
   template <class MatrixBlockType>
   void
-  initialize_matrix_from_individual_blocks(
-    const std::vector<const MatrixBlockType *> &blocks,
-    const unsigned int                          n_block_rows,
-    const unsigned int                          n_block_cols);
+  initialize_matrix(const std::vector<const MatrixBlockType *> &blocks,
+                    const unsigned int                          n_block_rows,
+                    const unsigned int                          n_block_cols);
 
   /**
    * Copy the computed solution into the solution vector.
