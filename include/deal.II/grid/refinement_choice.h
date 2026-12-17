@@ -38,9 +38,11 @@ class RefinementCase;
 /**
  * @brief Choices for isotropic tetrahedral refinement.
  *
- * Refining a tetrahedron requires adding one new internal line. There are three
- * possibilities for this line, which correspond to three distinct ways to
- * isotropically refine a tetrahedron.
+ * Unlike hypercubes, there are three valid choices for refining a tetrahedron
+ * because there are three possibilities for the required new internal line.
+ *
+ * The enumeration choices use the vertex numbers of the refined cell: e.g.,
+ * vertex 4 is the midpoint of vertices 0 and 1.
  */
 enum class IsotropicRefinementChoice : std::uint8_t
 {
@@ -49,15 +51,18 @@ enum class IsotropicRefinementChoice : std::uint8_t
    */
   isotropic_refinement = 0,
   /**
-   * Perform a cut in the along the edge (6,8).
+   * Create a new line between the average of vertices 0 and 2 (vertex 6) and
+   * the average of vertices 1 and 3 (vertex 8).
    */
   cut_tet_68 = 1,
   /**
-   * Perform a cut in the along the edge (5,7).
+   * Create a new line between the average of vertices 1 and 2 (vertex 5) and
+   * the average of vertices 0 and 3 (vertex 7).
    */
   cut_tet_57 = 2,
   /**
-   * Perform a cut in the along the edge (4,9).
+   * Create a new line between the average of vertices 0 and 1 (vertex 4) and
+   * the average of vertices 2 and 3 (vertex 9).
    */
   cut_tet_49 = 3,
 };
@@ -367,7 +372,7 @@ namespace RefinementChoices
     internal::make_refinement_choice_from_int<dim>(6);
 
   /**
-   * Refine a cell isotropically.
+   * Isotropically refine a non-tetrahedral cell.
    *
    * @note There are three distinct ways to isotropically refine a tetrahedron
    * and, as such, this RefinementChoice cannot be used with tetrahedra. Use one
@@ -380,24 +385,30 @@ namespace RefinementChoices
                                                               (1 << dim) - 1);
 
   /**
-   * Refine a Tetrahedron isotropically, with the internal line placed between
-   * the fourth and ninth vertices.
+   * Isotropically refine a tetrahedron.
+   *
+   * This RefinementChoice creates a new line between the average of vertices 0
+   * and 1 (vertex 4) and the average of vertices 2 and 3 (vertex 9).
    */
   template <int dim>
   constexpr RefinementChoice<dim> Cut49 =
     internal::make_refinement_choice_from_int<dim>(8);
 
   /**
-   * Refine a Tetrahedron isotropically, with the internal line placed between
-   * the fifth and seventh vertices.
+   * Isotropically refine a tetrahedron.
+   *
+   * This RefinementChoice creates a new line between the average of vertices 1
+   * and 2 (vertex 5) and the average of vertices 0 and 3 (vertex 7).
    */
   template <int dim>
   constexpr RefinementChoice<dim> Cut57 =
     internal::make_refinement_choice_from_int<dim>(9);
 
   /**
-   * Refine a Tetrahedron isotropically, with the internal line placed between
-   * the sixth and eighth vertices.
+   * Isotropically refine a tetrahedron.
+   *
+   * This RefinementChoice creates a new line between the average of vertices 0
+   * and 2 (vertex 6) and the average of vertices 1 and 3 (vertex 8).
    */
   template <int dim>
   constexpr RefinementChoice<dim> Cut68 =
