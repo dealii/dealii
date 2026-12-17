@@ -225,7 +225,8 @@ namespace numbers
    * @ref GlossInvalidValue "invalid value".
    * See there for more information.
    */
-  constexpr unsigned int invalid_unsigned_int = static_cast<unsigned int>(-1);
+  inline constexpr unsigned int invalid_unsigned_int =
+    static_cast<unsigned int>(-1);
 
   /**
    * Representation of the largest number that can be put into a size_type.
@@ -237,7 +238,7 @@ namespace numbers
    * @ref GlossInvalidValue "invalid value".
    * See there for more information.
    */
-  constexpr types::global_dof_index invalid_size_type =
+  inline constexpr types::global_dof_index invalid_size_type =
     static_cast<types::global_dof_index>(-1);
 
   /**
@@ -247,7 +248,8 @@ namespace numbers
    * @ref GlossInvalidValue "invalid value".
    * See there for more information.
    */
-  constexpr types::fe_index invalid_fe_index = static_cast<types::fe_index>(-1);
+  inline constexpr types::fe_index invalid_fe_index =
+    static_cast<types::fe_index>(-1);
 
   /**
    * An invalid value for indices of degrees of freedom.
@@ -256,7 +258,7 @@ namespace numbers
    * @ref GlossInvalidValue "invalid value".
    * See there for more information.
    */
-  constexpr types::global_dof_index invalid_dof_index =
+  inline constexpr types::global_dof_index invalid_dof_index =
     static_cast<types::global_dof_index>(-1);
 
   /**
@@ -269,7 +271,7 @@ namespace numbers
    * @ref GlossInvalidValue "invalid value".
    * See there for more information.
    */
-  constexpr types::coarse_cell_id invalid_coarse_cell_id =
+  inline constexpr types::coarse_cell_id invalid_coarse_cell_id =
     static_cast<types::coarse_cell_id>(-1);
 
   /**
@@ -281,7 +283,7 @@ namespace numbers
    * @ref GlossInvalidValue "invalid value".
    * See there for more information.
    */
-  constexpr types::material_id invalid_material_id =
+  inline constexpr types::material_id invalid_material_id =
     static_cast<types::material_id>(-1);
 
   /**
@@ -296,7 +298,7 @@ namespace numbers
    * @see
    * @ref GlossBoundaryIndicator "Glossary entry on boundary indicators"
    */
-  constexpr types::boundary_id invalid_boundary_id =
+  inline constexpr types::boundary_id invalid_boundary_id =
     static_cast<types::boundary_id>(-1);
 
   /**
@@ -316,7 +318,7 @@ namespace numbers
    * @see
    * @ref GlossBoundaryIndicator "Glossary entry on boundary indicators"
    */
-  constexpr types::boundary_id internal_face_boundary_id =
+  inline constexpr types::boundary_id internal_face_boundary_id =
     static_cast<types::boundary_id>(-1);
 
   /**
@@ -329,7 +331,7 @@ namespace numbers
    * @see
    * @ref GlossManifoldIndicator "Glossary entry on manifold indicators"
    */
-  constexpr types::manifold_id flat_manifold_id =
+  inline constexpr types::manifold_id flat_manifold_id =
     static_cast<types::manifold_id>(-1);
 
   /**
@@ -339,7 +341,7 @@ namespace numbers
    * @ref GlossCombinedOrientation "glossary"
    * for more information.
    */
-  constexpr types::geometric_orientation default_geometric_orientation =
+  inline constexpr types::geometric_orientation default_geometric_orientation =
     static_cast<types::geometric_orientation>(0b000);
 
   /**
@@ -352,7 +354,7 @@ namespace numbers
    * @ref GlossCombinedOrientation "glossary"
    * for more information.
    */
-  constexpr types::geometric_orientation reverse_line_orientation =
+  inline constexpr types::geometric_orientation reverse_line_orientation =
     static_cast<types::geometric_orientation>(0b001);
 
   /**
@@ -366,7 +368,7 @@ namespace numbers
    * @ref GlossCombinedOrientation "glossary"
    * for more information.
    */
-  constexpr types::geometric_orientation invalid_geometric_orientation =
+  inline constexpr types::geometric_orientation invalid_geometric_orientation =
     static_cast<types::geometric_orientation>(-1);
 
   /**
@@ -382,7 +384,7 @@ namespace numbers
    * @ref GlossSubdomainId "glossary"
    * for more information.
    */
-  constexpr types::subdomain_id invalid_subdomain_id =
+  inline constexpr types::subdomain_id invalid_subdomain_id =
     static_cast<types::subdomain_id>(-1);
 
   /**
@@ -403,7 +405,7 @@ namespace numbers
    * @ref GlossInvalidValue "invalid value".
    * See there for more information.
    */
-  constexpr types::subdomain_id artificial_subdomain_id =
+  inline constexpr types::subdomain_id artificial_subdomain_id =
     static_cast<types::subdomain_id>(-2);
 
   /**
@@ -412,7 +414,7 @@ namespace numbers
    * @note This is the same limit imposed by p4est, which bounds the maximum
    * level index by 30 via `P4EST_MAX_LEVEL` and `P8EST_MAX_LEVEL`.
    */
-  constexpr std::uint8_t max_n_levels = 31;
+  inline constexpr std::uint8_t max_n_levels = 31;
 } // namespace numbers
 
 DEAL_II_NAMESPACE_CLOSE

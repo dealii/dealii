@@ -81,7 +81,7 @@ namespace internal
     /**
      * Value of compressed_constraint_kind for the unconstrained case.
      */
-    constexpr compressed_constraint_kind
+    inline constexpr compressed_constraint_kind
       unconstrained_compressed_constraint_kind = 0;
 
 

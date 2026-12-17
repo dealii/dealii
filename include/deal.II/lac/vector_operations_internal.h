@@ -992,7 +992,7 @@ namespace internal
      * [first,last) into two (second part of the if branch in
      * accumulate_recursive).
      */
-    const unsigned int vector_accumulation_recursion_threshold = 128;
+    inline const unsigned int vector_accumulation_recursion_threshold = 128;
 
     template <typename Operation, typename ResultType>
     void

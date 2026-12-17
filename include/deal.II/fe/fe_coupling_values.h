@@ -1070,7 +1070,7 @@ private:
 
 namespace FEValuesViews
 {
-  RenumberingData::RenumberingData(
+  inline RenumberingData::RenumberingData(
     const unsigned int               n_inner_dofs,
     const unsigned int               n_inner_quadrature_points,
     const std::vector<unsigned int> &dof_renumbering,

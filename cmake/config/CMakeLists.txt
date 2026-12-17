@@ -57,6 +57,19 @@ else()
     )
 endif()
 
+if(DEAL_II_WITH_CXX20_MODULE)
+  #
+  # The interface unit boost.ccm includes a helper header that is not part
+  # of any file set. Install it next to boost.ccm so that downstream
+  # projects can compile the interface unit.
+  #
+  install(FILES
+    ${CMAKE_SOURCE_DIR}/module/interface_module_partitions/boost_has_result_type.h
+    DESTINATION ${DEAL_II_INCLUDE_RELDIR}/deal.II/module
+    COMPONENT library
+    )
+endif()
+
 install(EXPORT ${DEAL_II_PROJECT_CONFIG_NAME}Targets
   NAMESPACE "${DEAL_II_TARGET_NAME}::"
   DESTINATION ${DEAL_II_PROJECT_CONFIG_RELDIR}

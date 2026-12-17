@@ -40,8 +40,11 @@
 #  include <cmath>
 #  include <memory>
 
+#endif // DEAL_II_WITH_GINKGO
 
 DEAL_II_NAMESPACE_OPEN
+
+#ifdef DEAL_II_WITH_GINKGO
 
 namespace GinkgoWrappers
 {
@@ -570,6 +573,6 @@ namespace GinkgoWrappers
 } // namespace GinkgoWrappers
 
 
-DEAL_II_NAMESPACE_CLOSE
-
 #endif // DEAL_II_WITH_GINKGO
+
+DEAL_II_NAMESPACE_CLOSE

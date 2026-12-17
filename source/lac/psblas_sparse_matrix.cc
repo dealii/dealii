@@ -30,7 +30,11 @@
 
 #ifdef DEAL_II_WITH_PSBLAS
 
+#endif // DEAL_II_WITH_PSBLAS
+
 DEAL_II_NAMESPACE_OPEN
+
+#ifdef DEAL_II_WITH_PSBLAS
 
 namespace PSCToolkitWrappers
 {
@@ -752,5 +756,6 @@ namespace PSCToolkitWrappers
 
 } // namespace PSCToolkitWrappers
 
-DEAL_II_NAMESPACE_CLOSE
 #endif // DEAL_II_WITH_PSBLAS
+
+DEAL_II_NAMESPACE_CLOSE

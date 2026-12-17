@@ -54,15 +54,15 @@ using MPI_Request  = int;
 using MPI_Datatype = int;
 using MPI_Op       = int;
 
-constexpr MPI_Comm    MPI_COMM_WORLD   = 0;
-constexpr MPI_Comm    MPI_COMM_SELF    = 0;
-constexpr MPI_Comm    MPI_COMM_NULL    = 0;
-constexpr MPI_Request MPI_REQUEST_NULL = 0;
-constexpr MPI_Op      MPI_MIN          = 0;
-constexpr MPI_Op      MPI_MAX          = 0;
-constexpr MPI_Op      MPI_SUM          = 0;
-constexpr MPI_Op      MPI_LAND         = 0;
-constexpr MPI_Op      MPI_LOR          = 0;
+inline constexpr MPI_Comm    MPI_COMM_WORLD   = 0;
+inline constexpr MPI_Comm    MPI_COMM_SELF    = 0;
+inline constexpr MPI_Comm    MPI_COMM_NULL    = 0;
+inline constexpr MPI_Request MPI_REQUEST_NULL = 0;
+inline constexpr MPI_Op      MPI_MIN          = 0;
+inline constexpr MPI_Op      MPI_MAX          = 0;
+inline constexpr MPI_Op      MPI_SUM          = 0;
+inline constexpr MPI_Op      MPI_LAND         = 0;
+inline constexpr MPI_Op      MPI_LOR          = 0;
 #endif
 
 DEAL_II_NAMESPACE_CLOSE

@@ -634,7 +634,7 @@ private:
 
 namespace internal
 {
-  unsigned int
+  inline unsigned int
   PrecomputedEvaluationDataView::get_shift(const unsigned int index) const
   {
     Assert(ptrs_ptrs.size() == 0, ExcMessage("Two level CRS set up"));
@@ -647,7 +647,7 @@ namespace internal
     return ptrs[index - start];
   }
 
-  unsigned int
+  inline unsigned int
   PrecomputedEvaluationDataView::get_shift(const unsigned int cell_index,
                                            const unsigned int face_number) const
   {
@@ -666,7 +666,7 @@ namespace internal
     return ptrs[face_index];
   }
 
-  unsigned int
+  inline unsigned int
   PrecomputedEvaluationDataView::size() const
   {
     Assert(ptrs.size() > 0, ExcInternalError());
