@@ -508,12 +508,27 @@ SolutionTransfer<dim, VectorType, spacedim>::unpack_callback(
 
   // When averaging, only add to locally owned cells. The contributions of
   // all other cells are added by the processes that own them.
+  //
+  // The exception is a parallel::shared::Triangulation without artificial
+  // cells: there, every process unpacks the data of every cell and has to
+  // add on all of them. Otherwise, a vector that stores all entries on every
+  // process (such as Vector<double>) only receives the contributions of the
+  // locally owned cells, because compress() does not communicate for such a
+  // vector. A distributed vector receives the same sum from every process
+  // during compress(), and so does the valence, so their ratio is still
+  // correct.
+  const auto shared_tria =
+    dynamic_cast<const parallel::shared::Triangulation<dim, spacedim> *>(
+      &dof_handler->get_triangulation());
+  const bool add_on_all_cells =
+    shared_tria != nullptr && !shared_tria->with_artificial_cells();
+
   const auto distribute =
     [&](const Vector<typename VectorType::value_type> &local_values,
         VectorType                                    &vector) {
       if (cell->is_active())
         {
-          if (cell->is_locally_owned())
+          if (add_on_all_cells || cell->is_locally_owned())
             cell->distribute_local_to_global_by_interpolation(local_values,
                                                               vector,
                                                               fe_index);
@@ -522,7 +537,7 @@ SolutionTransfer<dim, VectorType, spacedim>::unpack_callback(
 
       const auto &fe = dof_handler->get_fe(fe_index);
       for (unsigned int c = 0; c < cell->n_children(); ++c)
-        if (cell->child(c)->is_locally_owned())
+        if (add_on_all_cells || cell->child(c)->is_locally_owned())
           {
             fe.get_prolongation_matrix(c, cell->refinement_case())
               .vmult(child_values, local_values);
