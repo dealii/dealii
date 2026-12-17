@@ -205,30 +205,14 @@ namespace LinearAlgebra
                           ExcNotImplemented());
 
               unsigned int n_align_local = ptr_aligned - ptr_unaligned;
-              std::vector<unsigned int> n_align_sm(size_sm);
-
-              ierr = MPI_Allgather(&n_align_local,
-                                   1,
-                                   MPI_UNSIGNED,
-                                   n_align_sm.data(),
-                                   1,
-                                   MPI_UNSIGNED,
-                                   comm_shared);
-              AssertThrowMPI(ierr);
+              const std::vector<unsigned int> n_align_sm =
+                Utilities::MPI::all_gather(comm_shared, n_align_local);
 
               for (unsigned int i = 0; i < size_sm; ++i)
                 others[i] += n_align_sm[i];
 
-              std::vector<unsigned int> new_alloc_sizes(size_sm);
-
-              ierr = MPI_Allgather(&new_alloc_size,
-                                   1,
-                                   MPI_UNSIGNED,
-                                   new_alloc_sizes.data(),
-                                   1,
-                                   MPI_UNSIGNED,
-                                   comm_shared);
-              AssertThrowMPI(ierr);
+              const std::vector<types::global_dof_index> new_alloc_sizes =
+                Utilities::MPI::all_gather(comm_shared, new_alloc_size);
 
               data.values_sm.resize(size_sm);
               for (unsigned int i = 0; i < size_sm; ++i)
