@@ -161,6 +161,11 @@ namespace LinearAlgebra
                     (!numbers::NumberTraits<Number>::is_complex &&
                      std::is_same_v<value_type, Number>));
 
+      //
+      // Tpetra::Vector can only wrap a view of non-const data, so a view of
+      // const values cannot be used here without copying. The preconditioner
+      // only reads from the source vector, so casting away const is safe.
+      //
       TpetraTypes::HostViewType<Number> host_src(
         reinterpret_cast<value_type *>(const_cast<Number *>(src.data())),
         src.size(),
@@ -222,6 +227,11 @@ namespace LinearAlgebra
                     (!numbers::NumberTraits<Number>::is_complex &&
                      std::is_same_v<value_type, Number>));
 
+      //
+      // Tpetra::Vector can only wrap a view of non-const data, so a view of
+      // const values cannot be used here without copying. The preconditioner
+      // only reads from the source vector, so casting away const is safe.
+      //
       TpetraTypes::HostViewType<Number> host_src(
         reinterpret_cast<value_type *>(const_cast<Number *>(src.data())),
         src.size(),
