@@ -63,6 +63,7 @@ namespace LinearAlgebra
     const TpetraTypes::LinearOperator<Number, MemorySpace> &
     PreconditionBase<Number, MemorySpace>::trilinos_operator() const
     {
+      Assert(!preconditioner.is_null(), ExcNotInitialized());
       return *preconditioner;
     }
 
@@ -81,6 +82,7 @@ namespace LinearAlgebra
     IndexSet
     PreconditionBase<Number, MemorySpace>::locally_owned_domain_indices() const
     {
+      Assert(!preconditioner.is_null(), ExcNotInitialized());
       return IndexSet(preconditioner->getDomainMap());
     }
 
@@ -90,6 +92,7 @@ namespace LinearAlgebra
     IndexSet
     PreconditionBase<Number, MemorySpace>::locally_owned_range_indices() const
     {
+      Assert(!preconditioner.is_null(), ExcNotInitialized());
       return IndexSet(preconditioner->getRangeMap());
     }
 
@@ -101,6 +104,7 @@ namespace LinearAlgebra
       Vector<Number, MemorySpace>       &dst,
       const Vector<Number, MemorySpace> &src) const
     {
+      Assert(!preconditioner.is_null(), ExcNotInitialized());
       Assert(dst.trilinos_vector().getMap()->isSameAs(
                *(preconditioner->getRangeMap())),
              ExcNonMatchingMaps("dst"));
@@ -119,6 +123,7 @@ namespace LinearAlgebra
       Vector<Number, MemorySpace>       &dst,
       const Vector<Number, MemorySpace> &src) const
     {
+      Assert(!preconditioner.is_null(), ExcNotInitialized());
       Assert(preconditioner->hasTransposeApply(), ExcTransposeNotSupported());
 
       Assert(dst.trilinos_rcp()->getMap()->isSameAs(
@@ -142,6 +147,7 @@ namespace LinearAlgebra
       dealii::Vector<Number> &dst,
       dealii::Vector<Number> &src) const
     {
+      Assert(!preconditioner.is_null(), ExcNotInitialized());
       AssertDimension(dst.size(),
                       preconditioner->getRangeMap()->getGlobalNumElements());
       AssertDimension(src.size(),
@@ -200,6 +206,7 @@ namespace LinearAlgebra
       dealii::Vector<Number> &dst,
       dealii::Vector<Number> &src) const
     {
+      Assert(!preconditioner.is_null(), ExcNotInitialized());
       AssertDimension(dst.size(),
                       preconditioner->getDomainMap()->getGlobalNumElements());
       AssertDimension(src.size(),
