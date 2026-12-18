@@ -513,30 +513,6 @@ FE_RaviartThomasNodal<dim, spacedim>::compare_for_domination(
 
 
 
-template <>
-void
-FE_RaviartThomasNodal<1, 1>::get_face_interpolation_matrix(
-  const FiniteElement<1, 1> & /*x_source_fe*/,
-  FullMatrix<double> & /*interpolation_matrix*/,
-  const unsigned int) const
-{
-  Assert(false, ExcImpossibleInDim(1));
-}
-
-
-template <>
-void
-FE_RaviartThomasNodal<1, 1>::get_subface_interpolation_matrix(
-  const FiniteElement<1, 1> & /*x_source_fe*/,
-  const unsigned int /*subface*/,
-  FullMatrix<double> & /*interpolation_matrix*/,
-  const unsigned int) const
-{
-  Assert(false, ExcImpossibleInDim(1));
-}
-
-
-
 template <int dim, int spacedim>
 void
 FE_RaviartThomasNodal<dim, spacedim>::get_face_interpolation_matrix(
@@ -544,6 +520,8 @@ FE_RaviartThomasNodal<dim, spacedim>::get_face_interpolation_matrix(
   FullMatrix<double>                 &interpolation_matrix,
   const unsigned int                  face_no) const
 {
+  Assert(dim > 1, ExcImpossibleInDim(1));
+
   // this is only implemented, if the
   // source FE is also a
   // RaviartThomasNodal element
@@ -639,6 +617,8 @@ FE_RaviartThomasNodal<dim, spacedim>::get_subface_interpolation_matrix(
   FullMatrix<double>                 &interpolation_matrix,
   const unsigned int                  face_no) const
 {
+  Assert(dim > 1, ExcImpossibleInDim(1));
+
   // this is only implemented, if the source FE is also a RaviartThomasNodal
   // element
   AssertThrow(
