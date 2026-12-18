@@ -1322,16 +1322,9 @@ namespace LinearAlgebra
       const FullMatrix<Number>     &full_matrix,
       const bool                    elide_zero_values)
     {
-      Assert(indices.size() == full_matrix.m(),
-             ExcDimensionMismatch(indices.size(), full_matrix.m()));
       Assert(full_matrix.m() == full_matrix.n(), ExcNotQuadratic());
 
-      for (size_type i = 0; i < indices.size(); ++i)
-        add(indices[i],
-            indices.size(),
-            indices.data(),
-            &full_matrix(i, 0),
-            elide_zero_values);
+      add(indices, indices, full_matrix, elide_zero_values);
     }
 
 
