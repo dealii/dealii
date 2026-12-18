@@ -17068,11 +17068,7 @@ void Triangulation<dim, spacedim>::save_attached_data(
   if (this->cell_attached_data.n_attached_data_sets > 0)
     {
       // pack attached data first
-      tria->data_serializer.pack_data(
-        tria->local_cell_relations,
-        tria->cell_attached_data.pack_callbacks_fixed,
-        tria->cell_attached_data.pack_callbacks_variable,
-        this->get_mpi_communicator());
+      this->pack_attached_data();
 
       // then store buffers in file
       tria->data_serializer.save(global_first_cell,
@@ -17092,6 +17088,22 @@ void Triangulation<dim, spacedim>::save_attached_data(
     tria->cell_attached_data.pack_callbacks_variable.clear();
   }
 }
+
+
+template <int dim, int spacedim>
+DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+void Triangulation<dim, spacedim>::pack_attached_data() const
+{
+  // cast away constness
+  auto tria = const_cast<Triangulation<dim, spacedim> *>(this);
+
+  tria->data_serializer.pack_data(
+    tria->local_cell_relations,
+    tria->cell_attached_data.pack_callbacks_fixed,
+    tria->cell_attached_data.pack_callbacks_variable,
+    this->get_mpi_communicator());
+}
+
 
 
 template <int dim, int spacedim>
