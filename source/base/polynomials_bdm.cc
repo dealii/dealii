@@ -70,9 +70,7 @@ PolynomialsBDM<dim>::evaluate(
          ExcDimensionMismatch(fourth_derivatives.size(), this->n()));
 
   // third and fourth derivatives not implemented
-  (void)third_derivatives;
   Assert(third_derivatives.empty(), ExcNotImplemented());
-  (void)fourth_derivatives;
   Assert(fourth_derivatives.empty(), ExcNotImplemented());
 
   const unsigned int n_sub = polynomial_space.n();
