@@ -318,7 +318,6 @@ KellyErrorEstimator<1, spacedim>::estimate(
 
   for (const auto &boundary_function : neumann_bc)
     {
-      (void)boundary_function;
       Assert(boundary_function.second->n_components == n_components,
              ExcInvalidBoundaryFunction(boundary_function.first,
                                         boundary_function.second->n_components,
@@ -349,7 +348,6 @@ KellyErrorEstimator<1, spacedim>::estimate(
 
   for (const auto &boundary_function : neumann_bc)
     {
-      (void)boundary_function;
       Assert(boundary_function.second->n_components == n_components,
              ExcInvalidBoundaryFunction(boundary_function.first,
                                         boundary_function.second->n_components,
