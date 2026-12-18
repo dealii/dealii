@@ -3992,7 +3992,10 @@ protected:
    * Load additional cell-attached data files all starting with the
    * base name given as fourth argument, if any was saved.
    * The first arguments are used to determine the offsets where to read
-   * buffers from.
+   * buffers from. The last argument is the communicator of the processes
+   * that read the files together: each of them reads its own range of
+   * cells. A process that reads all cells on its own has to pass
+   * MPI_COMM_SELF.
    *
    * Called by @ref load.
    */
@@ -4002,7 +4005,8 @@ protected:
                      const unsigned int local_num_cells,
                      const std::string &file_basename,
                      const unsigned int n_attached_deserialize_fixed,
-                     const unsigned int n_attached_deserialize_variable);
+                     const unsigned int n_attached_deserialize_variable,
+                     const MPI_Comm    &mpi_communicator);
 
   /**
    * A function to record the CellStatus of currently active cells.
