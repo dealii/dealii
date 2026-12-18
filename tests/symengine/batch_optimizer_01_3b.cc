@@ -27,6 +27,12 @@ int
 main()
 {
   initlog();
+
+  // LLVM's SLP vectorizer divides by zero in unused vector lanes, raising
+  // spurious floating point exceptions. So switch them off for this test.
+#if defined(DEBUG) && defined(DEAL_II_HAVE_FP_EXCEPTIONS)
+  fedisableexcept(FE_DIVBYZERO | FE_INVALID);
+#endif
   deallog << std::setprecision(10);
 
   const enum SD::OptimizerType     opt_method = SD::OptimizerType::llvm;
