@@ -33,6 +33,7 @@
 #  include <Tpetra_Map_def.hpp>
 
 #  include <memory>
+#  include <utility>
 
 #endif
 
@@ -50,7 +51,7 @@ namespace LinearAlgebra
       operator Number() const
       {
         // Use the read access function of the vector, which is thread-safe.
-        return static_cast<const Vector<Number, MemorySpace> &>(vector)(index);
+        return std::as_const(vector)(index);
       }
     } // namespace internal
 
@@ -65,6 +66,9 @@ namespace LinearAlgebra
                TpetraTypes::VectorType<Number, MemorySpace>>(
           Utilities::Trilinos::internal::make_rcp<TpetraTypes::MapType<
             MemorySpace>>(0, 0, Utilities::Trilinos::tpetra_comm_self())))
+      , vector_map(nullptr)
+      , nonlocal_vector_map(nullptr)
+      , element_access_data_valid(false)
     {}
 
 
@@ -77,6 +81,9 @@ namespace LinearAlgebra
       , vector(Utilities::Trilinos::internal::make_rcp<
                TpetraTypes::VectorType<Number, MemorySpace>>(*V.vector,
                                                              Teuchos::Copy))
+      , vector_map(nullptr)
+      , nonlocal_vector_map(nullptr)
+      , element_access_data_valid(false)
     {
       if (!V.nonlocal_vector.is_null())
         {
@@ -100,6 +107,9 @@ namespace LinearAlgebra
       , has_ghost(V->getMap()->isOneToOne() == false)
       , last_action(VectorOperation::unknown)
       , vector(V)
+      , vector_map(nullptr)
+      , nonlocal_vector_map(nullptr)
+      , element_access_data_valid(false)
     {
       // If there are ghost entries, we do not know which process owns which
       // entries. Assume no one owns any entries, which will allow read access,
@@ -128,6 +138,9 @@ namespace LinearAlgebra
                                         const MPI_Comm  communicator,
                                         const bool      vector_writable)
       : last_action(VectorOperation::unknown)
+      , vector_map(nullptr)
+      , nonlocal_vector_map(nullptr)
+      , element_access_data_valid(false)
     {
       local_entries = locally_owned_entries;
       compressed    = true;

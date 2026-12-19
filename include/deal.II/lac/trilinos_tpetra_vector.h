@@ -1268,7 +1268,7 @@ namespace LinearAlgebra
        *
        * This pointer is only valid if @p element_access_data_valid is true.
        */
-      mutable const TpetraTypes::MapType<MemorySpace> *vector_map = nullptr;
+      mutable const TpetraTypes::MapType<MemorySpace> *vector_map;
 
       /**
        * A non-owning pointer to the map of @p nonlocal_vector, or nullptr if
@@ -1277,8 +1277,7 @@ namespace LinearAlgebra
        *
        * This pointer is only valid if @p element_access_data_valid is true.
        */
-      mutable const TpetraTypes::MapType<MemorySpace> *nonlocal_vector_map =
-        nullptr;
+      mutable const TpetraTypes::MapType<MemorySpace> *nonlocal_vector_map;
 
       /**
        * A flag indicating whether @p vector_1d_view, @p vector_map,
@@ -1286,7 +1285,7 @@ namespace LinearAlgebra
        * up for element-wise access. See prepare_element_access() and
        * invalidate_element_access_data().
        */
-      mutable std::atomic<bool> element_access_data_valid{false};
+      mutable std::atomic<bool> element_access_data_valid;
 
       /**
        * A lock that ensures thread-safety for relevant functions. It is
@@ -1482,7 +1481,7 @@ namespace LinearAlgebra
                (operation == VectorOperation::insert),
              ExcInternalError());
 
-      VectorOperation::values previous_action =
+      const VectorOperation::values previous_action =
         last_action.load(std::memory_order_relaxed);
 
       // Return early if there is nothing to do. This way, threads that write
@@ -1494,25 +1493,27 @@ namespace LinearAlgebra
 
       if (nonlocal_vector.is_null())
         {
-          // Without a nonlocal vector, add and insert operations can be
-          // mixed. Like in the serial case, just record the last operation.
+          // Without a nonlocal vector, we never have a need to exchange
+          // information with other processes. As a consequence, everything is
+          // local and it is ok to mix add and insert operations. Like in the
+          // serial case, just record the last operation.
           last_action.store(operation, std::memory_order_relaxed);
         }
       else
         {
-          // With a nonlocal vector, all operations between two calls to
-          // compress() have to agree. Only set the operation if none was
-          // recorded yet. If another thread recorded a different operation
-          // in the meantime, previous_action is updated to that operation
-          // and the assertion below triggers.
-          if (previous_action == VectorOperation::unknown)
-            last_action.compare_exchange_strong(previous_action,
-                                                operation,
-                                                std::memory_order_relaxed);
+          // Only the first thread after compress() records the operation.
+          // If last_action is unknown, replace it with operation and return.
+          VectorOperation::values expected_action = VectorOperation::unknown;
+          if (last_action.compare_exchange_strong(expected_action,
+                                                  operation,
+                                                  std::memory_order_relaxed))
+            return;
 
+          // On failure (last_action is not unknown), compare_exchange_strong
+          // writes the operation that was already recorded into
+          // expected_action. It must match our new operation.
           Assert(
-            (previous_action == VectorOperation::unknown) ||
-              (previous_action == operation),
+            expected_action == operation,
             ExcMessage(
               "Cannot mix add and insert operations on a Tpetra vector "
               "with non-locally owned entries without calling compress() in between."));
