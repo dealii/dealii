@@ -770,8 +770,7 @@ namespace internal
           AssertThrowMPI(ierr);
           // this barrier is necessary, because otherwise others might already
           // write while one core is still setting the size to zero.
-          ierr = MPI_Barrier(mpi_communicator);
-          AssertThrowMPI(ierr);
+          Utilities::MPI::barrier(mpi_communicator);
           ierr = MPI_Info_free(&info);
           AssertThrowMPI(ierr);
           // ------------------
@@ -841,8 +840,7 @@ namespace internal
             AssertThrowMPI(ierr);
             // this barrier is necessary, because otherwise others might already
             // write while one core is still setting the size to zero.
-            ierr = MPI_Barrier(mpi_communicator);
-            AssertThrowMPI(ierr);
+            Utilities::MPI::barrier(mpi_communicator);
             ierr = MPI_Info_free(&info);
             AssertThrowMPI(ierr);
 

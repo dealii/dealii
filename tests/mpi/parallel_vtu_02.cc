@@ -80,7 +80,7 @@ test()
     "output.vtu",
     MPI_COMM_WORLD,
     DataOutBase::ParallelWriteMode::send_to_rank_0);
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)
     {

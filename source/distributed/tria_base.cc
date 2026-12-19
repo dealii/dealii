@@ -236,8 +236,7 @@ namespace parallel
             // Check that level_ghost_owners is symmetric by sending a message
             // to everyone
             {
-              int ierr = MPI_Barrier(this->mpi_communicator);
-              AssertThrowMPI(ierr);
+              Utilities::MPI::barrier(this->mpi_communicator);
 
               const int mpi_tag = Utilities::MPI::internal::Tags::
                 triangulation_base_fill_level_ghost_owners;
@@ -250,13 +249,13 @@ namespace parallel
 
               for (const auto &it : this->number_cache.level_ghost_owners)
                 {
-                  ierr = MPI_Isend(&dummy,
-                                   1,
-                                   MPI_UNSIGNED,
-                                   it,
-                                   mpi_tag,
-                                   this->mpi_communicator,
-                                   &requests[req_counter]);
+                  const int ierr = MPI_Isend(&dummy,
+                                             1,
+                                             MPI_UNSIGNED,
+                                             it,
+                                             mpi_tag,
+                                             this->mpi_communicator,
+                                             &requests[req_counter]);
                   AssertThrowMPI(ierr);
                   ++req_counter;
                 }
@@ -264,26 +263,25 @@ namespace parallel
               for (const auto &it : this->number_cache.level_ghost_owners)
                 {
                   unsigned int dummy;
-                  ierr = MPI_Recv(&dummy,
-                                  1,
-                                  MPI_UNSIGNED,
-                                  it,
-                                  mpi_tag,
-                                  this->mpi_communicator,
-                                  MPI_STATUS_IGNORE);
+                  const int    ierr = MPI_Recv(&dummy,
+                                               1,
+                                               MPI_UNSIGNED,
+                                               it,
+                                               mpi_tag,
+                                               this->mpi_communicator,
+                                               MPI_STATUS_IGNORE);
                   AssertThrowMPI(ierr);
                 }
 
               if (requests.size() > 0)
                 {
-                  ierr = MPI_Waitall(requests.size(),
-                                     requests.data(),
-                                     MPI_STATUSES_IGNORE);
+                  const int ierr = MPI_Waitall(requests.size(),
+                                               requests.data(),
+                                               MPI_STATUSES_IGNORE);
                   AssertThrowMPI(ierr);
                 }
 
-              ierr = MPI_Barrier(this->mpi_communicator);
-              AssertThrowMPI(ierr);
+              Utilities::MPI::barrier(this->mpi_communicator);
             }
           }
 

@@ -687,7 +687,7 @@ namespace Step68
     if (Utilities::MPI::this_mpi_process(mpi_communicator) == 0)
       deallog << "Particles location" << std::endl;
 
-    MPI_Barrier(mpi_communicator);
+    Utilities::MPI::barrier(mpi_communicator);
 
     for (unsigned int proc = 0;
          proc < Utilities::MPI::n_mpi_processes(mpi_communicator);
@@ -700,7 +700,7 @@ namespace Step68
                 deallog << part.get_location() << std::endl;
               }
           }
-        MPI_Barrier(mpi_communicator);
+        Utilities::MPI::barrier(mpi_communicator);
       }
   }
 

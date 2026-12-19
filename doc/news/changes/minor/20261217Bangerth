@@ -1,0 +1,3 @@
+New: Added Utilities::MPI::barrier() as a wrapper around MPI_Barrier().
+<br>
+(Wolfgang Bangerth, 2026/12/17)

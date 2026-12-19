@@ -93,7 +93,7 @@ test()
       catch (...)
         {}
 
-      MPI_Barrier(MPI_COMM_WORLD);
+      Utilities::MPI::barrier(MPI_COMM_WORLD);
 
       if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == 0)
         deallog << *point_iterator << " OK" << std::endl;

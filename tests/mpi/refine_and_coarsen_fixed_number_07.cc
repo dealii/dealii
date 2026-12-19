@@ -131,7 +131,7 @@ main(int argc, char *argv[])
     else
       test(max_n_cell_ratio);
   }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
 
   // cell number already exceeded maximal cell number limit
@@ -147,7 +147,7 @@ main(int argc, char *argv[])
     else
       test(max_n_cell_ratio);
   }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
 
   // test non-effective maximal cell number limit

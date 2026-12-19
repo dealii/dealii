@@ -153,7 +153,7 @@ namespace Step40
     locally_relevant_dofs =
       DoFTools::extract_locally_relevant_dofs(dof_handler);
 
-    MPI_Barrier(mpi_communicator);
+    Utilities::MPI::barrier(mpi_communicator);
 
     locally_relevant_solution.reinit(locally_owned_dofs,
                                      locally_relevant_dofs,

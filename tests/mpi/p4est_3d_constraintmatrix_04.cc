@@ -87,7 +87,7 @@ test()
   file << "My active dofs: ";
   locally_active.print(file);
   file << std::endl;
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   if (myid == 0)
     {

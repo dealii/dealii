@@ -108,7 +108,7 @@ test()
     }
   if (myid == 0)
     deallog << "Initial set and ghost update OK" << std::endl;
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   // now swap v1 and v0
   v0.swap(v1);

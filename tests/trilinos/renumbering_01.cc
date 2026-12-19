@@ -169,7 +169,7 @@ main(int argc, char *argv[])
   MPILogInitAll                    log;
 
   Test test1(false);
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   Test test2(true);
 
   return 0;

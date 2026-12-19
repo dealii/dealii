@@ -312,7 +312,7 @@ periodicity_tests<dim>::check_periodicity()
                 }
             }
         }
-      MPI_Barrier(mpi_comm);
+      Utilities::MPI::barrier(mpi_comm);
     }
 }
 

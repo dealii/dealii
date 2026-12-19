@@ -62,7 +62,7 @@ test()
     tria.save("file");
 
     // make sure no processor is hanging
-    MPI_Barrier(MPI_COMM_WORLD);
+    Utilities::MPI::barrier(MPI_COMM_WORLD);
   }
 
   {
@@ -92,7 +92,7 @@ test()
                 << std::endl;
 
     // make sure no processor is hanging
-    MPI_Barrier(MPI_COMM_WORLD);
+    Utilities::MPI::barrier(MPI_COMM_WORLD);
   }
 
   deallog << "OK" << std::endl;

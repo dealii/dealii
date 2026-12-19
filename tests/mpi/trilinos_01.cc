@@ -47,7 +47,7 @@ test()
   TrilinosWrappers::MPI::Vector v_tmp(local_relevant, MPI_COMM_WORLD);
 
   // only one CPU checks has_ghost_elements()
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     {
       deallog << v_tmp.has_ghost_elements() << std::endl;
@@ -74,7 +74,7 @@ test()
     }
 
 
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   deallog << v_tmp.has_ghost_elements() << std::endl;
 

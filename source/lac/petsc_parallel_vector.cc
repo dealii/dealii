@@ -399,8 +399,7 @@ namespace PETScWrappers
            i < Utilities::MPI::n_mpi_processes(communicator);
            i++)
         {
-          const int mpi_ierr = MPI_Barrier(communicator);
-          AssertThrowMPI(mpi_ierr);
+          Utilities::MPI::barrier(communicator);
 
           if (i == Utilities::MPI::this_mpi_process(communicator))
             {

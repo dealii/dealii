@@ -523,9 +523,9 @@ namespace Step50
         deallog << "   Number of active cells:       "
                 << triangulation.n_global_active_cells() << std::endl;
 
-        MPI_Barrier(MPI_COMM_WORLD);
+        Utilities::MPI::barrier(MPI_COMM_WORLD);
         setup_system();
-        MPI_Barrier(MPI_COMM_WORLD);
+        Utilities::MPI::barrier(MPI_COMM_WORLD);
 
         deallog << "   Number of degrees of freedom: "
                 << mg_dof_handler.n_dofs() << " (by level: ";
@@ -534,11 +534,11 @@ namespace Step50
                   << (level == triangulation.n_levels() - 1 ? ")" : ", ");
         deallog << std::endl;
 
-        MPI_Barrier(MPI_COMM_WORLD);
+        Utilities::MPI::barrier(MPI_COMM_WORLD);
         assemble_system();
-        MPI_Barrier(MPI_COMM_WORLD);
+        Utilities::MPI::barrier(MPI_COMM_WORLD);
         assemble_multigrid();
-        MPI_Barrier(MPI_COMM_WORLD);
+        Utilities::MPI::barrier(MPI_COMM_WORLD);
         solve();
       }
   }

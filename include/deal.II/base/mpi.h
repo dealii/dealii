@@ -1521,6 +1521,16 @@ namespace Utilities
     std::set<T>
     compute_set_union(const std::set<T> &set, const MPI_Comm comm);
 
+    /**
+     * Synchronize all processes in the given
+     * @ref GlossMPICommunicator "communicator".
+     *
+     * If deal.II is not configured for use of MPI, this function does
+     * nothing.
+     */
+    void
+    barrier(const MPI_Comm mpi_communicator);
+
 
 
     /* --------------------------- inline functions ------------------------- */

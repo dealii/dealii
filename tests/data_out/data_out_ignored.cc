@@ -464,7 +464,7 @@ check_parallel_output()
   const auto pvtu_name =
     output.write_vtu_with_pvtu_record("", "selected", 0, comm, 1);
   // The writer does not synchronize the completion of all piece files.
-  MPI_Barrier(comm);
+  Utilities::MPI::barrier(comm);
 
   if (rank == 0)
     {
