@@ -289,6 +289,7 @@ test()
     using VectorType = TrilinosWrappers::MPI::Vector;
     SolverGMRES<VectorType>                solver_c(inner_control_c);
     TrilinosWrappers::PreconditionIdentity preconditioner;
+    preconditioner.initialize(stiffness_matrix);
 
     const auto shifted_matrix =
       linear_operator<VectorType>(stiffness_matrix) -

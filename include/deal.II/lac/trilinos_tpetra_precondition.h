@@ -225,7 +225,9 @@ namespace LinearAlgebra
        *
        * Note that this only needs the matrix for information on the parallel
        * distribution of the matrix and will return the original vector on
-       * <tt>vmult</tt> or <tt>Tvmult</tt>.
+       * <tt>vmult</tt> or <tt>Tvmult</tt>. As for all other preconditioners
+       * in this namespace, this function needs to be called before the
+       * preconditioner can be applied.
        *
        * @param A Matrix to base the preconditioner on.
        */
