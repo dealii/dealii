@@ -62,10 +62,12 @@
 #include <deal.II/multigrid/multigrid.h>
 
 
-// Finally some common C++ headers for in and output:
+// Finally some common C++ headers for in and output, as well as the
+// header file we need to use `MPI_COMM_WORLD`:
 #include <fstream>
 #include <iostream>
 
+#include <mpi.h>
 
 
 namespace Step66

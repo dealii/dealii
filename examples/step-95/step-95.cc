@@ -53,6 +53,9 @@
 #include <fstream>
 #include <vector>
 
+#include <mpi.h>
+
+
 // Compared to the matrix-based tutorial step-85 we need this new header for
 // precomputation of mapping information.
 #include <deal.II/non_matching/mapping_info.h>

@@ -58,6 +58,12 @@
 #include <deal.II/numerics/smoothness_estimator.h>
 #include <deal.II/numerics/vector_tools.h>
 
+#ifdef DEAL_II_WITH_MPI
+#  include <mpi.h>
+#else
+#  include <deal.II/base/mpi_stub.h>
+#endif
+
 #include <algorithm>
 #include <fstream>
 #include <iostream>

@@ -62,6 +62,17 @@
 #include <deal.II/numerics/data_out.h>
 #include <deal.II/numerics/error_estimator.h>
 
+
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+// If deal.II was configured with MPI, then we get that information from the
+// MPI header file. Otherwise, we will run on a single process only, and
+// deal.II can provide dummy declarations of types and functions.
+#ifdef DEAL_II_WITH_MPI
+#  include <mpi.h>
+#else
+#  include <deal.II/base/mpi_stub.h>
+#endif
+
 namespace Step45
 {
   using namespace dealii;

@@ -83,6 +83,10 @@ namespace LA
 #include <deal.II/fe/fe_interface_values.h>
 #include <deal.II/meshworker/mesh_loop.h>
 
+
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+#include <mpi.h>
+
 namespace Step50
 {
   using namespace dealii;
