@@ -425,6 +425,21 @@ namespace LinearAlgebra
         const ArrayView<Number> &elements) const override;
 
       /**
+       * Instead of getting individual elements of a vector via operator(),
+       * this function allows getting a whole set of elements at once. The
+       * indices of the elements are obtained by dereferencing all elements
+       * of the iterator range provided by the first two arguments, and the
+       * vector values are put into memory locations obtained by dereferencing
+       * a range of iterators starting at the location pointed to by the third
+       * argument.
+       */
+      template <typename ForwardIterator, typename OutputIterator>
+      void
+      extract_subvector_to(ForwardIterator       indices_begin,
+                           const ForwardIterator indices_end,
+                           OutputIterator        values_begin) const;
+
+      /**
        * Copy function. This function takes a Vector and copies all the
        * elements. The Vector will have the same parallel distribution as @p
        * V.
@@ -1558,6 +1573,70 @@ namespace LinearAlgebra
     {
       return internal::VectorReference(*this, index);
     }
+
+    template <typename Number, typename MemorySpace>
+    template <typename ForwardIterator, typename OutputIterator>
+    inline void
+    Vector<Number, MemorySpace>::extract_subvector_to(
+      ForwardIterator       indices_begin,
+      const ForwardIterator indices_end,
+      OutputIterator        values_begin) const
+    {
+      //
+      // Create a non-owning pointer to the vector map. This way we avoid thread
+      // safety problems with owning pointers.
+      //
+      Teuchos::Ptr<
+        const typename TpetraTypes::VectorType<Number, MemorySpace>::map_type>
+        vector_map;
+      {
+#  ifndef HAVE_TEUCHOS_THREAD_SAFE
+        // Make this part of the function thread safe
+        std::scoped_lock lock(mutex);
+#  endif
+
+        vector_map = vector->getMap().ptr();
+
+        //
+        // Make sure we have a view available to access the vector entries.
+        //
+        if (!vector_1d_view)
+          {
+            auto vector_2d_view =
+              vector->template getLocalView<Kokkos::HostSpace>(
+                Tpetra::Access::ReadWriteStruct{});
+
+            vector_1d_view = Kokkos::subview(vector_2d_view, Kokkos::ALL(), 0);
+          }
+      }
+
+      for (; indices_begin != indices_end; ++indices_begin, ++values_begin)
+        {
+          const size_type row = *indices_begin;
+          AssertIndexRange(row, vector_map->getGlobalNumElements());
+          const TrilinosWrappers::types::int_type local_row =
+            vector_map->getLocalElement(row);
+
+#  if DEAL_II_TRILINOS_VERSION_GTE(14, 0, 0)
+          Assert(local_row != Teuchos::OrdinalTraits<int>::invalid(),
+                 ExcAccessToNonLocalElement(row,
+                                            vector_map->getLocalNumElements(),
+                                            vector_map->getMinLocalIndex(),
+                                            vector_map->getMaxLocalIndex()));
+#  else
+          Assert(local_row != Teuchos::OrdinalTraits<int>::invalid(),
+                 ExcAccessToNonLocalElement(row,
+                                            vector_map->getNodeNumElements(),
+                                            vector_map->getMinLocalIndex(),
+                                            vector_map->getMaxLocalIndex()));
+#  endif
+
+          if (local_row != Teuchos::OrdinalTraits<int>::invalid())
+            *values_begin = (*vector_1d_view)(local_row);
+        }
+    }
+
+
 
     template <typename Number, typename MemorySpace>
     inline internal::VectorReference<Number, MemorySpace>

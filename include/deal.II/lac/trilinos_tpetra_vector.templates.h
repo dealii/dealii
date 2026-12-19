@@ -411,57 +411,7 @@ namespace LinearAlgebra
       const ArrayView<Number>                        &elements) const
     {
       AssertDimension(indices.size(), elements.size());
-
-      // Create a non-owning pointer to the vector map. This way we avoid thread
-      // safety problems with owning pointers.
-      Teuchos::Ptr<
-        const typename TpetraTypes::VectorType<Number, MemorySpace>::map_type>
-        vector_map;
-      {
-#  ifndef HAVE_TEUCHOS_THREAD_SAFE
-        // Make this part of the function thread safe
-        std::scoped_lock lock(mutex);
-#  endif
-
-        vector_map = vector->getMap().ptr();
-
-        // Make sure we have a view available to access the vector entries.
-        if (!vector_1d_view)
-          {
-            auto vector_2d_view =
-              vector->template getLocalView<Kokkos::HostSpace>(
-                Tpetra::Access::ReadWriteStruct{});
-
-            vector_1d_view = Kokkos::subview(vector_2d_view, Kokkos::ALL(), 0);
-          }
-      }
-
-      for (unsigned int i = 0; i < indices.size(); ++i)
-        {
-          AssertIndexRange(indices[i], vector_map->getGlobalNumElements());
-          const size_type                   row = indices[i];
-          TrilinosWrappers::types::int_type local_row =
-            vector_map->getLocalElement(row);
-
-
-#  if DEAL_II_TRILINOS_VERSION_GTE(14, 0, 0)
-          Assert(local_row != Teuchos::OrdinalTraits<int>::invalid(),
-                 ExcAccessToNonLocalElement(row,
-                                            vector_map->getLocalNumElements(),
-                                            vector_map->getMinLocalIndex(),
-                                            vector_map->getMaxLocalIndex()));
-#  else
-          Assert(local_row != Teuchos::OrdinalTraits<int>::invalid(),
-                 ExcAccessToNonLocalElement(row,
-                                            vector_map->getNodeNumElements(),
-                                            vector_map->getMinLocalIndex(),
-                                            vector_map->getMaxLocalIndex()));
-
-#  endif
-
-          if (local_row != Teuchos::OrdinalTraits<int>::invalid())
-            elements[i] = (*vector_1d_view)(local_row);
-        }
+      extract_subvector_to(indices.begin(), indices.end(), elements.begin());
     }
 
 
