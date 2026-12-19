@@ -34,11 +34,15 @@
 #endif
 
 #ifdef DEAL_II_WITH_TRILINOS
+#  include <deal.II/lac/trilinos_block_sparse_matrix.h>
+#  include <deal.II/lac/trilinos_parallel_block_vector.h>
 #  include <deal.II/lac/trilinos_sparse_matrix.h>
 #  include <deal.II/lac/trilinos_vector.h>
 #endif
 
 #ifdef DEAL_II_WITH_PETSC
+#  include <deal.II/lac/petsc_block_sparse_matrix.h>
+#  include <deal.II/lac/petsc_block_vector.h>
 #  include <deal.II/lac/petsc_sparse_matrix.h>
 #  include <deal.II/lac/petsc_vector.h>
 #endif
@@ -598,13 +602,71 @@ public:
   DeclException0(ExcInitializeAlreadyCalled);
 
   /**
-   * This function computes the LU factorization
-   * of the system's matrix <tt>matrix</tt> with the options given in the
+   * This function hands the system's matrix <tt>matrix</tt> over to MUMPS
+   * and computes its LU factorization with the options given in the
    * constructor's <tt>AdditionalData</tt>.
+   *
+   * The template argument @p Matrix can be one of the following types:
+   * - SparseMatrix<double>: The matrix is handed over to MUMPS in centralized
+   *   form, i.e., as a matrix stored on the process with rank zero of the
+   *   communicator.
+   * - TrilinosWrappers::SparseMatrix or PETScWrappers::MPI::SparseMatrix:
+   *   The matrix is handed over to MUMPS in distributed form, i.e., every
+   *   process provides the rows it locally owns.
+   * - TrilinosWrappers::BlockSparseMatrix or
+   *   PETScWrappers::MPI::BlockSparseMatrix: Block matrices whose blocks are
+   *   distributed matrices as in the previous item. The blocks are handed over
+   *   to MUMPS in distributed form, without first copying them into a single
+   *   monolithic matrix. This is the same as calling
+   *   initialize_from_individual_blocks() with pointers to all blocks of the
+   *   block matrix. In this case, vmult() and Tvmult() must then be called
+   *   with the corresponding block vector type, i.e.,
+   *   TrilinosWrappers::MPI::BlockVector or PETScWrappers::MPI::BlockVector.
    */
   template <class Matrix>
   void
   initialize(const Matrix &matrix);
+
+  /**
+   * Initialize the MUMPS solver from individual block matrices. The blocks are
+   * provided as a flat vector ordered row-major. In case of a 2 by 2 block
+   * system, the vector must contain 4 pointers to individual sparse matrices,
+   * stored as <tt>{A,B,C,D}</tt>. Like initialize(), this function hands the
+   * matrix over to MUMPS and then computes its LU factorization with the
+   * options given in the constructor's <tt>AdditionalData</tt>. Afterwards,
+   * vmult() and Tvmult() must be called with block vectors whose blocks match
+   * the block rows of the matrix.
+   *
+   * This is useful when the individual blocks have been assembled separately
+   * rather than into a monolithic block matrix. The overall system must be
+   * square, i.e. the sum of block row sizes must equal the sum of block column
+   * sizes.
+   *
+   * @p MatrixBlockType is the type of the individual sparse matrices (e.g.
+   * <tt>TrilinosWrappers::SparseMatrix</tt> or
+   * <tt>PETScWrappers::MPI::SparseMatrix</tt>).
+   *
+   * Null pointers are allowed and are treated as zero blocks. The corresponding
+   * block is simply skipped during copying information into MUMPS data
+   * structures. The block dimensions are inferred from the non-null blocks in
+   * the same row/column position.
+   *
+   * In the case of a 2 by 2 block Stokes system, the usage looks as follows:
+   * @code
+   * std::vector<const PETScWrappers::MPI::SparseMatrix *> blocks = {
+   *   &system_matrix.block(0, 0),
+   *   &system_matrix.block(0, 1),
+   *   &system_matrix.block(1, 0),
+   *   nullptr};
+   * solver.initialize_from_individual_blocks(blocks, 2, 2);
+   * @endcode
+   */
+  template <class MatrixBlockType>
+  void
+  initialize_from_individual_blocks(
+    const std::vector<const MatrixBlockType *> &blocks,
+    const unsigned int                          n_block_rows,
+    const unsigned int                          n_block_cols);
 
   /**
    * Apply the inverse of the matrix to the input vector <tt>src</tt> and store
@@ -690,12 +752,38 @@ private:
   IndexSet locally_owned_rows;
 
   /**
+   * Integer pointer array exploited by MUMPS when the input matrix is in block
+   * format (ICNTL(15)=1).
+   * blkptr[iblk] gives the 1-based index of the first variable in block iblk.
+   * The dimension of this vector is nblk+1, where nblk is the number of blocks
+   * in the matrix.
+   *
+   * @note This variable is used only if the MUMPS option ICNTL(15) is set to
+   * 1, which means that the matrix is stored in a user-provided block format.
+   */
+  std::vector<types::mumps_index> blkptr;
+
+  /**
    * This function initializes a MUMPS instance and hands over the system's
-   * matrix <tt>matrix</tt>.
+   * matrix <tt>matrix</tt>. It does not start the analysis and factorization
+   * of the matrix; this is done by the calling function initialize().
    */
   template <class Matrix>
   void
   initialize_matrix(const Matrix &matrix);
+
+  /**
+   * Like the previous function, but hand over a matrix given by individual
+   * blocks stored in row-major order; see initialize_from_individual_blocks()
+   * for a description of the arguments. Like the previous function, this
+   * function does not start the analysis and factorization of the matrix;
+   * this is done by the calling function initialize_from_individual_blocks().
+   */
+  template <class MatrixBlockType>
+  void
+  initialize_matrix(const std::vector<const MatrixBlockType *> &blocks,
+                    const unsigned int                          n_block_rows,
+                    const unsigned int                          n_block_cols);
 
   /**
    * Copy the computed solution into the solution vector.
