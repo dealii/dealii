@@ -587,4 +587,4 @@ jobs:
     - name: build deal.II
       run: |
         cd build
-        ninja --verbose dealii_module_debug
+        ninja --verbose -k0 dealii_module_debug
