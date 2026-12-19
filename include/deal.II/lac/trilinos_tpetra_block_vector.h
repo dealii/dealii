@@ -179,6 +179,19 @@ namespace LinearAlgebra
              const bool                   vector_writable = false);
 
       /**
+       * Initialize the block vector. For each block, the local range is
+       * specified by the corresponding entry in @p partitioners. For Trilinos
+       * vectors, the partitioner also determines the ghost entries if
+       * @p make_ghosted is set.
+       */
+      void
+      reinit(
+        const std::vector<std::shared_ptr<const Utilities::MPI::Partitioner>>
+                  &partitioners,
+        const bool make_ghosted    = true,
+        const bool vector_writable = false);
+
+      /**
        * Change the dimension to that of the vector <tt>V</tt>. The same
        * applies as for the other reinit() function.
        *

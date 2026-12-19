@@ -47,6 +47,12 @@
 DEAL_II_NAMESPACE_OPEN
 
 #ifdef DEAL_II_TRILINOS_WITH_TPETRA
+// Forward declaration
+namespace Utilities::MPI
+{
+  class Partitioner;
+} // namespace Utilities::MPI
+
 /**
  * Type trait indicating if a certain number type has been explicitly
  * instantiated in Tpetra. deal.II only supports those number types in Tpetra
@@ -397,6 +403,22 @@ namespace LinearAlgebra
       void
       reinit(const Vector<Number, MemorySpace> &V,
              const bool                         omit_zeroing_entries = false);
+
+      /**
+       * Initialize the vector given to the parallel partitioning described in
+       * @p partitioner using the function above.
+       *
+       * You can decide whether your vector will contain ghost elements with
+       * @p make_ghosted.
+       *
+       * The parameter @p vector_writable only has effect on ghosted vectors
+       * and is ignored for non-ghosted vectors.
+       */
+      void
+      reinit(
+        const std::shared_ptr<const Utilities::MPI::Partitioner> &partitioner,
+        const bool make_ghosted    = true,
+        const bool vector_writable = false);
 
       /**
        * Swap the contents of this vector and the other vector @p v. One could do
