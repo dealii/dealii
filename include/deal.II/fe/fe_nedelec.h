@@ -738,6 +738,15 @@ public:
   get_lexicographic_numbering(const unsigned int degree) const;
 
   /**
+   * @copydoc FiniteElement::face_to_cell_index()
+   */
+  virtual unsigned int
+  face_to_cell_index(const unsigned int                 face_dof_index,
+                     const unsigned int                 face,
+                     const types::geometric_orientation combined_orientation =
+                       numbers::default_geometric_orientation) const override;
+
+  /**
    * @copydoc FiniteElement::compare_for_domination()
    */
   virtual FiniteElementDomination::Domination
@@ -755,6 +764,14 @@ public:
   fill_shape_info(internal::MatrixFreeFunctions::ShapeInfo<Number> *shape_info,
                   const Quadrature<dim_q>                          &quad_in,
                   const unsigned int base_element_number = 0) const;
+
+private:
+  /**
+   * Initialize the permutation pattern and the pattern of sign change for
+   * quad degrees of freedom on 3d faces of arbitrary polynomial order.
+   */
+  void
+  initialize_quad_dof_index_permutation_and_sign_change();
 };
 
 /* -------------- declaration of explicit specializations ------------- */
