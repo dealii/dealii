@@ -48,6 +48,9 @@
 // provides:
 #include <deal.II/lac/slepc_solver.h>
 
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+#include <mpi.h>
+
 // We also need some standard C++:
 #include <fstream>
 #include <iostream>

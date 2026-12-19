@@ -61,6 +61,8 @@
 // to commonly used parallel vtu format (or any number of other file formats):
 #include <deal.II/particles/data_out.h>
 
+#include <mpi.h>
+
 #include <cmath>
 #include <iostream>
 

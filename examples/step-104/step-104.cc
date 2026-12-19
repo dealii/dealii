@@ -45,6 +45,9 @@
 #include <deal.II/numerics/vector_tools.h>
 #include <deal.II/numerics/vector_tools_integrate_difference.h>
 
+#include <mpi.h>
+
+
 namespace Step104
 {
   using namespace dealii;

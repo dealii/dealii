@@ -73,6 +73,7 @@
 // In addition to above deal.II specific includes, we also include four
 // boost headers. The first two are for binary archives that we will use
 // for implementing a check-pointing and restart mechanism.
+
 #include <boost/archive/binary_iarchive.hpp>
 #include <boost/archive/binary_oarchive.hpp>
 
@@ -85,6 +86,9 @@
 #include <cmath>
 #include <fstream>
 #include <future>
+
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+#include <mpi.h>
 
 
 // @sect3{Class template declarations}

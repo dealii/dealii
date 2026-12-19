@@ -59,6 +59,8 @@
 #include <deal.II/lac/trilinos_precondition.h>
 #include <deal.II/lac/trilinos_tpetra_precondition.h>
 
+#include <mpi.h>
+
 #include <iostream>
 #include <fstream>
 #include <memory>

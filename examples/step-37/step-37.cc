@@ -49,6 +49,8 @@
 #include <deal.II/matrix_free/operators.h>
 #include <deal.II/matrix_free/fe_evaluation.h>
 
+#include <mpi.h>
+
 #include <iostream>
 #include <fstream>
 

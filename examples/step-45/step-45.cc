@@ -62,6 +62,10 @@
 #include <deal.II/numerics/data_out.h>
 #include <deal.II/numerics/error_estimator.h>
 
+
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+#include <mpi.h>
+
 namespace Step45
 {
   using namespace dealii;

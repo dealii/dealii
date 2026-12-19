@@ -40,6 +40,9 @@
 #include <deal.II/matrix_free/portable_matrix_free.h>
 #include <deal.II/matrix_free/operators.h>
 
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+#include <mpi.h>
+
 #include <fstream>
 
 

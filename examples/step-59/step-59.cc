@@ -50,6 +50,9 @@
 #include <deal.II/matrix_free/matrix_free.h>
 #include <deal.II/matrix_free/fe_evaluation.h>
 
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+#include <mpi.h>
+
 #include <iostream>
 #include <fstream>
 

@@ -70,6 +70,10 @@
 #include <memory>
 #include <array>
 
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+#include <mpi.h>
+
+
 // To end this section, introduce everything in the dealii library into the
 // namespace into which the contents of this program will go:
 namespace Step33
