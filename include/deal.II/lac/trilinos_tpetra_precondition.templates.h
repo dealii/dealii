@@ -144,8 +144,8 @@ namespace LinearAlgebra
     template <typename Number, typename MemorySpace>
     inline void
     PreconditionBase<Number, MemorySpace>::vmult(
-      dealii::Vector<Number> &dst,
-      dealii::Vector<Number> &src) const
+      dealii::Vector<Number>       &dst,
+      const dealii::Vector<Number> &src) const
     {
       Assert(!preconditioner.is_null(), ExcNotInitialized());
       AssertDimension(dst.size(),
@@ -167,8 +167,15 @@ namespace LinearAlgebra
                     (!numbers::NumberTraits<Number>::is_complex &&
                      std::is_same_v<value_type, Number>));
 
+      //
+      // Tpetra::Vector can only wrap a view of non-const data, so a view of
+      // const values cannot be used here without copying. The preconditioner
+      // only reads from the source vector, so casting away const is safe.
+      //
       TpetraTypes::HostViewType<Number> host_src(
-        reinterpret_cast<value_type *>(src.data()), src.size(), 1);
+        reinterpret_cast<value_type *>(const_cast<Number *>(src.data())),
+        src.size(),
+        1);
       TpetraTypes::HostViewType<Number> host_dst(
         reinterpret_cast<value_type *>(dst.data()), dst.size(), 1);
 
@@ -203,8 +210,8 @@ namespace LinearAlgebra
     template <typename Number, typename MemorySpace>
     inline void
     PreconditionBase<Number, MemorySpace>::Tvmult(
-      dealii::Vector<Number> &dst,
-      dealii::Vector<Number> &src) const
+      dealii::Vector<Number>       &dst,
+      const dealii::Vector<Number> &src) const
     {
       Assert(!preconditioner.is_null(), ExcNotInitialized());
       AssertDimension(dst.size(),
@@ -227,8 +234,15 @@ namespace LinearAlgebra
                     (!numbers::NumberTraits<Number>::is_complex &&
                      std::is_same_v<value_type, Number>));
 
+      //
+      // Tpetra::Vector can only wrap a view of non-const data, so a view of
+      // const values cannot be used here without copying. The preconditioner
+      // only reads from the source vector, so casting away const is safe.
+      //
       TpetraTypes::HostViewType<Number> host_src(
-        reinterpret_cast<value_type *>(src.data()), src.size(), 1);
+        reinterpret_cast<value_type *>(const_cast<Number *>(src.data())),
+        src.size(),
+        1);
       TpetraTypes::HostViewType<Number> host_dst(
         reinterpret_cast<value_type *>(dst.data()), dst.size(), 1);
 
