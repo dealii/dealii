@@ -146,6 +146,13 @@ public:
   explicit IndexSet(
     const Teuchos::RCP<
       const Tpetra::Map<int, types::signed_global_dof_index, NodeType>> &map);
+
+  /**
+   * Constructor from a Trilinos Tpetra::Map.
+   */
+  template <typename NodeType>
+  explicit IndexSet(
+    const Tpetra::Map<int, types::signed_global_dof_index, NodeType> &map);
 #endif // DEAL_II_TRILINOS_WITH_TPETRA
 
 #ifdef DEAL_II_TRILINOS_WITH_EPETRA

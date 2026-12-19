@@ -46,39 +46,47 @@ DEAL_II_NAMESPACE_OPEN
 
 template <typename NodeType>
 IndexSet::IndexSet(
-  const Teuchos::RCP<
-    const Tpetra::Map<int, types::signed_global_dof_index, NodeType>> &map)
+  const Tpetra::Map<int, types::signed_global_dof_index, NodeType> &map)
   : is_compressed(true)
-  , index_space_size(1 + map->getMaxAllGlobalIndex())
+  , index_space_size(1 + map.getMaxAllGlobalIndex())
   , largest_range(numbers::invalid_unsigned_int)
 {
-  Assert(map->getMinAllGlobalIndex() == 0,
+  Assert(map.getMinAllGlobalIndex() == 0,
          ExcMessage(
            "The Tpetra::Map does not contain the global index 0, "
            "which means some entries are not present on any processor."));
 
 #    if DEAL_II_TRILINOS_VERSION_GTE(13, 4, 0)
-  const size_type n_indices = map->getLocalNumElements();
+  const size_type n_indices = map.getLocalNumElements();
 #    else
-  const size_type n_indices = map->getNodeNumElements();
+  const size_type n_indices = map.getNodeNumElements();
 #    endif
 
   // For a contiguous map, we do not need to go through the whole data. The
   // local minimum and maximum are invalid if this process owns nothing.
-  if (map->isContiguous())
+  if (map.isContiguous())
     {
       if (n_indices > 0)
-        add_range(size_type(map->getMinGlobalIndex()),
-                  size_type(map->getMaxGlobalIndex() + 1));
+        add_range(size_type(map.getMinGlobalIndex()),
+                  size_type(map.getMaxGlobalIndex() + 1));
     }
   else
     {
       const types::signed_global_dof_index *indices =
-        map->getMyGlobalIndices().data();
+        map.getMyGlobalIndices().data();
       add_indices(indices, indices + n_indices);
     }
   compress();
 }
+
+
+
+template <typename NodeType>
+IndexSet::IndexSet(
+  const Teuchos::RCP<
+    const Tpetra::Map<int, types::signed_global_dof_index, NodeType>> &map)
+  : IndexSet(*map)
+{}
 
 #  endif // DEAL_II_TRILINOS_WITH_TPETRA
 
@@ -1214,6 +1222,22 @@ template IndexSet::IndexSet(
     int,
     types::signed_global_dof_index,
     LinearAlgebra::TpetraWrappers::TpetraTypes::NodeType<MemorySpace::Default>>>
+    &);
+#      endif
+
+template IndexSet::IndexSet(
+  const Tpetra::Map<
+    int,
+    types::signed_global_dof_index,
+    LinearAlgebra::TpetraWrappers::TpetraTypes::NodeType<MemorySpace::Host>> &);
+
+#      if defined(KOKKOS_ENABLE_CUDA) || defined(KOKKOS_ENABLE_HIP) || \
+        defined(KOKKOS_ENABLE_SYCL)
+template IndexSet::IndexSet(
+  const Tpetra::Map<
+    int,
+    types::signed_global_dof_index,
+    LinearAlgebra::TpetraWrappers::TpetraTypes::NodeType<MemorySpace::Default>>
     &);
 #      endif
 
