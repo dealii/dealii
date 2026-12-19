@@ -4205,6 +4205,22 @@ protected:
     const std::vector<std::vector<TriangulationDescription::CellData<dim>>>
       &cell_infos) const;
 
+  /**
+   * Internal variant of create_triangulation() taking a
+   * TriangulationDescription::Description argument and the cell infos already
+   * sorted by get_sorted_cell_infos(). The function returns, for each level
+   * and each entry of @p sorted_cell_infos on that level, the index of the
+   * corresponding cell on that level. This allows derived classes to set
+   * additional information (like subdomain ids) for the cells without any
+   * lookup through a CellId.
+   */
+  std::vector<std::vector<unsigned int>>
+  create_triangulation_from_sorted_cell_infos(
+    const TriangulationDescription::Description<dim, spacedim>
+      &construction_data,
+    const std::vector<std::vector<TriangulationDescription::CellData<dim>>>
+      &sorted_cell_infos);
+
 private:
   /**
    * Policy with the Triangulation-specific tasks related to creation,
