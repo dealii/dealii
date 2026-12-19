@@ -223,15 +223,12 @@ namespace Portable
         coarse_constraint_weights;
 
       /**
-       * DoF indices on the fine solution space.
+       * DoF indices on the fine solution space. Entries a cell is not
+       * responsible for in prolongation and restriction are set to
+       * numbers::invalid_unsigned_int and skipped.
        */
       Kokkos::View<unsigned int **, MemorySpace::Default::kokkos_space>
         dof_indices_fine;
-
-      /**
-       * Weights for continuous elements.
-       */
-      Kokkos::View<Number **, MemorySpace::Default::kokkos_space> weights;
 
       /**
        * Fast hanging-node constraint masks for each coarse cell of this
