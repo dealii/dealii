@@ -14,6 +14,7 @@
 // test various constructors and reinit functions
 
 #include <deal.II/base/index_set.h>
+#include <deal.II/base/partitioner.h>
 #include <deal.II/base/utilities.h>
 
 #include <deal.II/lac/trilinos_parallel_block_vector.h>
@@ -36,7 +37,6 @@ test()
 
   const unsigned int n_indices_per_block =
     n_indices_per_proc_and_block * n_procs;
-  const unsigned int n_indices = n_blocks * n_indices_per_block;
 
   // set up partitioning
   std::vector<IndexSet> owned_indexsets;
@@ -44,14 +44,12 @@ test()
   std::vector<std::shared_ptr<const Utilities::MPI::Partitioner>> partitioners;
   for (unsigned int b = 0; b < n_blocks; ++b)
     {
-      const unsigned int begin = b * n_indices_per_block;
+      IndexSet owned(n_indices_per_block);
+      owned.add_range(n_indices_per_proc_and_block * myid,
+                      n_indices_per_proc_and_block * (myid + 1));
 
-      IndexSet owned(n_indices);
-      owned.add_range(begin + n_indices_per_proc_and_block * myid,
-                      begin + n_indices_per_proc_and_block * (myid + 1));
-
-      IndexSet relevant(n_indices);
-      relevant.add_range(begin + 1, begin + 2);
+      IndexSet relevant(n_indices_per_block);
+      relevant.add_range(1, 2);
 
       partitioners.push_back(
         std::make_shared<const Utilities::MPI::Partitioner>(owned,
