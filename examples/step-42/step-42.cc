@@ -65,6 +65,8 @@
 #include <deal.II/numerics/fe_field_function.h>
 #include <deal.II/numerics/solution_transfer.h>
 
+#include <mpi.h>
+
 #include <fstream>
 #include <iostream>
 

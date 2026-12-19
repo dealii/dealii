@@ -46,6 +46,9 @@
 #include <iomanip>
 #include <iostream>
 
+#include <mpi.h>
+
+
 // The following file includes the CellwiseInverseMassMatrix data structure
 // that we will use for the mass matrix inversion, the only new include
 // file for this tutorial program:

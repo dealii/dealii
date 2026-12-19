@@ -47,6 +47,8 @@
 #include <deal.II/numerics/vector_tools.h>
 #include <deal.II/numerics/data_out.h>
 
+#include <mpi.h>
+
 #include <fstream>
 #include <iostream>
 

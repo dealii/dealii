@@ -58,6 +58,8 @@
 #include <deal.II/numerics/smoothness_estimator.h>
 #include <deal.II/numerics/vector_tools.h>
 
+#include <mpi.h>
+
 #include <algorithm>
 #include <fstream>
 #include <iostream>

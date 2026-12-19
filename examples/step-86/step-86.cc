@@ -56,6 +56,9 @@
 // PETScWrappers::TimerStepper class:
 #include <deal.II/lac/petsc_ts.h>
 
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+#include <mpi.h>
+
 #include <fstream>
 #include <iostream>
 

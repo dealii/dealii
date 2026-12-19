@@ -140,6 +140,8 @@ namespace LA
 #  include <TopoDS.hxx>
 #endif
 
+#include <mpi.h>
+
 #include <cmath>
 #include <filesystem>
 #include <fstream>

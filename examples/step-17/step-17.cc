@@ -81,6 +81,10 @@
 #include <fstream>
 #include <iostream>
 
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+#include <mpi.h>
+
+
 // The last step is as in all previous programs:
 namespace Step17
 {
