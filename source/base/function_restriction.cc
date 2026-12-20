@@ -62,9 +62,9 @@ namespace Functions
                                     const unsigned int component) const
   {
     const Point<dim + 1> full_point =
-      internal::create_higher_dim_point(point,
-                                        restricted_direction,
-                                        coordinate_value);
+      dealii::internal::create_higher_dim_point(point,
+                                                restricted_direction,
+                                                coordinate_value);
 
     return function->value(full_point, component);
   }
@@ -77,9 +77,9 @@ namespace Functions
                                        const unsigned int component) const
   {
     const Point<dim + 1> full_point =
-      internal::create_higher_dim_point(point,
-                                        restricted_direction,
-                                        coordinate_value);
+      dealii::internal::create_higher_dim_point(point,
+                                                restricted_direction,
+                                                coordinate_value);
 
     const Tensor<1, dim + 1> full_gradient =
       function->gradient(full_point, component);
@@ -105,9 +105,9 @@ namespace Functions
                                       const unsigned int component) const
   {
     const Point<dim + 1> full_point =
-      internal::create_higher_dim_point(point,
-                                        restricted_direction,
-                                        coordinate_value);
+      dealii::internal::create_higher_dim_point(point,
+                                                restricted_direction,
+                                                coordinate_value);
 
     const Tensor<2, dim + 1> full_hessian =
       function->hessian(full_point, component);
@@ -152,7 +152,9 @@ namespace Functions
                                const unsigned int component) const
   {
     const Point<dim + 1> full_point =
-      internal::create_higher_dim_point(point, open_direction, point_1D[0]);
+      dealii::internal::create_higher_dim_point(point,
+                                                open_direction,
+                                                point_1D[0]);
     return function->value(full_point, component);
   }
 
@@ -164,7 +166,9 @@ namespace Functions
                                   const unsigned int component) const
   {
     const Point<dim + 1> full_point =
-      internal::create_higher_dim_point(point, open_direction, point_1D[0]);
+      dealii::internal::create_higher_dim_point(point,
+                                                open_direction,
+                                                point_1D[0]);
     const Tensor<1, dim + 1> full_gradient =
       function->gradient(full_point, component);
 
@@ -183,7 +187,9 @@ namespace Functions
                                  const unsigned int component) const
   {
     const Point<dim + 1> full_point =
-      internal::create_higher_dim_point(point, open_direction, point_1D[0]);
+      dealii::internal::create_higher_dim_point(point,
+                                                open_direction,
+                                                point_1D[0]);
     const Tensor<2, dim + 1> full_hessian =
       function->hessian(full_point, component);
 
