@@ -53,7 +53,7 @@ print_matrix(const MatrixType &matrix)
         {
           matrix.print(deallog.get_file_stream());
         }
-      MPI_Barrier(MPI_COMM_WORLD);
+      Utilities::MPI::barrier(MPI_COMM_WORLD);
     }
 }
 

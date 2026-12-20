@@ -46,7 +46,7 @@ test(const unsigned int root)
       }
   }
 
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   if (Utilities::MPI::this_mpi_process(MPI_COMM_WORLD) == root)
     deallog << "OK!" << std::endl;

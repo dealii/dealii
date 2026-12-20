@@ -201,7 +201,7 @@ test()
 
       for (unsigned int i = 0; i < n_mpi_processes; ++i)
         {
-          MPI_Barrier(MPI_COMM_WORLD);
+          Utilities::MPI::barrier(MPI_COMM_WORLD);
           if (i == this_mpi_process)
             {
               std::cout << "-------------------- " << this_mpi_process

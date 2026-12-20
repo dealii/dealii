@@ -76,7 +76,7 @@ test()
 
   for (unsigned int i = 0; i < 10; ++i)
     {
-      MPI_Barrier(MPI_COMM_WORLD);
+      Utilities::MPI::barrier(MPI_COMM_WORLD);
       if (myid == i)
         {
           deallog << "ID = " << i << std::endl;

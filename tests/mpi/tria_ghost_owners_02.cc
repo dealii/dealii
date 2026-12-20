@@ -37,7 +37,7 @@
 void
 mpi_check(const std::set<types::subdomain_id> &s)
 {
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   unsigned int tag = 1234;
   for (std::set<types::subdomain_id>::iterator it = s.begin(); it != s.end();
        ++it)
@@ -52,7 +52,7 @@ mpi_check(const std::set<types::subdomain_id> &s)
         deallog << status.MPI_SOURCE << " NOTOKAY" << std::endl;
       Assert(s.end() != s.find(status.MPI_SOURCE), ExcInternalError());
     }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 }
 
 template <int dim>

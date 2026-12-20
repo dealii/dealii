@@ -40,7 +40,7 @@ test()
 
   tril_vector.compress(VectorOperation::insert);
 
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   IndexSet readwrite_is(8);
   if (rank == 0)
@@ -64,7 +64,7 @@ test()
         AssertThrow(readwrite.local_element(i) == comp[i],
                     ExcMessage("Element not copied correctly"));
     }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (rank == 1)
     {
       std::vector<double> comp(4);
@@ -90,7 +90,7 @@ test()
         AssertThrow(readwrite.local_element(i) == comp[i],
                     ExcMessage("Element not copied correctly"));
     }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (rank == 1)
     {
       std::vector<double> comp(4);

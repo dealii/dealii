@@ -708,7 +708,7 @@ struct MPILogInitAll
         deallogfile.close();
       }
 
-    MPI_Barrier(MPI_COMM_WORLD);
+    Utilities::MPI::barrier(MPI_COMM_WORLD);
 
 #  ifdef DEAL_II_WITH_PETSC
     bool leaks = false;
@@ -767,7 +767,7 @@ struct MPILogInitAll
       std::abort();
 #  endif
 
-    MPI_Barrier(MPI_COMM_WORLD);
+    Utilities::MPI::barrier(MPI_COMM_WORLD);
     if (myid == 0)
       {
         for (unsigned int i = 1; i < nproc; ++i)
@@ -776,7 +776,7 @@ struct MPILogInitAll
             cat_file(filename.c_str());
           }
       }
-    MPI_Barrier(MPI_COMM_WORLD);
+    Utilities::MPI::barrier(MPI_COMM_WORLD);
 #endif
   }
 

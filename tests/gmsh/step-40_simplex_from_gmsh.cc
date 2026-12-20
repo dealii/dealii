@@ -143,7 +143,7 @@ namespace Step40
     locally_relevant_dofs =
       DoFTools::extract_locally_relevant_dofs(dof_handler);
 
-    MPI_Barrier(mpi_communicator);
+    Utilities::MPI::barrier(mpi_communicator);
 
     locally_relevant_solution.reinit(locally_owned_dofs,
                                      locally_relevant_dofs,
@@ -324,7 +324,7 @@ namespace Step40
               << ": Locally owned cells = " << n_locally_owned
               << ", Ghost cells = " << n_ghost << std::endl;
 
-    MPI_Barrier(mpi_communicator);
+    Utilities::MPI::barrier(mpi_communicator);
 
     setup_system();
 

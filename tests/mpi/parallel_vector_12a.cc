@@ -74,7 +74,7 @@ test()
   AssertThrow(v0(2) == 1., ExcNonEqual(v0(2), 1.));
   if (numproc > 2)
     AssertThrow(v0(8) == 1., ExcNonEqual(v0(8), 1.));
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "Initial set and ghost update OK" << std::endl;
 
@@ -85,7 +85,7 @@ test()
   AssertDimension(v1.locally_owned_size(), actual_locally_owned_size0);
   AssertDimension(v0.size(), 0);
   AssertDimension(v1.size(), global_size0);
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "First move: dimensions OK" << std::endl;
   for (unsigned int i = 0; i < actual_locally_owned_size0; ++i)
@@ -97,7 +97,7 @@ test()
       AssertThrow(v1(ghost_index) == 1., ExcNonEqual(v1(ghost_index), 1.));
     }
 
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "First move: local values OK" << std::endl;
   v0.update_ghost_values();
@@ -107,7 +107,7 @@ test()
     AssertThrow(v1(8) == 1., ExcNonEqual(v1(8), 1.));
   if (numproc > 2)
     AssertThrow(v1(8) == 1., ExcNonEqual(v1(8), 1.));
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "Ghost values after first move OK" << std::endl;
 }

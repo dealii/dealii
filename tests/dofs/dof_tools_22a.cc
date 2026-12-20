@@ -114,7 +114,7 @@ test()
                                              relevant_partitioning);
 
   // Output
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   deallog.push(Utilities::int_to_string(myid));
 
@@ -122,7 +122,7 @@ test()
   deallog << "Sparsity pattern:" << std::endl;
   sp.print_gnuplot(deallog.get_file_stream());
 
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 }
 
 int

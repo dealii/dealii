@@ -368,8 +368,7 @@ namespace internal
               // Make sure in debug mode, that everybody sent/received all
               // packages on this level. If a deadlock occurs here, the list of
               // expected senders is not computed correctly.
-              const int ierr = MPI_Barrier(tria->get_mpi_communicator());
-              AssertThrowMPI(ierr);
+              Utilities::MPI::barrier(tria->get_mpi_communicator());
             }
         }
 #endif

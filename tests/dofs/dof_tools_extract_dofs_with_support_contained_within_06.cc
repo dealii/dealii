@@ -221,7 +221,7 @@ test()
 
       for (unsigned int i = 0; i < n_ranks; ++i)
         {
-          MPI_Barrier(MPI_COMM_WORLD);
+          Utilities::MPI::barrier(MPI_COMM_WORLD);
           if (i == rank)
             {
               std::cout << "-------------------- " << rank << std::endl;

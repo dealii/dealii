@@ -114,6 +114,17 @@ namespace Utilities
     }
 
 
+    void
+    barrier(const MPI_Comm mpi_communicator)
+    {
+      if (job_supports_mpi())
+        {
+          const int ierr = MPI_Barrier(mpi_communicator);
+          AssertThrowMPI(ierr);
+        }
+    }
+
+
     unsigned int
     this_mpi_process(const MPI_Comm mpi_communicator)
     {
@@ -591,6 +602,10 @@ namespace Utilities
       return 1;
     }
 
+
+    void
+    barrier(const MPI_Comm)
+    {}
 
 
     unsigned int

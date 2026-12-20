@@ -197,10 +197,7 @@ Timer::start()
 
 #ifdef DEAL_II_WITH_MPI
   if (sync_lap_times)
-    {
-      const int ierr = MPI_Barrier(mpi_communicator);
-      AssertThrowMPI(ierr);
-    }
+    Utilities::MPI::barrier(mpi_communicator);
 #endif
   wall_times.current_lap_start_time = wall_clock_type::now();
   cpu_times.current_lap_start_time  = cpu_clock_type::now();

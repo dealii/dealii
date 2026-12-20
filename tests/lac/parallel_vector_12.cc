@@ -113,7 +113,7 @@ test()
       AssertThrow(v1_ghost_rw(8) == 2., ExcNonEqual(v1_ghost_rw(8), 2.));
       AssertThrow(v1_ghost_rw(10) == 2., ExcNonEqual(v1_ghost_rw(10), 2.));
     }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "Initial set and ghost update OK" << std::endl;
 
@@ -131,7 +131,7 @@ test()
   for (unsigned int i = 0; i < actual_local_size0; ++i)
     AssertThrow(v0_rw.local_element(i) == 1.,
                 ExcNonEqual(v0_rw.local_element(i), 1.));
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "First swap OK" << std::endl;
   v0.update_ghost_values();
@@ -148,7 +148,7 @@ test()
       AssertThrow(v1_ghost_rw(8) == 2., ExcNonEqual(v1_ghost_rw(8), 2.));
       AssertThrow(v1_ghost_rw(10) == 2., ExcNonEqual(v1_ghost_rw(10), 2.));
     }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "Ghost values after first swap OK" << std::endl;
 
@@ -170,7 +170,7 @@ test()
       AssertThrow(v1_ghost_rw(8) == 7., ExcNonEqual(v1_ghost_rw(8), 7.));
       AssertThrow(v1_ghost_rw(10) == 7., ExcNonEqual(v1_ghost_rw(10), 7.));
     }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "Ghost values after re-set OK" << std::endl;
 
@@ -183,7 +183,7 @@ test()
   v1_rw.import_elements(v2, VectorOperation::insert);
   for (int i = my_start1; i < my_end1; ++i)
     AssertThrow(v1_rw(i) == 7., ExcNonEqual(v1_rw(i), 7.));
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "Second swap OK" << std::endl;
   v2 = -1.;
@@ -196,7 +196,7 @@ test()
       AssertThrow(v1_ghost_rw(8) == -1., ExcNonEqual(v1_ghost_rw(8), -1.));
       AssertThrow(v1_ghost_rw(10) == -1., ExcNonEqual(v1_ghost_rw(10), -1.));
     }
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
   if (myid == 0)
     deallog << "Ghost values after second swap OK" << std::endl;
 }

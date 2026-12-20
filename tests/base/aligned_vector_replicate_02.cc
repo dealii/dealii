@@ -60,7 +60,7 @@ test()
     avec[3] = 44;
 
   // Create a barrier before we check the effect
-  MPI_Barrier(communicator);
+  Utilities::MPI::barrier(communicator);
 
   // Final step, let every process output what it now has. Every
   // process should be able to see the changed element, even though

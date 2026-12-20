@@ -77,7 +77,7 @@ test()
     }
 
   // make sure no processor is hanging
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   {
     deallog << "reading with " << Utilities::MPI::n_mpi_processes(com_all)
@@ -112,7 +112,7 @@ test()
   }
 
   // make sure no processor is hanging
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   deallog << "OK" << std::endl;
 }

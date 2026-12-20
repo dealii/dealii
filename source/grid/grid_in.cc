@@ -3607,11 +3607,7 @@ GridIn<dim, spacedim>::read_partitioned_msh(const std::string &file_prefix,
 
   parallel_tria->create_triangulation(triangulation_description);
 
-
-#  ifdef DEAL_II_WITH_MPI
-  const int mpi_ierr = MPI_Barrier(mpi_comm);
-  AssertThrowMPI(mpi_ierr);
-#  endif
+  Utilities::MPI::barrier(mpi_comm);
 
   gmsh::clear();
 #else

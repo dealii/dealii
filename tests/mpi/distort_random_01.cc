@@ -49,7 +49,7 @@ test1(const bool keep_boundary)
     (filename + "-" + Utilities::int_to_string(my_id, 2)).c_str());
 
   GridOut().write_gnuplot(tria, logfile);
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   if (my_id == 0)
     for (unsigned int i = 0;

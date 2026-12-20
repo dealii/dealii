@@ -118,7 +118,7 @@ test()
       }
 
   // make sure no processor is hanging
-  MPI_Barrier(MPI_COMM_WORLD);
+  Utilities::MPI::barrier(MPI_COMM_WORLD);
 
   deallog << "OK" << std::endl;
 }
