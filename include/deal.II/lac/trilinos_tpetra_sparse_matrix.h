@@ -553,6 +553,43 @@ namespace LinearAlgebra
       add(const size_type i, const size_type j, const Number value);
 
       /**
+       * Add all elements given in a FullMatrix into sparse matrix locations
+       * given by <tt>indices</tt>, using the local-to-global indexing
+       * specified by <tt>indices</tt> for both the rows and the columns of the
+       * matrix. This function assumes a quadratic sparse matrix and a
+       * quadratic full_matrix.
+       *
+       * The optional parameter <tt>elide_zero_values</tt> can be used to
+       * specify whether zero values should be added anyway or these should be
+       * filtered away and only non-zero data is added.
+       */
+      void
+      add(const std::vector<size_type> &indices,
+          const FullMatrix<Number>     &full_matrix,
+          const bool                    elide_zero_values = true);
+
+      /**
+       * Same function as before, but now including the possibility to use
+       * rectangular full_matrices and different local-to-global indexing on
+       * rows and columns, respectively.
+       */
+      void
+      add(const std::vector<size_type> &row_indices,
+          const std::vector<size_type> &col_indices,
+          const FullMatrix<Number>     &full_matrix,
+          const bool                    elide_zero_values = true);
+
+      /**
+       * Add several elements in the specified row of the matrix with column
+       * indices as given by <tt>col_indices</tt>.
+       */
+      void
+      add(const size_type               row,
+          const std::vector<size_type> &col_indices,
+          const std::vector<Number>    &values,
+          const bool                    elide_zero_values = true);
+
+      /**
        * Add an array of values given by <tt>values</tt> in the given global
        * matrix row at columns specified by col_indices in the sparse matrix.
        * Just as the respective call in deal.II SparseMatrix<Number,

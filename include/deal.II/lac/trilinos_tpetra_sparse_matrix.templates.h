@@ -27,6 +27,8 @@
 #  include <deal.II/lac/trilinos_tpetra_sparse_matrix.h>
 #  include <deal.II/lac/trilinos_tpetra_sparsity_pattern.h>
 
+#  include <boost/container/small_vector.hpp>
+
 #  include <Tpetra_computeRowAndColumnOneNorms.hpp>
 
 #endif // DEAL_II_TRILINOS_WITH_TPETRA
@@ -1318,6 +1320,63 @@ namespace LinearAlgebra
     template <typename Number, typename MemorySpace>
     void
     SparseMatrix<Number, MemorySpace>::add(
+      const std::vector<size_type> &indices,
+      const FullMatrix<Number>     &full_matrix,
+      const bool                    elide_zero_values)
+    {
+      Assert(full_matrix.m() == full_matrix.n(), ExcNotQuadratic());
+
+      add(indices, indices, full_matrix, elide_zero_values);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    void
+    SparseMatrix<Number, MemorySpace>::add(
+      const std::vector<size_type> &row_indices,
+      const std::vector<size_type> &col_indices,
+      const FullMatrix<Number>     &full_matrix,
+      const bool                    elide_zero_values)
+    {
+      Assert(row_indices.size() == full_matrix.m(),
+             ExcDimensionMismatch(row_indices.size(), full_matrix.m()));
+      Assert(col_indices.size() == full_matrix.n(),
+             ExcDimensionMismatch(col_indices.size(), full_matrix.n()));
+
+      for (size_type i = 0; i < row_indices.size(); ++i)
+        add(row_indices[i],
+            col_indices.size(),
+            col_indices.data(),
+            &full_matrix(i, 0),
+            elide_zero_values);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    void
+    SparseMatrix<Number, MemorySpace>::add(
+      const size_type               row,
+      const std::vector<size_type> &col_indices,
+      const std::vector<Number>    &values,
+      const bool                    elide_zero_values)
+    {
+      Assert(col_indices.size() == values.size(),
+             ExcDimensionMismatch(col_indices.size(), values.size()));
+
+      add(row,
+          col_indices.size(),
+          col_indices.data(),
+          values.data(),
+          elide_zero_values);
+    }
+
+
+
+    template <typename Number, typename MemorySpace>
+    void
+    SparseMatrix<Number, MemorySpace>::add(
       const size_type  row,
       const size_type  n_cols,
       const size_type *col_indices,
@@ -1337,45 +1396,61 @@ namespace LinearAlgebra
           compressed = false;
         }
 
-      // count zero entries;
-      const size_t n_zero_entries =
-        (elide_zero_values ? std::count(values, values + n_cols, Number(0)) :
-                             0);
+      //
+      // Tpetra uses signed global indices. They have the same size as our
+      // unsigned ones, so the column indices can be passed on without a copy
+      // if we do not need to elide zeros.
+      //
+      static_assert(sizeof(size_type) ==
+                    sizeof(types::signed_global_dof_index));
 
-      // Exit early if there is nothing to do
-      if (n_zero_entries == n_cols)
-        return;
-
-      // Convert the input into Teuchos::Array
-      Teuchos::Array<types::signed_global_dof_index> col_indices_array(
-        n_cols - n_zero_entries);
-      Teuchos::Array<Number> values_array(n_cols - n_zero_entries);
-      if (elide_zero_values)
+      if (elide_zero_values == false)
         {
-          size_t n_columns = 0;
-          for (size_t i = 0; i < n_cols; ++i)
+          if constexpr (running_in_debug_mode())
             {
-              // skip all zero entries, while filling the
-              if (values[i] != 0)
-                {
-                  AssertIsFinite(values[i]);
-                  AssertIndexRange(n_columns, n_cols - n_zero_entries);
-                  col_indices_array[n_columns] = col_indices[i];
-                  values_array[n_columns]      = values[i];
-                  ++n_columns;
-                }
+              for (size_type i = 0; i < n_cols; ++i)
+                AssertIsFinite(values[i]);
             }
+
+          // Exit early if there is nothing to do
+          if (n_cols == 0)
+            return;
+
+          matrix->sumIntoGlobalValues(
+            row,
+            static_cast<int>(n_cols),
+            values,
+            reinterpret_cast<const types::signed_global_dof_index *>(
+              col_indices));
+          return;
         }
-      else
-        for (size_t i = 0; i < n_cols; ++i)
+
+      //
+      // Otherwise, collect the nonzero entries. The buffers live on the stack
+      // for up to 100 entries, which covers the rows of typical cell matrices.
+      //
+      boost::container::small_vector<types::signed_global_dof_index, 100>
+                                                  local_indices(n_cols);
+      boost::container::small_vector<Number, 100> local_values(n_cols);
+
+      int n_columns = 0;
+      for (size_type i = 0; i < n_cols; ++i)
+        if (values[i] != Number(0))
           {
             AssertIsFinite(values[i]);
-            col_indices_array[i] = col_indices[i];
-            values_array[i]      = values[i];
+            local_indices[n_columns] = col_indices[i];
+            local_values[n_columns]  = values[i];
+            ++n_columns;
           }
 
-      // Sum the values into the global matrix.
-      matrix->sumIntoGlobalValues(row, col_indices_array, values_array);
+      // Exit early if there is nothing to do
+      if (n_columns == 0)
+        return;
+
+      matrix->sumIntoGlobalValues(row,
+                                  n_columns,
+                                  local_values.data(),
+                                  local_indices.data());
     }
 
 
