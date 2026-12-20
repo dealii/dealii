@@ -1,0 +1,14 @@
+
+DEAL:0::Vector, not ghosted: size 12, owned {[0,3]}
+DEAL:0::Vector, ghosted: values 0:1.00000 1:2.00000 2:3.00000 3:4.00000 4:5.00000
+DEAL:0::BlockVector, ghosted: 2 blocks, size 24
+
+DEAL:1::Vector, not ghosted: size 12, owned {[4,7]}
+DEAL:1::Vector, ghosted: values 0:1.00000 4:5.00000 5:6.00000 6:7.00000 7:8.00000 8:9.00000
+DEAL:1::BlockVector, ghosted: 2 blocks, size 24
+
+
+DEAL:2::Vector, not ghosted: size 12, owned {[8,11]}
+DEAL:2::Vector, ghosted: values 0:1.00000 8:9.00000 9:10.0000 10:11.0000 11:12.0000
+DEAL:2::BlockVector, ghosted: 2 blocks, size 24
+
