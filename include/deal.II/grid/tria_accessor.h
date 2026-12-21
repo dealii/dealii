@@ -4705,10 +4705,11 @@ TriaAccessorBase<structdim, dim, spacedim>::objects() const
 /*---------------------- Functions: InvalidAccessor -------------------------*/
 
 template <int structdim, int dim, int spacedim>
-InvalidAccessor<structdim, dim, spacedim>::InvalidAccessor(const void *,
-                                                           const int,
-                                                           const int,
-                                                           const AccessorData *)
+inline InvalidAccessor<structdim, dim, spacedim>::InvalidAccessor(
+  const void *,
+  const int,
+  const int,
+  const AccessorData *)
 {
   Assert(false,
          ExcMessage("You are attempting an invalid conversion between "
@@ -4721,7 +4722,7 @@ InvalidAccessor<structdim, dim, spacedim>::InvalidAccessor(const void *,
 
 
 template <int structdim, int dim, int spacedim>
-InvalidAccessor<structdim, dim, spacedim>::InvalidAccessor(
+inline InvalidAccessor<structdim, dim, spacedim>::InvalidAccessor(
   const InvalidAccessor &)
 {
   Assert(false,
@@ -4735,7 +4736,7 @@ InvalidAccessor<structdim, dim, spacedim>::InvalidAccessor(
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 InvalidAccessor<structdim, dim, spacedim>::copy_from(const InvalidAccessor &)
 {
   // nothing to do here. we could throw an exception but we can't get here
@@ -4745,7 +4746,7 @@ InvalidAccessor<structdim, dim, spacedim>::copy_from(const InvalidAccessor &)
 
 
 template <int structdim, int dim, int spacedim>
-bool
+inline bool
 InvalidAccessor<structdim, dim, spacedim>::operator==(
   const InvalidAccessor &) const
 {
@@ -4757,7 +4758,7 @@ InvalidAccessor<structdim, dim, spacedim>::operator==(
 
 
 template <int structdim, int dim, int spacedim>
-bool
+inline bool
 InvalidAccessor<structdim, dim, spacedim>::operator!=(
   const InvalidAccessor &) const
 {
@@ -4769,7 +4770,7 @@ InvalidAccessor<structdim, dim, spacedim>::operator!=(
 
 
 template <int structdim, int dim, int spacedim>
-bool
+inline bool
 InvalidAccessor<structdim, dim, spacedim>::used() const
 {
   // nothing to do here. we could throw an exception but we can't get here
@@ -4780,7 +4781,7 @@ InvalidAccessor<structdim, dim, spacedim>::used() const
 
 
 template <int structdim, int dim, int spacedim>
-bool
+inline bool
 InvalidAccessor<structdim, dim, spacedim>::has_children() const
 {
   // nothing to do here. we could throw an exception but we can't get here
@@ -4791,21 +4792,21 @@ InvalidAccessor<structdim, dim, spacedim>::has_children() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 InvalidAccessor<structdim, dim, spacedim>::operator++() const
 {}
 
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 InvalidAccessor<structdim, dim, spacedim>::operator--() const
 {}
 
 
 
 template <int structdim, int dim, int spacedim>
-types::manifold_id
+inline types::manifold_id
 InvalidAccessor<structdim, dim, spacedim>::manifold_id() const
 {
   return numbers::flat_manifold_id;
@@ -4814,7 +4815,7 @@ InvalidAccessor<structdim, dim, spacedim>::manifold_id() const
 
 
 template <int structdim, int dim, int spacedim>
-unsigned int
+inline unsigned int
 InvalidAccessor<structdim, dim, spacedim>::user_index() const
 {
   return numbers::invalid_unsigned_int;
@@ -4823,7 +4824,7 @@ InvalidAccessor<structdim, dim, spacedim>::user_index() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 InvalidAccessor<structdim, dim, spacedim>::set_user_index(
   const unsigned int) const
 {
@@ -4835,7 +4836,7 @@ InvalidAccessor<structdim, dim, spacedim>::set_user_index(
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 InvalidAccessor<structdim, dim, spacedim>::set_manifold_id(
   const types::manifold_id) const
 {
@@ -5597,7 +5598,7 @@ TriaAccessor<structdim, dim, spacedim>::set_combined_face_orientation(
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::set_used_flag() const
 {
   Assert(this->state() == IteratorState::valid,
@@ -5609,7 +5610,7 @@ TriaAccessor<structdim, dim, spacedim>::set_used_flag() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::clear_used_flag() const
 {
   Assert(this->state() == IteratorState::valid,
@@ -5869,7 +5870,7 @@ TriaAccessor<structdim, dim, spacedim>::clear_refinement_case() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::set_children(const unsigned int i,
                                                      const int index) const
 {
@@ -5902,7 +5903,7 @@ TriaAccessor<structdim, dim, spacedim>::set_children(const unsigned int i,
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::clear_children() const
 {
   // each set of two children are stored consecutively, so we only have to find
@@ -5946,7 +5947,7 @@ TriaAccessor<structdim, dim, spacedim>::clear_user_flag() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::recursively_set_user_flag() const
 {
   set_user_flag();
@@ -5959,7 +5960,7 @@ TriaAccessor<structdim, dim, spacedim>::recursively_set_user_flag() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::recursively_clear_user_flag() const
 {
   clear_user_flag();
@@ -5972,7 +5973,7 @@ TriaAccessor<structdim, dim, spacedim>::recursively_clear_user_flag() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::clear_user_data() const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
@@ -5982,7 +5983,7 @@ TriaAccessor<structdim, dim, spacedim>::clear_user_data() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::set_user_pointer(void *p) const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
@@ -5992,7 +5993,7 @@ TriaAccessor<structdim, dim, spacedim>::set_user_pointer(void *p) const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::clear_user_pointer() const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
@@ -6002,7 +6003,7 @@ TriaAccessor<structdim, dim, spacedim>::clear_user_pointer() const
 
 
 template <int structdim, int dim, int spacedim>
-void *
+inline void *
 TriaAccessor<structdim, dim, spacedim>::user_pointer() const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
@@ -6012,7 +6013,7 @@ TriaAccessor<structdim, dim, spacedim>::user_pointer() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::recursively_set_user_pointer(
   void *p) const
 {
@@ -6026,7 +6027,7 @@ TriaAccessor<structdim, dim, spacedim>::recursively_set_user_pointer(
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::recursively_clear_user_pointer() const
 {
   clear_user_pointer();
@@ -6039,7 +6040,7 @@ TriaAccessor<structdim, dim, spacedim>::recursively_clear_user_pointer() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::set_user_index(
   const unsigned int p) const
 {
@@ -6050,7 +6051,7 @@ TriaAccessor<structdim, dim, spacedim>::set_user_index(
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::clear_user_index() const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
@@ -6060,7 +6061,7 @@ TriaAccessor<structdim, dim, spacedim>::clear_user_index() const
 
 
 template <int structdim, int dim, int spacedim>
-unsigned int
+inline unsigned int
 TriaAccessor<structdim, dim, spacedim>::user_index() const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
@@ -6070,7 +6071,7 @@ TriaAccessor<structdim, dim, spacedim>::user_index() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::recursively_set_user_index(
   const unsigned int p) const
 {
@@ -6084,7 +6085,7 @@ TriaAccessor<structdim, dim, spacedim>::recursively_set_user_index(
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::recursively_clear_user_index() const
 {
   clear_user_index();
@@ -6112,7 +6113,7 @@ TriaAccessor<structdim, dim, spacedim>::max_refinement_depth() const
 
 
 template <int structdim, int dim, int spacedim>
-unsigned int
+inline unsigned int
 TriaAccessor<structdim, dim, spacedim>::n_active_descendants() const
 {
   if (!this->has_children())
@@ -6129,7 +6130,7 @@ TriaAccessor<structdim, dim, spacedim>::n_active_descendants() const
 
 
 template <int structdim, int dim, int spacedim>
-types::boundary_id
+inline types::boundary_id
 TriaAccessor<structdim, dim, spacedim>::boundary_id() const
 {
   Assert(structdim < dim, ExcImpossibleInDim(dim));
@@ -6143,7 +6144,7 @@ TriaAccessor<structdim, dim, spacedim>::boundary_id() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::set_boundary_id(
   const types::boundary_id boundary_ind) const
 {
@@ -6163,7 +6164,7 @@ TriaAccessor<structdim, dim, spacedim>::set_boundary_id(
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::set_boundary_id_internal(
   const types::boundary_id boundary_ind) const
 {
@@ -6177,7 +6178,7 @@ TriaAccessor<structdim, dim, spacedim>::set_boundary_id_internal(
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::set_all_boundary_ids(
   const types::boundary_id boundary_ind) const
 {
@@ -6203,7 +6204,7 @@ TriaAccessor<structdim, dim, spacedim>::set_all_boundary_ids(
 
 
 template <int structdim, int dim, int spacedim>
-bool
+inline bool
 TriaAccessor<structdim, dim, spacedim>::at_boundary() const
 {
   // error checking is done in boundary_id()
@@ -6222,7 +6223,7 @@ TriaAccessor<structdim, dim, spacedim>::get_manifold() const
 
 
 template <int structdim, int dim, int spacedim>
-types::manifold_id
+inline types::manifold_id
 TriaAccessor<structdim, dim, spacedim>::manifold_id() const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
@@ -6233,7 +6234,7 @@ TriaAccessor<structdim, dim, spacedim>::manifold_id() const
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::set_manifold_id(
   const types::manifold_id manifold_ind) const
 {
@@ -6244,7 +6245,7 @@ TriaAccessor<structdim, dim, spacedim>::set_manifold_id(
 
 
 template <int structdim, int dim, int spacedim>
-void
+inline void
 TriaAccessor<structdim, dim, spacedim>::set_all_manifold_ids(
   const types::manifold_id manifold_ind) const
 {
@@ -6279,7 +6280,7 @@ TriaAccessor<structdim, dim, spacedim>::set_all_manifold_ids(
 
 
 template <int structdim, int dim, int spacedim>
-double
+inline double
 TriaAccessor<structdim, dim, spacedim>::diameter() const
 {
   // A line always has exactly two vertices. Return their distance directly
@@ -6310,7 +6311,7 @@ TriaAccessor<structdim, dim, spacedim>::diameter() const
 
 
 template <int dim, int spacedim>
-double
+inline double
 CellAccessor<dim, spacedim>::diameter(
   const Mapping<dim, spacedim> &mapping) const
 {
@@ -6322,7 +6323,7 @@ CellAccessor<dim, spacedim>::diameter(
 
 
 template <int structdim, int dim, int spacedim>
-std::pair<Point<spacedim>, double>
+inline std::pair<Point<spacedim>, double>
 TriaAccessor<structdim, dim, spacedim>::enclosing_ball() const
 {
   // If the object is one dimensional, the enclosing ball is the initial iterate
@@ -6455,7 +6456,7 @@ TriaAccessor<structdim, dim, spacedim>::enclosing_ball() const
 
 
 template <int structdim, int dim, int spacedim>
-double
+inline double
 TriaAccessor<structdim, dim, spacedim>::minimum_vertex_distance() const
 {
   switch (structdim)
@@ -6481,7 +6482,7 @@ TriaAccessor<structdim, dim, spacedim>::minimum_vertex_distance() const
 
 
 template <int structdim, int dim, int spacedim>
-bool
+inline bool
 TriaAccessor<structdim, dim, spacedim>::is_translation_of(
   const TriaIterator<TriaAccessor<structdim, dim, spacedim>> &o) const
 {
@@ -6512,7 +6513,7 @@ TriaAccessor<structdim, dim, spacedim>::is_translation_of(
 
 
 template <int structdim, int dim, int spacedim>
-unsigned int
+inline unsigned int
 TriaAccessor<structdim, dim, spacedim>::n_vertices() const
 {
   return this->reference_cell().n_vertices();
@@ -6521,7 +6522,7 @@ TriaAccessor<structdim, dim, spacedim>::n_vertices() const
 
 
 template <int structdim, int dim, int spacedim>
-unsigned int
+inline unsigned int
 TriaAccessor<structdim, dim, spacedim>::n_lines() const
 {
   return this->reference_cell().n_lines();
@@ -6530,7 +6531,7 @@ TriaAccessor<structdim, dim, spacedim>::n_lines() const
 
 
 template <int structdim, int dim, int spacedim>
-unsigned int
+inline unsigned int
 TriaAccessor<structdim, dim, spacedim>::n_faces() const
 {
   Assert(structdim == dim,
@@ -6544,7 +6545,7 @@ TriaAccessor<structdim, dim, spacedim>::n_faces() const
 
 
 template <int structdim, int dim, int spacedim>
-std_cxx20::ranges::iota_view<unsigned int, unsigned int>
+inline std_cxx20::ranges::iota_view<unsigned int, unsigned int>
 TriaAccessor<structdim, dim, spacedim>::vertex_indices() const
 {
   return std_cxx20::ranges::iota_view<unsigned int, unsigned int>(0U,
@@ -6554,7 +6555,7 @@ TriaAccessor<structdim, dim, spacedim>::vertex_indices() const
 
 
 template <int structdim, int dim, int spacedim>
-std_cxx20::ranges::iota_view<unsigned int, unsigned int>
+inline std_cxx20::ranges::iota_view<unsigned int, unsigned int>
 TriaAccessor<structdim, dim, spacedim>::line_indices() const
 {
   return std_cxx20::ranges::iota_view<unsigned int, unsigned int>(0U,
@@ -6564,7 +6565,7 @@ TriaAccessor<structdim, dim, spacedim>::line_indices() const
 
 
 template <int structdim, int dim, int spacedim>
-std_cxx20::ranges::iota_view<unsigned int, unsigned int>
+inline std_cxx20::ranges::iota_view<unsigned int, unsigned int>
 TriaAccessor<structdim, dim, spacedim>::face_indices() const
 {
   return std_cxx20::ranges::iota_view<unsigned int, unsigned int>(0U,
@@ -7475,7 +7476,7 @@ TriaAccessor<0, 1, spacedim>::reference_cell() const
 
 
 template <int spacedim>
-unsigned int
+inline unsigned int
 TriaAccessor<0, 1, spacedim>::n_vertices() const
 {
   return 1;
@@ -7484,7 +7485,7 @@ TriaAccessor<0, 1, spacedim>::n_vertices() const
 
 
 template <int spacedim>
-unsigned int
+inline unsigned int
 TriaAccessor<0, 1, spacedim>::n_lines() const
 {
   return 0;
@@ -7493,7 +7494,7 @@ TriaAccessor<0, 1, spacedim>::n_lines() const
 
 
 template <int spacedim>
-std_cxx20::ranges::iota_view<unsigned int, unsigned int>
+inline std_cxx20::ranges::iota_view<unsigned int, unsigned int>
 TriaAccessor<0, 1, spacedim>::vertex_indices() const
 {
   return std_cxx20::ranges::iota_view<unsigned int, unsigned int>(0U,
@@ -7503,7 +7504,7 @@ TriaAccessor<0, 1, spacedim>::vertex_indices() const
 
 
 template <int spacedim>
-std_cxx20::ranges::iota_view<unsigned int, unsigned int>
+inline std_cxx20::ranges::iota_view<unsigned int, unsigned int>
 TriaAccessor<0, 1, spacedim>::line_indices() const
 {
   return std_cxx20::ranges::iota_view<unsigned int, unsigned int>(0U,
