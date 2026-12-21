@@ -630,6 +630,7 @@ export {
     using std::cin;
     using std::cout;
     using std::dec;
+    using std::defaultfloat;
     using std::endl;
     using std::fclose;
     using std::FILE;
