@@ -146,6 +146,11 @@ foreach(_build ${DEAL_II_BUILD_TYPES})
 
   set(CONFIG_TARGET_${_build} ${DEAL_II_TARGET_NAME}::${DEAL_II_TARGET_NAME}_${_build_lowercase})
   list(APPEND CONFIG_TARGET ${_keyword} \${DEAL_II_TARGET_${_build}})
+  if(DEAL_II_WITH_CXX20_MODULE)
+    set(CONFIG_TARGET_MODULE_${_build}
+      ${DEAL_II_TARGET_NAME}::${DEAL_II_TARGET_NAME}_module_${_build_lowercase}
+      )
+  endif()
 endforeach()
 
 #

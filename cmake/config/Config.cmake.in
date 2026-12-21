@@ -179,6 +179,10 @@ set(DEAL_II_TARGET_DEBUG "@CONFIG_TARGET_DEBUG@")
 # The Release target:
 set(DEAL_II_TARGET_RELEASE "@CONFIG_TARGET_RELEASE@")
 
+# The module targets:
+set(DEAL_II_TARGET_MODULE_DEBUG "@CONFIG_TARGET_MODULE_DEBUG@")
+set(DEAL_II_TARGET_MODULE_RELEASE "@CONFIG_TARGET_MODULE_RELEASE@")
+
 # Full list of targets with "debug" and "optimized" keywords for easy use with TARGET_LINK_LIBRARIES:
 set(DEAL_II_TARGET "@CONFIG_TARGET@")
 
