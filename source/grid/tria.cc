@@ -3159,14 +3159,12 @@ namespace internal
         {
           if constexpr (running_in_debug_mode())
             {
-              auto vertices_unique = cell.vertices;
-              std::sort(vertices_unique.begin(), vertices_unique.end());
-              vertices_unique.erase(std::unique(vertices_unique.begin(),
-                                                vertices_unique.end()),
-                                    vertices_unique.end());
+              auto vertices = cell.vertices;
+              std::sort(vertices.begin(), vertices.end());
 
               Assert(
-                vertices_unique.size() == cell.vertices.size(),
+                std::adjacent_find(vertices.begin(), vertices.end()) ==
+                  vertices.end(),
                 ExcMessage(
                   "The definition of a cell refers to the same vertex several "
                   "times. This is not possible. A common reason is that "
