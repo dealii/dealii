@@ -30,6 +30,7 @@ module;
 
 #ifdef DEAL_II_WITH_TASKFLOW
 #  include <taskflow/algorithm/for_each.hpp>
+#  include <taskflow/algorithm/reduce.hpp>
 #  include <taskflow/taskflow.hpp>
 #endif
 
