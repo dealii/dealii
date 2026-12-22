@@ -173,49 +173,17 @@ namespace internal
  * end
  * @endcode
  *
- * Register the list with add_preliminary_parameter() and use
- * parse_preliminary_parameters_call_back to declare one subsection per id.
- *
- * @code
- * struct Materials : ParameterAcceptor
- * {
- *   Materials()
- *     : ParameterAcceptor("/Materials")
- *   {
- *     add_preliminary_parameter("Material ids", material_ids);
- *
- *     parse_preliminary_parameters_call_back.connect([this]() {
- *       for (const auto id : material_ids)
- *         {
- *           enter_subsection("Material " + std::to_string(id));
- *           add_parameter("Density", density[id]);
- *           leave_subsection();
- *         }
- *     });
- *   }
- *
- *   std::set<types::material_id>         material_ids = {0};
- *   std::map<types::material_id, double> density;
- * };
- *
- * int main()
- * {
- *   Materials materials;
- *   ParameterAcceptor::initialize("materials.prm");
- * }
- * @endcode
- *
- * In the first pass, initialize() reads only the preliminary parameters.
- * Once all their values are available, it emits
- * parse_preliminary_parameters_call_back. In this example the slot
- * registers the entries for materials 2 and 7. A slot can also construct
+ * The code in add_preliminary_parameter() shows how to register
+ * `Material ids` and declare a subsection for each id. In the first pass,
+ * initialize() reads the list and emits
+ * parse_preliminary_parameters_call_back. The connected slot declares
+ * the density entries for materials 2 and 7. A slot can also construct
  * additional ParameterAcceptor objects.
  *
- * The second pass declares and reads the full set of parameters and
- * calls parse_all_parameters(). At this point `materials.density.at(2)`
- * is 7850 and `materials.density.at(7)` is 1000. A subsection for a
- * material missing from the list would cause an error in this pass.
- * The file can also place the subsections before `Material ids`.
+ * The second pass reads the full set of parameters and calls
+ * parse_all_parameters(). A subsection for a material missing from the
+ * list would cause an error in this pass. The file can also place the
+ * subsections before `Material ids`.
  *
  * <h3>Organizing parameters into subsections</h3>
  *
@@ -628,25 +596,32 @@ public:
    * the signal is emitted using the current values. Without preliminary
    * parameters, initialize() reads the input only once and skips the signal.
    *
-   * For example, the constructor in the
-   * @ref ParameterAcceptorMaterials "materials example" registers a list
-   * of material ids and uses it to declare a density for each material.
+   * For example, the following code reads the list of material ids from the
+   * @ref ParameterAcceptorMaterials "example parameter file" and declares
+   * a density for each material.
    *
    * @code
-   * add_preliminary_parameter("Material ids", material_ids);
+   * std::set<types::material_id>         material_ids = {0};
+   * std::map<types::material_id, double> density;
    *
-   * parse_preliminary_parameters_call_back.connect([this]() {
-   *   for (const auto id : material_ids)
+   * ParameterAcceptor params("Materials");
+   * params.add_preliminary_parameter("Material ids", material_ids);
+   *
+   * params.parse_preliminary_parameters_call_back.connect([&]() {
+   *   for (const auto material_id : material_ids)
    *     {
-   *       enter_subsection("Material " + std::to_string(id));
-   *       add_parameter("Density", density[id]);
-   *       leave_subsection();
+   *       params.enter_subsection("Material " + std::to_string(material_id));
+   *       params.add_parameter("Density", density[material_id]);
+   *       params.leave_subsection();
    *     }
    * });
+   *
+   * ParameterAcceptor::initialize("materials.prm");
    * @endcode
    *
-   * With `set Material ids = 2, 7`, initialize() reads the two densities
-   * from the subsections `Material 2` and `Material 7` in the second pass.
+   * With `set Material ids = 2, 7`, the second pass reads the densities
+   * from the subsections `Material 2` and `Material 7`. After initialize()
+   * returns, `density.at(2)` is 7850 and `density.at(7)` is 1000.
    */
   template <typename ParameterType>
   void

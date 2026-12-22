@@ -24,28 +24,6 @@
 #include "../tests.h"
 
 
-struct Materials : ParameterAcceptor
-{
-  Materials()
-    : ParameterAcceptor("/Materials")
-  {
-    add_preliminary_parameter("Material ids", material_ids);
-
-    parse_preliminary_parameters_call_back.connect([this]() {
-      for (const auto id : material_ids)
-        {
-          enter_subsection("Material " + std::to_string(id));
-          add_parameter("Density", density[id]);
-          leave_subsection();
-        }
-    });
-  }
-
-  std::set<types::material_id>         material_ids = {0};
-  std::map<types::material_id, double> density;
-};
-
-
 int
 main()
 {
@@ -66,9 +44,23 @@ end
 )";
   }
 
-  Materials materials;
+  std::set<types::material_id>         material_ids = {0};
+  std::map<types::material_id, double> density;
+
+  ParameterAcceptor params("Materials");
+  params.add_preliminary_parameter("Material ids", material_ids);
+
+  params.parse_preliminary_parameters_call_back.connect([&]() {
+    for (const auto material_id : material_ids)
+      {
+        params.enter_subsection("Material " + std::to_string(material_id));
+        params.add_parameter("Density", density[material_id]);
+        params.leave_subsection();
+      }
+  });
+
   ParameterAcceptor::initialize("materials.prm");
 
-  for (const auto &[id, density] : materials.density)
-    deallog << id << ' ' << density << std::endl;
+  for (const auto &[material_id, value] : density)
+    deallog << material_id << ' ' << value << std::endl;
 }
