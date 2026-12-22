@@ -176,7 +176,7 @@ namespace internal
  * The code in add_preliminary_parameter() shows how to register
  * `Material ids` and declare a subsection for each id. In the first pass,
  * initialize() reads the list and emits
- * parse_preliminary_parameters_call_back. The connected slot declares
+ * parse_preliminary_parameters_call_back(). The connected slot declares
  * the density entries for materials 2 and 7. A slot can also construct
  * additional ParameterAcceptor objects.
  *
@@ -585,7 +585,7 @@ public:
 
   /**
    * Register a parameter as in add_parameter() and make its value available
-   * to parse_preliminary_parameters_call_back. Use this function before
+   * to parse_preliminary_parameters_call_back(). Use this function before
    * calling initialize(), for example in the constructor of a derived class.
    * Register the entry only once. It also appears in the complete parameter
    * file and is subject to the same pattern checks as an ordinary entry.
