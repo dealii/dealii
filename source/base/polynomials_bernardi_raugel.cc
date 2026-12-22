@@ -247,7 +247,6 @@ template <int dim>
 unsigned int
 PolynomialsBernardiRaugel<dim>::n_polynomials(const unsigned int k)
 {
-  (void)k;
   Assert(k == 1, ExcNotImplemented());
   if (dim == 2 || dim == 3)
     return dim * GeometryInfo<dim>::vertices_per_cell +
