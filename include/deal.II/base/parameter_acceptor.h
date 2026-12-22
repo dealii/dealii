@@ -21,9 +21,13 @@
 
 #include <boost/signals2/signal.hpp>
 
+#include <functional>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <typeinfo>
+#include <utility>
+#include <vector>
 
 DEAL_II_NAMESPACE_OPEN
 
@@ -147,6 +151,72 @@ namespace internal
  * }
  * @endcode
  *
+ *
+ * <h3>Subsections determined by the input</h3>
+ *
+ * Suppose that a parameter file lists the material ids used in a mesh
+ * and gives the density of each material in a separate subsection.
+ * The list determines which subsections the program needs to declare.
+ *
+ * @code
+ * subsection Materials
+ *   set Material ids = 2, 7
+ *
+ *   subsection Material 2
+ *     set Density = 7850
+ *   end
+ *
+ *   subsection Material 7
+ *     set Density = 1000
+ *   end
+ * end
+ * @endcode
+ *
+ * Register the list with add_preliminary_parameter() and use
+ * parse_preliminary_parameters_call_back to declare one subsection per id.
+ *
+ * @code
+ * struct Materials : ParameterAcceptor
+ * {
+ *   Materials()
+ *     : ParameterAcceptor("/Materials")
+ *   {
+ *     add_preliminary_parameter("Material ids", material_ids);
+ *
+ *     parse_preliminary_parameters_call_back.connect([this]() {
+ *       for (const auto id : material_ids)
+ *         {
+ *           enter_subsection("Material " + std::to_string(id));
+ *           add_parameter("Density", density[id]);
+ *           leave_subsection();
+ *         }
+ *     });
+ *   }
+ *
+ *   std::set<types::material_id>         material_ids = {0};
+ *   std::map<types::material_id, double> density;
+ * };
+ *
+ * int main()
+ * {
+ *   Materials materials;
+ *   ParameterAcceptor::initialize("materials.prm");
+ * }
+ * @endcode
+ *
+ * In the first pass, initialize() reads only the preliminary parameters.
+ * Once all their values are available, it emits
+ * parse_preliminary_parameters_call_back. In this example the slot
+ * registers the entries for materials 2 and 7. A slot can also construct
+ * additional ParameterAcceptor objects.
+ *
+ * The second pass declares and reads the full set of parameters and
+ * calls parse_all_parameters(). At this point `materials.density.at(2)`
+ * is 7850 and `materials.density.at(7)` is 1000. A subsection for a
+ * material missing from the list would cause an error in this pass.
+ * The file can also place the subsections before `Material ids`.
+ *
+ * <h3>Organizing parameters into subsections</h3>
  *
  * Parameter files can be organised into section/subsection/subsubsection.
  * To do so, the std::string passed to ParameterAcceptor within the
@@ -377,9 +447,9 @@ public:
   virtual ~ParameterAcceptor() override;
 
   /**
-   * Call declare_all_parameters(), read the parameters from `filename` (only
-   * if `filename` is a non-empty string), and then call
-   * parse_all_parameters().
+   * Process any parameters registered with add_preliminary_parameter().
+   * Then call declare_all_parameters(), read the parameters from `filename`
+   * if it is nonempty, and call parse_all_parameters().
    *
    * If the parameter `filename` is the empty string, then no attempt to read a
    * parameter file is done. This may be useful if you are ok with using
@@ -422,8 +492,11 @@ public:
                ParameterHandler::DefaultStyle);
 
   /**
-   * Call declare_all_parameters(), read the parameters from the `input_stream`
-   * in `prm` format, and then call parse_all_parameters().
+   * Process any parameters registered with add_preliminary_parameter().
+   * Then call declare_all_parameters(), read the parameters from
+   * @p input_stream in `prm` format, and call parse_all_parameters().
+   * With preliminary parameters, the remaining input is buffered so that
+   * this function also works with streams that cannot be rewound.
    *
    * An exception is thrown if the `input_stream` is invalid.
    *
@@ -456,6 +529,21 @@ public:
    * implementation is empty.
    */
   boost::signals2::signal<void()> declare_parameters_call_back;
+
+  /**
+   * Signal emitted by initialize() after all preliminary parameters have
+   * been read and before declare_all_parameters(). A slot may construct
+   * additional ParameterAcceptor objects or register ordinary parameters.
+   * The handler is at the same path as on entry to initialize(), so a
+   * slot can use add_parameter() directly.
+   *
+   * There is one preliminary pass. Only objects present at its start
+   * receive this signal. Keep those objects alive throughout initialization
+   * and retain any newly constructed objects for as long as their parameters
+   * are in use. If initialize() is called repeatedly, reuse objects that
+   * have already registered their parameters.
+   */
+  boost::signals2::signal<void()> parse_preliminary_parameters_call_back;
 
   /**
    * Derived classes can use this method to parse their parameters.
@@ -525,6 +613,29 @@ public:
                 ParameterHandler            &prm_          = prm,
                 const Patterns::PatternBase &pattern =
                   *Patterns::Tools::Convert<ParameterType>::to_pattern());
+
+  /**
+   * Register a parameter as in add_parameter() and make its value available
+   * to parse_preliminary_parameters_call_back. Use this function before
+   * calling initialize(), for example in the constructor of a derived class.
+   * Register the entry only once. It also appears in the complete parameter
+   * file and is subject to the same pattern checks as an ordinary entry.
+   *
+   * If any preliminary parameters are registered for @p prm_, initialize()
+   * reads them before the ordinary declaration and parsing steps. Entries
+   * omitted from the input retain their current values. With no input file,
+   * the signal is emitted using the current values. Without preliminary
+   * parameters, initialize() reads the input only once and skips the signal.
+   */
+  template <typename ParameterType>
+  void
+  add_preliminary_parameter(
+    const std::string           &entry,
+    ParameterType               &parameter,
+    const std::string           &documentation = "",
+    ParameterHandler            &prm_          = prm,
+    const Patterns::PatternBase &pattern =
+      *Patterns::Tools::Convert<ParameterType>::to_pattern());
 
   /**
    * The global parameter handler.
@@ -606,6 +717,23 @@ public:
   leave_my_subsection(ParameterHandler &prm);
 
 private:
+  /**
+   * Read preliminary entries for the selected handler and notify the
+   * acceptors registered before the preliminary pass.
+   */
+  static void
+  read_preliminary_parameters(
+    ParameterHandler                              &prm,
+    const std::function<void(ParameterHandler &)> &read);
+
+  /**
+   * Each entry identifies the handler used for the full input and declares
+   * the same parameter on the temporary handler for the preliminary pass.
+   */
+  std::vector<
+    std::pair<ParameterHandler *, std::function<void(ParameterHandler &)>>>
+    preliminary_parameters;
+
   /**
    * Get the next free id for this class.
    */
@@ -732,6 +860,35 @@ ParameterAcceptor::add_parameter(const std::string           &entry,
   enter_my_subsection(prm);
   prm.add_parameter(entry, parameter, documentation, pattern);
   leave_my_subsection(prm);
+}
+
+
+
+template <typename ParameterType>
+void
+ParameterAcceptor::add_preliminary_parameter(
+  const std::string           &entry,
+  ParameterType               &parameter,
+  const std::string           &documentation,
+  ParameterHandler            &prm,
+  const Patterns::PatternBase &pattern)
+{
+  add_parameter(entry, parameter, documentation, prm, pattern);
+
+  // Capture the path while any subsections entered by the caller are active.
+  preliminary_parameters.emplace_back(
+    &prm,
+    [path = get_section_path(),
+     entry,
+     &parameter,
+     pattern = std::shared_ptr<const Patterns::PatternBase>(pattern.clone())](
+      ParameterHandler &preliminary) {
+      for (const auto &section : path)
+        preliminary.enter_subsection(section);
+      preliminary.add_parameter(entry, parameter, "", *pattern);
+      for (unsigned int i = 0; i < path.size(); ++i)
+        preliminary.leave_subsection();
+    });
 }
 
 

@@ -28,8 +28,11 @@
 #include <functional>
 #include <iterator>
 #include <list>
+#include <optional>
 #include <set>
+#include <sstream>
 #include <typeinfo>
+#include <vector>
 
 
 DEAL_II_NAMESPACE_OPEN
@@ -89,6 +92,39 @@ ParameterAcceptor::get_section_name() const
 
 
 void
+ParameterAcceptor::read_preliminary_parameters(
+  ParameterHandler                              &prm,
+  const std::function<void(ParameterHandler &)> &read)
+{
+  std::optional<ParameterHandler> preliminary;
+  for (const auto *instance : class_list)
+    for (const auto &[handler, declare] : instance->preliminary_parameters)
+      if (handler == &prm)
+        {
+          if (!preliminary)
+            preliminary.emplace();
+          declare(*preliminary);
+        }
+
+  if (!preliminary)
+    return;
+
+  read(*preliminary);
+
+  // Slots can register new acceptors. Only the original acceptors took part
+  // in the preliminary pass.
+  const auto last_id = (*class_list.rbegin())->get_acceptor_id();
+  for (auto *instance : class_list)
+    {
+      if (instance->get_acceptor_id() > last_id)
+        break;
+      instance->parse_preliminary_parameters_call_back();
+    }
+}
+
+
+
+void
 ParameterAcceptor::initialize(
   const std::string                  &filename,
   const std::string                  &output_filename,
@@ -96,6 +132,12 @@ ParameterAcceptor::initialize(
   ParameterHandler                   &prm,
   const ParameterHandler::OutputStyle output_style_for_filename)
 {
+  read_preliminary_parameters(prm, [&](ParameterHandler &preliminary) {
+    // For a missing input file, build the complete default configuration
+    // before writing the template below.
+    if (!filename.empty() && std::ifstream(filename))
+      preliminary.parse_input(filename, "", /*skip_undefined=*/true);
+  });
   declare_all_parameters(prm);
   if (!filename.empty())
     {
@@ -124,11 +166,18 @@ ParameterAcceptor::initialize(
 
 void
 ParameterAcceptor::initialize(std::istream &input_stream, ParameterHandler &prm)
-
 {
   AssertThrow(input_stream.fail() == false, ExcIO());
+  std::optional<std::istringstream> replay;
+  read_preliminary_parameters(prm, [&](ParameterHandler &preliminary) {
+    replay.emplace(std::string(std::istreambuf_iterator<char>(input_stream),
+                               std::istreambuf_iterator<char>{}));
+    preliminary.parse_input(*replay, "input file", "", /*skip_undefined=*/true);
+    replay->clear();
+    replay->seekg(0);
+  });
   declare_all_parameters(prm);
-  prm.parse_input(input_stream);
+  prm.parse_input(replay ? *replay : input_stream);
   parse_all_parameters(prm);
 }
 
