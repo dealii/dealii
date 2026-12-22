@@ -91,7 +91,8 @@ namespace Functions
     for (unsigned int d = 0; d < dim; ++d)
       {
         const unsigned int index_to_write_from =
-          internal::coordinate_to_one_dim_higher<dim>(restricted_direction, d);
+          dealii::internal::coordinate_to_one_dim_higher<dim>(
+            restricted_direction, d);
         grad[d] = full_gradient[index_to_write_from];
       }
     return grad;
@@ -119,12 +120,13 @@ namespace Functions
     for (unsigned int i = 0; i < dim; ++i)
       {
         const unsigned int i_to_write_from =
-          internal::coordinate_to_one_dim_higher<dim>(restricted_direction, i);
+          dealii::internal::coordinate_to_one_dim_higher<dim>(
+            restricted_direction, i);
         for (unsigned int j = 0; j < dim; ++j)
           {
             const unsigned int j_to_write_from =
-              internal::coordinate_to_one_dim_higher<dim>(restricted_direction,
-                                                          j);
+              dealii::internal::coordinate_to_one_dim_higher<dim>(
+                restricted_direction, j);
             hess[i][j] = full_hessian[i_to_write_from][j_to_write_from];
           }
       }
