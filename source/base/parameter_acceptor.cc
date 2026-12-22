@@ -28,6 +28,7 @@
 #include <functional>
 #include <iterator>
 #include <list>
+#include <mutex>
 #include <set>
 #include <typeinfo>
 
@@ -48,8 +49,7 @@ namespace internal
 } // namespace internal
 
 
-// Static mutex for the class list
-std::mutex ParameterAcceptor::class_list_mutex;
+std::recursive_mutex ParameterAcceptor::registration_mutex;
 
 // Static empty class set
 std::set<ParameterAcceptor *, internal::ParameterAcceptorCompare>
@@ -62,7 +62,7 @@ ParameterAcceptor::ParameterAcceptor(const std::string &name)
   : acceptor_id(ParameterAcceptor::get_next_free_id())
   , section_name(name)
 {
-  std::scoped_lock l(class_list_mutex);
+  const auto lock = acquire_lock();
   class_list.insert(this);
 }
 
@@ -70,11 +70,19 @@ ParameterAcceptor::ParameterAcceptor(const std::string &name)
 
 ParameterAcceptor::~ParameterAcceptor()
 {
-  std::scoped_lock l(class_list_mutex);
+  const auto lock = acquire_lock();
   // Notice that it is possible that the class is no longer in the static list.
   // This happens when the clear() method has been called. erase() does the
   // righy thing anyway by only removing this class if it's still in the list.
   class_list.erase(this);
+}
+
+
+
+std::scoped_lock<std::recursive_mutex>
+ParameterAcceptor::acquire_lock()
+{
+  return std::scoped_lock(registration_mutex);
 }
 
 
@@ -137,7 +145,7 @@ ParameterAcceptor::initialize(std::istream &input_stream, ParameterHandler &prm)
 void
 ParameterAcceptor::clear()
 {
-  std::scoped_lock l(class_list_mutex);
+  const auto lock = acquire_lock();
   class_list.clear();
   prm.clear();
 }
