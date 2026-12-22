@@ -152,6 +152,7 @@ namespace internal
  * @endcode
  *
  *
+ * @anchor ParameterAcceptorMaterials
  * <h3>Subsections determined by the input</h3>
  *
  * Suppose that a parameter file lists the material ids used in a mesh
@@ -626,6 +627,26 @@ public:
    * omitted from the input retain their current values. With no input file,
    * the signal is emitted using the current values. Without preliminary
    * parameters, initialize() reads the input only once and skips the signal.
+   *
+   * For example, the constructor in the
+   * @ref ParameterAcceptorMaterials "materials example" registers a list
+   * of material ids and uses it to declare a density for each material.
+   *
+   * @code
+   * add_preliminary_parameter("Material ids", material_ids);
+   *
+   * parse_preliminary_parameters_call_back.connect([this]() {
+   *   for (const auto id : material_ids)
+   *     {
+   *       enter_subsection("Material " + std::to_string(id));
+   *       add_parameter("Density", density[id]);
+   *       leave_subsection();
+   *     }
+   * });
+   * @endcode
+   *
+   * With `set Material ids = 2, 7`, initialize() reads the two densities
+   * from the subsections `Material 2` and `Material 7` in the second pass.
    */
   template <typename ParameterType>
   void
