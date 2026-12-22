@@ -722,7 +722,7 @@ namespace Particles
             &*triangulation))
       {
         const types::particle_index particles_to_add_locally = positions.size();
-        local_start_index = Utilities::MPI::partial_sum(
+        local_start_index = dealii::Utilities::MPI::partial_sum(
           particles_to_add_locally,
           parallel_triangulation->get_mpi_communicator());
       }

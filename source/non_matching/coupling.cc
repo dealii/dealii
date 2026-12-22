@@ -81,11 +81,11 @@ namespace NonMatching
       // Keep track of which cells we actually used
       std::vector<unsigned int> used_cells_ids;
       {
-        FEValues<dim1, spacedim> fe_v(immersed_mapping,
-                                      immersed_fe,
-                                      quad,
-                                      update_quadrature_points);
-        unsigned int             cell_id = 0;
+        dealii::FEValues<dim1, spacedim> fe_v(immersed_mapping,
+                                              immersed_fe,
+                                              quad,
+                                              update_quadrature_points);
+        unsigned int                     cell_id = 0;
         for (const auto &cell : immersed_dh.active_cell_iterators())
           {
             bool use_cell = false;
@@ -458,11 +458,12 @@ namespace NonMatching
       space_dh.get_fe().n_dofs_per_cell(),
       immersed_dh.get_fe().n_dofs_per_cell());
 
-    FEValues<dim1, spacedim> fe_v(immersed_mapping,
-                                  immersed_dh.get_fe(),
-                                  quad,
-                                  update_JxW_values | update_quadrature_points |
-                                    update_values);
+    dealii::FEValues<dim1, spacedim> fe_v(immersed_mapping,
+                                          immersed_dh.get_fe(),
+                                          quad,
+                                          update_JxW_values |
+                                            update_quadrature_points |
+                                            update_values);
 
     const unsigned int n_q_points = quad.size();
     const unsigned int n_active_c =
@@ -576,10 +577,10 @@ namespace NonMatching
                 const std::vector<Point<dim0>>  &qps = qpoints[c];
                 const std::vector<unsigned int> &ids = maps[c];
 
-                FEValues<dim0, spacedim> o_fe_v(cache.get_mapping(),
-                                                space_dh.get_fe(),
-                                                qps,
-                                                update_values);
+                dealii::FEValues<dim0, spacedim> o_fe_v(cache.get_mapping(),
+                                                        space_dh.get_fe(),
+                                                        qps,
+                                                        update_values);
                 o_fe_v.reinit(ocell);
                 ocell->get_dof_indices(odofs);
 
@@ -821,17 +822,17 @@ namespace NonMatching
     const auto &fe0 = dh0.get_fe();
     const auto &fe1 = dh1.get_fe();
 
-    FEValues<dim0, spacedim> fev0(cache0.get_mapping(),
-                                  fe0,
-                                  quadrature0,
-                                  update_values | update_JxW_values |
-                                    update_quadrature_points);
+    dealii::FEValues<dim0, spacedim> fev0(cache0.get_mapping(),
+                                          fe0,
+                                          quadrature0,
+                                          update_values | update_JxW_values |
+                                            update_quadrature_points);
 
-    FEValues<dim1, spacedim> fev1(cache1.get_mapping(),
-                                  fe1,
-                                  quadrature1,
-                                  update_values | update_JxW_values |
-                                    update_quadrature_points);
+    dealii::FEValues<dim1, spacedim> fev1(cache1.get_mapping(),
+                                          fe1,
+                                          quadrature1,
+                                          update_values | update_JxW_values |
+                                            update_quadrature_points);
 
     // Dof indices
     std::vector<types::global_dof_index> dofs0(fe0.n_dofs_per_cell());
