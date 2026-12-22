@@ -659,7 +659,6 @@ namespace internal
         ensure_absence_of_future_fe_indices(
           DoFHandler<dim, spacedim> &dof_handler)
         {
-          (void)dof_handler;
           for (const auto &cell : dof_handler.active_cell_iterators())
             if (cell->is_locally_owned())
               Assert(

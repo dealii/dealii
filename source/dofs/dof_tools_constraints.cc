@@ -179,7 +179,6 @@ namespace DoFTools
         AssertDimension(fe1.n_unique_faces(), 1);
         AssertDimension(fe2.n_unique_faces(), 1);
         const unsigned int face_no = 0;
-        (void)face_no;
 
         Assert(fe1.n_dofs_per_face(face_no) >= fe2.n_dofs_per_face(face_no),
                ExcInternalError());
@@ -2523,7 +2522,6 @@ namespace DoFTools
                             for (const types::global_dof_index dependent_dof :
                                  dependent_dofs)
                               {
-                                (void)dependent_dof;
                                 Assert(dependent_dof !=
                                          numbers::invalid_dof_index,
                                        ExcInternalError());
@@ -4579,7 +4577,6 @@ namespace DoFTools
                                             coarse_to_fine_grid_map,
                                             weights,
                                             weight_mapping);
-    (void)n_parameters_on_fine_grid;
 
     // global numbers of dofs
     const types::global_dof_index n_coarse_dofs = coarse_grid.n_dofs(),
