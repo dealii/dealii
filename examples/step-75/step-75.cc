@@ -89,6 +89,12 @@
 #include <deal.II/multigrid/mg_transfer_global_coarsening.h>
 #include <deal.II/multigrid/multigrid.h>
 
+// This program also makes use of signals (i.e., a tool that allows deal.II
+// to call back into code written in this program whenever certain things
+// happen in the library), and we need the following header file for that:
+#include <boost/signals2.hpp>
+
+
 namespace Step75
 {
   using namespace dealii;
