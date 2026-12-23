@@ -380,7 +380,6 @@ namespace internal
         static std::map<types::global_dof_index, types::global_dof_index>
         compute_line_dof_identities(const DoFHandler<1, spacedim> &dof_handler)
         {
-          (void)dof_handler;
           Assert(dof_handler.hp_capability_enabled == true,
                  (typename DoFHandler<1, spacedim>::ExcOnlyAvailableWithHP()));
 
@@ -737,7 +736,6 @@ namespace internal
         compute_quad_dof_identities(
           const DoFHandler<dim, spacedim> &dof_handler)
         {
-          (void)dof_handler;
           Assert(
             dof_handler.hp_capability_enabled == true,
             (typename DoFHandler<dim, spacedim>::ExcOnlyAvailableWithHP()));
@@ -993,7 +991,6 @@ namespace internal
 
           for (const types::global_dof_index new_dof_index : new_dof_indices)
             {
-              (void)new_dof_index;
               Assert(new_dof_index != enumeration_dof_index,
                      ExcInternalError());
               Assert(new_dof_index < next_free_dof ||
@@ -1217,7 +1214,6 @@ namespace internal
         merge_invalid_line_dofs_on_ghost_interfaces(
           DoFHandler<1, spacedim> &dof_handler)
         {
-          (void)dof_handler;
           Assert(dof_handler.hp_capability_enabled == true,
                  (typename DoFHandler<1, spacedim>::ExcOnlyAvailableWithHP()));
         }
@@ -1482,7 +1478,6 @@ namespace internal
         merge_invalid_quad_dofs_on_ghost_interfaces(
           DoFHandler<dim, spacedim> &dof_handler)
         {
-          (void)dof_handler;
           Assert(
             dof_handler.hp_capability_enabled == true,
             (typename DoFHandler<dim, spacedim>::ExcOnlyAvailableWithHP()));
@@ -3766,8 +3761,6 @@ namespace internal
       ParallelDistributed<dim, spacedim>::renumber_dofs(
         const std::vector<dealii::types::global_dof_index> &new_numbers) const
       {
-        (void)new_numbers;
-
         Assert(new_numbers.size() == dof_handler->n_locally_owned_dofs(),
                ExcInternalError());
 

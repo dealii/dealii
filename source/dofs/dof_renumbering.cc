@@ -269,7 +269,6 @@ namespace DoFRenumbering
       const bool                            reversed_numbering,
       const bool                            use_constraints)
     {
-      (void)use_constraints;
       Assert(use_constraints == false, ExcNotImplemented());
 
       // the following code is pretty
@@ -1145,7 +1144,6 @@ namespace DoFRenumbering
                                                                start,
                                                                end,
                                                                true);
-    (void)result;
 
     Assert(result == 0 || result == dof_handler.n_dofs(level),
            ExcInternalError());

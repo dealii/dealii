@@ -338,7 +338,6 @@ namespace DoFTools
                                 const unsigned int               component)
   {
     const Triangulation<dim, spacedim> &tria = dof_handler.get_triangulation();
-    (void)tria;
 
     AssertDimension(cell_data.size(), tria.n_active_cells());
     AssertDimension(dof_data.size(), dof_handler.n_dofs());
