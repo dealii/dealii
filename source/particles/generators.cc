@@ -200,8 +200,8 @@ namespace Particles
           // The local particle start index is the number of all particles
           // generated on lower MPI ranks.
           particle_index =
-            Utilities::MPI::partial_sum(n_particles_to_generate,
-                                        tria->get_mpi_communicator());
+            dealii::Utilities::MPI::partial_sum(n_particles_to_generate,
+                                                tria->get_mpi_communicator());
         }
 #endif
 
@@ -282,8 +282,8 @@ namespace Particles
             dynamic_cast<const parallel::TriangulationBase<dim, spacedim> *>(
               &triangulation))
         {
-          const unsigned int my_rank =
-            Utilities::MPI::this_mpi_process(tria->get_mpi_communicator());
+          const unsigned int my_rank = dealii::Utilities::MPI::this_mpi_process(
+            tria->get_mpi_communicator());
           combined_seed += my_rank;
         }
       std::mt19937 random_number_generator(combined_seed);
@@ -316,7 +316,7 @@ namespace Particles
                 &triangulation))
           {
             std::tie(local_start_weight, global_weight_integral) =
-              Utilities::MPI::partial_and_total_sum(
+              dealii::Utilities::MPI::partial_and_total_sum(
                 local_weight_integral, tria->get_mpi_communicator());
           }
         else
