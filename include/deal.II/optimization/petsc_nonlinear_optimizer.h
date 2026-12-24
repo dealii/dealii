@@ -16,7 +16,7 @@
 #include <deal.II/base/config.h>
 
 #if defined(DEAL_II_WITH_PETSC)
-#  if DEAL_II_PETSC_VERSION_GTE(3, 13, 0)
+#  if DEAL_II_PETSC_VERSION_GTE(3, 15, 0)
 #    include <deal.II/base/mpi.h>
 #    include <deal.II/base/observer_pointer.h>
 
@@ -40,7 +40,7 @@
 DEAL_II_NAMESPACE_OPEN
 
 #if defined(DEAL_II_WITH_PETSC)
-#  if DEAL_II_PETSC_VERSION_GTE(3, 13, 0)
+#  if DEAL_II_PETSC_VERSION_GTE(3, 15, 0)
 
 namespace PETScWrappers
 {
