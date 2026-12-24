@@ -14,7 +14,7 @@
 
 #  include <deal.II/base/config.h>
 
-#  if defined(DEAL_II_WITH_PETSC) && DEAL_II_PETSC_VERSION_GTE(3, 13, 0)
+#  if defined(DEAL_II_WITH_PETSC) && DEAL_II_PETSC_VERSION_GTE(3, 15, 0)
 
 #    include <deal.II/lac/petsc_block_sparse_matrix.h>
 
@@ -27,7 +27,7 @@
 DEAL_II_NAMESPACE_OPEN
 
 #ifndef DOXYGEN
-#  if defined(DEAL_II_WITH_PETSC) && DEAL_II_PETSC_VERSION_GTE(3, 13, 0)
+#  if defined(DEAL_II_WITH_PETSC) && DEAL_II_PETSC_VERSION_GTE(3, 15, 0)
 
 template class PETScWrappers::NonlinearOptimizer<>;
 template class PETScWrappers::NonlinearOptimizer<
