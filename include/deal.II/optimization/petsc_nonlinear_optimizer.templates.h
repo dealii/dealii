@@ -23,6 +23,10 @@
 
 #    include <deal.II/optimization/petsc_nonlinear_optimizer.h>
 
+#    ifdef DEAL_II_HAVE_FP_EXCEPTIONS
+#      include <cfenv>
+#    endif
+
 #    include <utility>
 #  endif
 #endif
@@ -443,7 +447,29 @@ namespace PETScWrappers
 
     // Solve the optimization problem. If the user callback throws an exception,
     // it will be captured and rethrown here.
+    //
+    // Before version 3.23.1, PETSc's TAOALMM divides by the norm of the
+    // constraint violation when it computes the initial penalty factor. That
+    // norm is zero if the initial guess is feasible (and always for
+    // unconstrained problems). PETSc deals with the resulting infinity or NaN,
+    // but the operation raises a floating point exception. Hence, disable
+    // floating point exceptions while running the solver.
+    //
+#    if defined(DEAL_II_HAVE_FP_EXCEPTIONS) && \
+      !DEAL_II_PETSC_VERSION_GTE(3, 23, 1)
+    fenv_t fe_state;
+    int    ierr = fegetenv(&fe_state);
+    AssertThrow(ierr == 0, ExcInternalError());
+    fedisableexcept(FE_DIVBYZERO | FE_INVALID);
+#    endif
+
     const PetscErrorCode error_code = TaoSolve(tao);
+
+#    if defined(DEAL_II_HAVE_FP_EXCEPTIONS) && \
+      !DEAL_II_PETSC_VERSION_GTE(3, 23, 1)
+    ierr = fesetenv(&fe_state);
+    AssertThrow(ierr == 0, ExcInternalError());
+#    endif
 
     if (pending_exception != nullptr)
       std::rethrow_exception(std::exchange(pending_exception, nullptr));
