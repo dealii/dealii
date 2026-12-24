@@ -12,6 +12,11 @@
 
 // Verify that an insufficient TAO iteration limit throws
 // SolverControl::NoConvergence.
+//
+// The Lagrange multiplier of the problem we solve here is 2. It must differ
+// from 0 and 1 because these are the initial guesses TAOALMM uses (depending on
+// the PETSc version), and with the exact multiplier it converges in one
+// iteration.
 
 #include <deal.II/lac/petsc_sparse_matrix.h>
 #include <deal.II/lac/petsc_vector.h>
@@ -52,10 +57,10 @@ main(int argc, char **argv)
   PetscCallAbort(MPI_COMM_SELF, MatDestroy(&petsc_matrix));
 
   optimizer.objective = [](const VectorType &x) -> PetscReal {
-    return .5 * (x(0) - 2.) * (x(0) - 2.);
+    return .5 * (x(0) - 3.) * (x(0) - 3.);
   };
   optimizer.gradient = [](const VectorType &x, VectorType &gradient_vector) {
-    gradient_vector(0) = x(0) - 2.;
+    gradient_vector(0) = x(0) - 3.;
     gradient_vector.compress(VectorOperation::insert);
   };
   optimizer.hessian =

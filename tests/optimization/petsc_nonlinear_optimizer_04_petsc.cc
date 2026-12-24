@@ -152,7 +152,15 @@ main(int argc, char **argv)
     PetscInitialize(&argc, &argv, nullptr, nullptr);
   if (initialization_error != PETSC_SUCCESS)
     return initialization_error;
+
+  //
+  // Before version 3.23.1, TAOALMM and its line search may divide by zero.
+  // PETSc deals with the result, but we must not trap the floating point
+  // exception.
+  //
+#if PETSC_VERSION_GE(3, 23, 1)
   PetscCallAbort(PETSC_COMM_WORLD, PetscSetFPTrap(PETSC_FP_TRAP_ON));
+#endif
 
   // Set up matrix and vector objects:
   Vec x;
@@ -300,23 +308,19 @@ main(int argc, char **argv)
 #endif
   PetscCallAbort(MPI_COMM_SELF, TaoSetFromOptions(tao));
 
-  // Then solve the problem and output how many iterations that took:
+  // Then solve the problem:
   PetscCallAbort(MPI_COMM_SELF, TaoSolve(tao));
 
-  PetscInt iterations;
-  PetscCallAbort(MPI_COMM_SELF, TaoGetIterationNumber(tao, &iterations));
-  std::cout << "The optimizer found the solution in " << iterations
-            << " iterations." << std::endl;
-
-  // We know what the solution should be (x_i=i). Print it, then assert that it
-  // is correct:
+  //
+  // We know what the solution should be (x_i=i). Assert that it is correct, up
+  // to the default tolerance of 1e-5 that TAOALMM uses for the constraints. Do
+  // not print the solution or the number of iterations because both depend on
+  // the PETSc version.
+  //
   const PetscScalar *solution;
   PetscCallAbort(MPI_COMM_SELF, VecGetArrayRead(x, &solution));
   for (PetscInt index = 0; index < n_variables; ++index)
-    std::cout << "x[" << index << "]=" << solution[index]
-              << ", error=" << (index - solution[index]) << std::endl;
-  for (PetscInt index = 0; index < n_variables; ++index)
-    PetscCheckAbort(std::abs(PetscRealPart(solution[index]) - index) < 1e-6,
+    PetscCheckAbort(std::abs(PetscRealPart(solution[index]) - index) < 1e-4,
                     MPI_COMM_SELF,
                     PETSC_ERR_PLIB,
                     "Solution component %" PetscInt_FMT
@@ -337,4 +341,6 @@ main(int argc, char **argv)
   PetscCallAbort(MPI_COMM_SELF, VecDestroy(&gradient_vector));
   PetscCallAbort(MPI_COMM_SELF, VecDestroy(&x));
   PetscCallAbort(PETSC_COMM_WORLD, PetscFinalize());
+
+  std::cout << "OK" << std::endl;
 }
