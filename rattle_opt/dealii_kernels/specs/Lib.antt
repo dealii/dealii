@@ -1,15 +1,25 @@
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -- Specifications for `dealii_kernels` (Q3 1D contraction, 3D sum-factorized mass operator, fused sadd+dot).
 
-from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌
-pub from Rattle.dsp_core.specs.Lanes use clane_f64, lane_f64
-from RattleIeee.Arithmetic use add, mul, mul_add
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌
+pub from Rattle.dsp_core.specs.Dot use dot4_fma64
+pub from Rattle.dsp_core.specs.Lanes use clane_f64, lane_f64, zero64
+from Rattle.dsp_core.specs.R2cFft use q_half
+from RattleIeee.Arithmetic use add, mul, mul_add, sub
 from RattleIeee.Bits use of_bits
 pub from RattleIeee.Float use Float, binary64, canonicalize
+from reals.Rational.Rat use ℚ, 𝟘, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌
 from std.List use List
+from std.Path use ◌≡◌
 
-abbrev pub zero64 : Float
-zero64 = of_bits binary64 0
+abbrev pub half64 : Float
+half64 = of_bits binary64 0x3fe0000000000000
+
+abbrev pub add64_spec : Float → Float → Float
+add64_spec a b = add binary64 a b
+
+abbrev pub sub64_spec : Float → Float → Float
+sub64_spec a b = sub binary64 a b
 
 abbrev pub mul64_spec : Float → Float → Float
 mul64_spec a b = mul binary64 a b
@@ -17,20 +27,12 @@ mul64_spec a b = mul binary64 a b
 abbrev pub fma64_spec : Float → Float → Float → Float
 fma64_spec a b c = mul_add binary64 a b c
 
-abbrev pub dot4_spec :
-    Float → Float → Float → Float → Float → Float → Float → Float → Float
-dot4_spec a0 a1 a2 a3 b0 b1 b2 b3 =
-    mul_add binary64 a3 b3
-        (mul_add binary64 a2 b2
-            (mul_add binary64 a1 b1
-                (mul binary64 a0 b0)))
-
 abbrev pub s_entry : List Float → ℕ → ℕ → Float
 s_entry s q i = lane_f64 s (q * 4 + i)
 
 abbrev pub tp1d_q4_spec : List Float → List Float → ℕ → ℕ → Float
 tp1d_q4_spec s inp base q =
-    dot4_spec
+    dot4_fma64
         (s_entry s q 0) (s_entry s q 1) (s_entry s q 2) (s_entry s q 3)
         (lane_f64 inp base) (lane_f64 inp (base + 1)) (lane_f64 inp (base + 2)) (lane_f64 inp (base + 3))
 
@@ -40,7 +42,7 @@ m3d_s1 s inp base k j q =
 
 abbrev pub m3d_s2 : List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
 m3d_s2 s inp base k q i =
-    dot4_spec
+    dot4_fma64
         (s_entry s q 0) (s_entry s q 1) (s_entry s q 2) (s_entry s q 3)
         (m3d_s1 s inp base k 0 i) (m3d_s1 s inp base k 1 i)
         (m3d_s1 s inp base k 2 i) (m3d_s1 s inp base k 3 i)
@@ -48,7 +50,7 @@ m3d_s2 s inp base k q i =
 abbrev pub m3d_s3 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
 m3d_s3 s jxw inp base q j i =
     mul binary64
-        (dot4_spec
+        (dot4_fma64
             (s_entry s q 0) (s_entry s q 1) (s_entry s q 2) (s_entry s q 3)
             (m3d_s2 s inp base 0 j i) (m3d_s2 s inp base 1 j i)
             (m3d_s2 s inp base 2 j i) (m3d_s2 s inp base 3 j i))
@@ -56,21 +58,21 @@ m3d_s3 s jxw inp base q j i =
 
 abbrev pub m3d_s4 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
 m3d_s4 s jxw inp base k j i =
-    dot4_spec
+    dot4_fma64
         (s_entry s 0 k) (s_entry s 1 k) (s_entry s 2 k) (s_entry s 3 k)
         (m3d_s3 s jxw inp base 0 j i) (m3d_s3 s jxw inp base 1 j i)
         (m3d_s3 s jxw inp base 2 j i) (m3d_s3 s jxw inp base 3 j i)
 
 abbrev pub m3d_s5 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
 m3d_s5 s jxw inp base k j i =
-    dot4_spec
+    dot4_fma64
         (s_entry s 0 j) (s_entry s 1 j) (s_entry s 2 j) (s_entry s 3 j)
         (m3d_s4 s jxw inp base k 0 i) (m3d_s4 s jxw inp base k 1 i)
         (m3d_s4 s jxw inp base k 2 i) (m3d_s4 s jxw inp base k 3 i)
 
 abbrev pub m3d_s6 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
 m3d_s6 s jxw inp base k j i =
-    dot4_spec
+    dot4_fma64
         (s_entry s 0 i) (s_entry s 1 i) (s_entry s 2 i) (s_entry s 3 i)
         (m3d_s5 s jxw inp base k j 0) (m3d_s5 s jxw inp base k j 1)
         (m3d_s5 s jxw inp base k j 2) (m3d_s5 s jxw inp base k j 3)
@@ -117,3 +119,170 @@ sadd_dot_opt_acc dst a b src n =
     let blocks = n / 8 in
     let base = blocks * 8 in
     sadd_dot_tail_acc dst a b src (sadd_dot_vec_sum dst a b src blocks) base (n - base)
+
+-- ============================================================================
+-- Exact ℚ centrosymmetric 4x4 even-odd factorization specification
+-- ============================================================================
+
+abbrev pub IsCentrosymmetric4 : (ℕ → ℕ → ℚ) → Type 0
+IsCentrosymmetric4 S =
+    (q : ℕ) → (i : ℕ) → q < 4 → i < 4 → S (3 - q) (3 - i) ≡ S q i
+
+abbrev pub tp1d_general_q : (ℕ → ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℚ
+tp1d_general_q S x q =
+    S q 0 *ℚ x 0 +ℚ S q 1 *ℚ x 1 +ℚ S q 2 *ℚ x 2 +ℚ S q 3 *ℚ x 3
+
+abbrev pub tp1d_eo_se_q : (ℕ → ℕ → ℚ) → ℕ → ℕ → ℚ
+tp1d_eo_se_q S r c = q_half *ℚ (S r c +ℚ S r (3 - c))
+
+abbrev pub tp1d_eo_so_q : (ℕ → ℕ → ℚ) → ℕ → ℕ → ℚ
+tp1d_eo_so_q S r c = q_half *ℚ (S r c -ℚ S r (3 - c))
+
+abbrev pub tp1d_eo_ye_q : (ℕ → ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℚ
+tp1d_eo_ye_q S x r =
+    tp1d_eo_se_q S r 0 *ℚ (x 0 +ℚ x 3) +ℚ tp1d_eo_se_q S r 1 *ℚ (x 1 +ℚ x 2)
+
+abbrev pub tp1d_eo_yo_q : (ℕ → ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℚ
+tp1d_eo_yo_q S x r =
+    tp1d_eo_so_q S r 0 *ℚ (x 0 -ℚ x 3) +ℚ tp1d_eo_so_q S r 1 *ℚ (x 1 -ℚ x 2)
+
+unfoldable pub tp1d_evenodd_q : (ℕ → ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℚ
+tp1d_evenodd_q S x zero = tp1d_eo_ye_q S x 0 +ℚ tp1d_eo_yo_q S x 0
+tp1d_evenodd_q S x (suc zero) = tp1d_eo_ye_q S x 1 +ℚ tp1d_eo_yo_q S x 1
+tp1d_evenodd_q S x (suc (suc zero)) = tp1d_eo_ye_q S x 1 -ℚ tp1d_eo_yo_q S x 1
+tp1d_evenodd_q S x (suc (suc (suc zero))) = tp1d_eo_ye_q S x 0 -ℚ tp1d_eo_yo_q S x 0
+tp1d_evenodd_q _ _ _ = 𝟘
+
+-- ============================================================================
+-- Exact IEEE-754 binary64 even-odd 1D & 3D mass specifications (8 muls/line)
+-- ============================================================================
+
+abbrev pub eo_se_fwd : List Float → ℕ → ℕ → Float
+eo_se_fwd s r c = mul binary64 half64 (add binary64 (s_entry s r c) (s_entry s r (3 - c)))
+
+abbrev pub eo_so_fwd : List Float → ℕ → ℕ → Float
+eo_so_fwd s r c = mul binary64 half64 (sub binary64 (s_entry s r c) (s_entry s r (3 - c)))
+
+abbrev pub eo_se_tr : List Float → ℕ → ℕ → Float
+eo_se_tr s r c = mul binary64 half64 (add binary64 (s_entry s c r) (s_entry s (3 - c) r))
+
+abbrev pub eo_so_tr : List Float → ℕ → ℕ → Float
+eo_so_tr s r c = mul binary64 half64 (sub binary64 (s_entry s c r) (s_entry s (3 - c) r))
+
+abbrev pub EoFwdVecs :
+    List Float →
+    List Float → List Float → List Float → List Float →
+    List Float → List Float → List Float → List Float → Type 0
+EoFwdVecs s se00 se01 se10 se11 so00 so01 so10 so11 =
+    ((l : ℕ) → l < 4 → clane_f64 se00 l ≡ eo_se_fwd s 0 0)
+    × ((l : ℕ) → l < 4 → clane_f64 se01 l ≡ eo_se_fwd s 0 1)
+    × ((l : ℕ) → l < 4 → clane_f64 se10 l ≡ eo_se_fwd s 1 0)
+    × ((l : ℕ) → l < 4 → clane_f64 se11 l ≡ eo_se_fwd s 1 1)
+    × ((l : ℕ) → l < 4 → clane_f64 so00 l ≡ eo_so_fwd s 0 0)
+    × ((l : ℕ) → l < 4 → clane_f64 so01 l ≡ eo_so_fwd s 0 1)
+    × ((l : ℕ) → l < 4 → clane_f64 so10 l ≡ eo_so_fwd s 1 0)
+    × ((l : ℕ) → l < 4 → clane_f64 so11 l ≡ eo_so_fwd s 1 1)
+
+abbrev pub EoTrVecs :
+    List Float →
+    List Float → List Float → List Float → List Float →
+    List Float → List Float → List Float → List Float → Type 0
+EoTrVecs s te00 te01 te10 te11 to00 to01 to10 to11 =
+    ((l : ℕ) → l < 4 → clane_f64 te00 l ≡ eo_se_tr s 0 0)
+    × ((l : ℕ) → l < 4 → clane_f64 te01 l ≡ eo_se_tr s 0 1)
+    × ((l : ℕ) → l < 4 → clane_f64 te10 l ≡ eo_se_tr s 1 0)
+    × ((l : ℕ) → l < 4 → clane_f64 te11 l ≡ eo_se_tr s 1 1)
+    × ((l : ℕ) → l < 4 → clane_f64 to00 l ≡ eo_so_tr s 0 0)
+    × ((l : ℕ) → l < 4 → clane_f64 to01 l ≡ eo_so_tr s 0 1)
+    × ((l : ℕ) → l < 4 → clane_f64 to10 l ≡ eo_so_tr s 1 0)
+    × ((l : ℕ) → l < 4 → clane_f64 to11 l ≡ eo_so_tr s 1 1)
+
+-- Packed 2-vector representation for 1-line AVX2 even-odd contraction:
+--   c0 = [se00, se10, so00, so10],  c1 = [se01, se11, so01, so11]
+abbrev pub EoFwdPack : List Float → List Float → List Float → Type 0
+EoFwdPack s c0 c1 =
+    (clane_f64 c0 0 ≡ eo_se_fwd s 0 0)
+    × (clane_f64 c0 1 ≡ eo_se_fwd s 1 0)
+    × (clane_f64 c0 2 ≡ eo_so_fwd s 0 0)
+    × (clane_f64 c0 3 ≡ eo_so_fwd s 1 0)
+    × (clane_f64 c1 0 ≡ eo_se_fwd s 0 1)
+    × (clane_f64 c1 1 ≡ eo_se_fwd s 1 1)
+    × (clane_f64 c1 2 ≡ eo_so_fwd s 0 1)
+    × (clane_f64 c1 3 ≡ eo_so_fwd s 1 1)
+
+abbrev pub eo4_ye : Float → Float → Float → Float → Float → Float → Float
+eo4_ye se0 se1 x0 x1 x2 x3 =
+    mul_add binary64 se1 (add binary64 x1 x2) (mul binary64 se0 (add binary64 x0 x3))
+
+abbrev pub eo4_yo : Float → Float → Float → Float → Float → Float → Float
+eo4_yo so0 so1 x0 x1 x2 x3 =
+    mul_add binary64 so1 (sub binary64 x1 x2) (mul binary64 so0 (sub binary64 x0 x3))
+
+unfoldable pub eo4_spec :
+    Float → Float → Float → Float → Float → Float → Float → Float →
+    Float → Float → Float → Float → ℕ → Float
+eo4_spec se00 se01 _ _ so00 so01 _ _ x0 x1 x2 x3 zero =
+    add binary64 (eo4_ye se00 se01 x0 x1 x2 x3) (eo4_yo so00 so01 x0 x1 x2 x3)
+eo4_spec _ _ se10 se11 _ _ so10 so11 x0 x1 x2 x3 (suc zero) =
+    add binary64 (eo4_ye se10 se11 x0 x1 x2 x3) (eo4_yo so10 so11 x0 x1 x2 x3)
+eo4_spec _ _ se10 se11 _ _ so10 so11 x0 x1 x2 x3 (suc (suc zero)) =
+    sub binary64 (eo4_ye se10 se11 x0 x1 x2 x3) (eo4_yo so10 so11 x0 x1 x2 x3)
+eo4_spec se00 se01 _ _ so00 so01 _ _ x0 x1 x2 x3 (suc (suc (suc zero))) =
+    sub binary64 (eo4_ye se00 se01 x0 x1 x2 x3) (eo4_yo so00 so01 x0 x1 x2 x3)
+eo4_spec _ _ _ _ _ _ _ _ _ _ _ _ _ = canonicalize zero64
+
+abbrev pub eo4_fwd_spec : List Float → Float → Float → Float → Float → ℕ → Float
+eo4_fwd_spec s x0 x1 x2 x3 q =
+    eo4_spec
+        (eo_se_fwd s 0 0) (eo_se_fwd s 0 1) (eo_se_fwd s 1 0) (eo_se_fwd s 1 1)
+        (eo_so_fwd s 0 0) (eo_so_fwd s 0 1) (eo_so_fwd s 1 0) (eo_so_fwd s 1 1)
+        x0 x1 x2 x3 q
+
+abbrev pub eo4_tr_spec : List Float → Float → Float → Float → Float → ℕ → Float
+eo4_tr_spec s x0 x1 x2 x3 q =
+    eo4_spec
+        (eo_se_tr s 0 0) (eo_se_tr s 0 1) (eo_se_tr s 1 0) (eo_se_tr s 1 1)
+        (eo_so_tr s 0 0) (eo_so_tr s 0 1) (eo_so_tr s 1 0) (eo_so_tr s 1 1)
+        x0 x1 x2 x3 q
+
+abbrev pub tp1d_eo_q4_spec : List Float → List Float → ℕ → ℕ → Float
+tp1d_eo_q4_spec s inp base q =
+    eo4_fwd_spec s
+        (lane_f64 inp base) (lane_f64 inp (base + 1))
+        (lane_f64 inp (base + 2)) (lane_f64 inp (base + 3)) q
+
+abbrev pub m3d_eo_s1 : List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_eo_s1 s inp base k j q =
+    tp1d_eo_q4_spec s inp (base + k * 16 + j * 4) q
+
+abbrev pub m3d_eo_s2 : List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_eo_s2 s inp base k q i =
+    eo4_fwd_spec s
+        (m3d_eo_s1 s inp base k 0 i) (m3d_eo_s1 s inp base k 1 i)
+        (m3d_eo_s1 s inp base k 2 i) (m3d_eo_s1 s inp base k 3 i) q
+
+abbrev pub m3d_eo_s3 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_eo_s3 s jxw inp base q j i =
+    mul binary64
+        (eo4_fwd_spec s
+            (m3d_eo_s2 s inp base 0 j i) (m3d_eo_s2 s inp base 1 j i)
+            (m3d_eo_s2 s inp base 2 j i) (m3d_eo_s2 s inp base 3 j i) q)
+        (lane_f64 jxw (base + q * 16 + j * 4 + i))
+
+abbrev pub m3d_eo_s4 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_eo_s4 s jxw inp base k j i =
+    eo4_tr_spec s
+        (m3d_eo_s3 s jxw inp base 0 j i) (m3d_eo_s3 s jxw inp base 1 j i)
+        (m3d_eo_s3 s jxw inp base 2 j i) (m3d_eo_s3 s jxw inp base 3 j i) k
+
+abbrev pub m3d_eo_s5 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_eo_s5 s jxw inp base k j i =
+    eo4_tr_spec s
+        (m3d_eo_s4 s jxw inp base k 0 i) (m3d_eo_s4 s jxw inp base k 1 i)
+        (m3d_eo_s4 s jxw inp base k 2 i) (m3d_eo_s4 s jxw inp base k 3 i) j
+
+abbrev pub m3d_eo_s6 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_eo_s6 s jxw inp base k j i =
+    eo4_tr_spec s
+        (m3d_eo_s5 s jxw inp base k j 0) (m3d_eo_s5 s jxw inp base k j 1)
+        (m3d_eo_s5 s jxw inp base k j 2) (m3d_eo_s5 s jxw inp base k j 3) i

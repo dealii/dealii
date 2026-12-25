@@ -4,16 +4,18 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
 from Rattle.dealii_kernels.crate.given use
+    mass3d_eo_stage12_opt-given, mass3d_eo_stage34_opt-given, mass3d_eo_stage56_opt-given,
     mass3d_stage12_base-given, mass3d_stage12_opt-given,
     mass3d_stage34_base-given, mass3d_stage34_opt-given,
     mass3d_stage56_base-given, mass3d_stage56_opt-given,
     sadd_dot_f64_base-given, sadd_dot_f64_opt-given,
-    tp_1d_q4_base-given, tp_1d_q4_opt-given,
-    tp_mass_3d_q4_base-given, tp_mass_3d_q4_opt-given
+    tp_1d_evenodd_q4_opt-given, tp_1d_q4_base-given, tp_1d_q4_opt-given,
+    tp_mass_3d_evenodd_q4_opt-given, tp_mass_3d_q4_base-given, tp_mass_3d_q4_opt-given
 from Rattle.dealii_kernels.specs use
-    clane_f64, lane_f64, m3d_s1, m3d_s2, m3d_s3, m3d_s4, m3d_s5, m3d_s6,
+    clane_f64, lane_f64, m3d_eo_s2, m3d_eo_s4, m3d_eo_s6,
+    m3d_s1, m3d_s2, m3d_s3, m3d_s4, m3d_s5, m3d_s6,
     sadd_dot_lane_acc, sadd_dot_scalar_acc, sadd_dot_tail_acc, sadd_dot_vec_sum,
-    sadd_elem_spec, tp1d_q4_spec
+    sadd_elem_spec, tp1d_eo_q4_spec, tp1d_q4_spec
 from RattleIeee.Float use canonicalize
 from native.List use length
 from std.Path use ◌≡◌
@@ -284,4 +286,64 @@ sadd_dot_f64_opt = record {
               ((now.n / 8) * 8)
               (now.i - (now.n / 8) * 8));
   sd_opt_tail-measure = λ now. now.n - now.i;
+}
+
+abbrev pub tp_1d_evenodd_q4_opt {𝓁} : tp_1d_evenodd_q4_opt-given {𝓁, _}
+tp_1d_evenodd_q4_opt = record {
+  tp1d_eo_main = λ now.
+      (now.line ≤ now.args.n_lines)
+      × (length now.out.old ≡ length now.inp.now)
+      × ((ll : ℕ) → (qq : ℕ) → ll < now.line → qq < 4 →
+          clane_f64 now.out.old (ll * 4 + qq) ≡ tp1d_eo_q4_spec now.s.now now.inp.now (ll * 4) qq);
+  tp1d_eo_main-measure = λ now. now.args.n_lines - now.line;
+  tp1d_eo_tail = λ now.
+      (now.line ≤ now.args.n_lines)
+      × (length now.out.old ≡ length now.inp.now)
+      × ((ll : ℕ) → (qq : ℕ) → ll < now.line → qq < 4 →
+          clane_f64 now.out.old (ll * 4 + qq) ≡ tp1d_eo_q4_spec now.s.now now.inp.now (ll * 4) qq);
+  tp1d_eo_tail-measure = λ now. now.args.n_lines - now.line;
+}
+
+abbrev pub mass3d_eo_stage12_opt {𝓁} : mass3d_eo_stage12_opt-given {𝓁, _}
+mass3d_eo_stage12_opt = record {
+  s12eo_k = λ now.
+      (now.k ≤ 4)
+      × (length now.buf.old ≡ 64)
+      × ((kk : ℕ) → (qq : ℕ) → (ii : ℕ) → kk < now.k → qq < 4 → ii < 4 →
+          clane_f64 now.buf.old (kk * 16 + qq * 4 + ii) ≡ m3d_eo_s2 now.s.now now.inp.now now.args.base kk qq ii);
+  s12eo_k-measure = λ now. 4 - now.k;
+}
+
+abbrev pub mass3d_eo_stage34_opt {𝓁} : mass3d_eo_stage34_opt-given {𝓁, _}
+mass3d_eo_stage34_opt = record {
+  s34eo_j = λ now.
+      (now.j ≤ 4)
+      × (length now.buf.old ≡ 64)
+      × ((kk : ℕ) → (jj : ℕ) → (ii : ℕ) → kk < 4 → jj < now.j → ii < 4 →
+          clane_f64 now.buf.old (kk * 16 + jj * 4 + ii) ≡ m3d_eo_s4 now.s.now now.jxw.now now.inp.now now.args.base kk jj ii)
+      × ((kk : ℕ) → (jj : ℕ) → (ii : ℕ) → kk < 4 → now.j ≤ jj → jj < 4 → ii < 4 →
+          clane_f64 now.buf.old (kk * 16 + jj * 4 + ii) ≡ m3d_eo_s2 now.s.now now.inp.now now.args.base kk jj ii);
+  s34eo_j-measure = λ now. 4 - now.j;
+}
+
+abbrev pub mass3d_eo_stage56_opt {𝓁} : mass3d_eo_stage56_opt-given {𝓁, _}
+mass3d_eo_stage56_opt = record {
+  s56eo_k = λ now.
+      (now.k ≤ 4)
+      × (length now.out.old ≡ length now.args.out.old)
+      × ((kk : ℕ) → (jj : ℕ) → (ii : ℕ) → kk < now.k → jj < 4 → ii < 4 →
+          clane_f64 now.out.old (now.args.base + kk * 16 + jj * 4 + ii) ≡ m3d_eo_s6 now.s.now now.jxw.now now.inp.now now.args.base kk jj ii)
+      × ((idx : ℕ) → idx < now.args.base → lane_f64 now.out.old idx ≡ lane_f64 now.args.out.old idx);
+  s56eo_k-measure = λ now. 4 - now.k;
+}
+
+abbrev pub tp_mass_3d_evenodd_q4_opt {𝓁} : tp_mass_3d_evenodd_q4_opt-given {𝓁, _}
+tp_mass_3d_evenodd_q4_opt = record {
+  m3d_eo_opt = λ now.
+      (now.e ≤ now.args.n_elem)
+      × (length now.out.old ≡ length now.inp.now)
+      × (length now.buf ≡ 64)
+      × ((ee : ℕ) → (kk : ℕ) → (jj : ℕ) → (ii : ℕ) → ee < now.e → kk < 4 → jj < 4 → ii < 4 →
+          clane_f64 now.out.old (ee * 64 + kk * 16 + jj * 4 + ii) ≡ m3d_eo_s6 now.s.now now.jxw.now now.inp.now (ee * 64) kk jj ii);
+  m3d_eo_opt-measure = λ now. now.args.n_elem - now.e;
 }

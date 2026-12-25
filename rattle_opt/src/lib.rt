@@ -101,3 +101,39 @@ pub extern "C" fn dealii_rattle_sadd_dot_f64_opt(
 {
     dealii_kernels::sadd_dot_f64_opt(dst, a, b, src)
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dealii_rattle_tp_1d_evenodd_q4_opt(
+    s: &[f64],
+    inp: &[f64],
+    out: &mut [f64],
+    n_lines: usize,
+)
+    requires {
+        (16 ≤ length s.now)
+        × (length out.old ≡ length inp.now)
+        × (n_lines * 4 ≤ length inp.now)
+    }
+    ensures { length out.new ≡ length out.old }
+{
+    dealii_kernels::tp_1d_evenodd_q4_opt(s, inp, out, n_lines);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dealii_rattle_tp_mass_3d_evenodd_q4_opt(
+    s: &[f64],
+    jxw: &[f64],
+    inp: &[f64],
+    out: &mut [f64],
+    n_elem: usize,
+)
+    requires {
+        (16 ≤ length s.now)
+        × (length jxw.now ≡ length inp.now)
+        × (length out.old ≡ length inp.now)
+        × (n_elem * 64 ≤ length inp.now)
+    }
+    ensures { length out.new ≡ length out.old }
+{
+    dealii_kernels::tp_mass_3d_evenodd_q4_opt(s, jxw, inp, out, n_elem);
+}

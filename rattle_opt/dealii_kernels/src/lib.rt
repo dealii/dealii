@@ -4,21 +4,15 @@
 
 //! Formally proved (`#![total]`, `proved = True`, 0 axioms, 0 `unsafe`) deal.II matrix-free kernels:
 //! - `tp_1d_q4_{base,opt}`: 1D Q3 (4x4) tensor-product contraction (`0 ULP` scalar == `f64x4` FMA)
+//! - `tp_1d_evenodd_q4_opt`: 1D Q3 (4x4) centrosymmetric even-odd contraction (8 muls/line, AVX2 `f64x4`)
 //! - `tp_mass_3d_q4_{base,opt}`: 3D Q3 (4x4x4) sum-factorized mass operator (`0 ULP` scalar == `f64x4` FMA, 512 B scratch)
+//! - `tp_mass_3d_evenodd_q4_opt`: 3D Q3 (4x4x4) centrosymmetric even-odd sum-factorized mass operator (AVX2 `f64x4`)
 //! - `sadd_dot_f64_{base,opt}`: Fused vector `sadd` + `dot` (`0 ULP` dst scalar == `f64x4`, dual-accumulator FMA dot)
 
 use core::simd::StdFloat;
 use core::simd::prelude::*;
-use core::slice::{chunk_at_mut, copy_chunk_at};
-use dsp_core::{add64, mul64};
-
-#[inline(always)]
-fn load_f64x4(s: &[f64], off: usize) -> f64x4
-    requires { off + 4 ≤ length s.now }
-    ensures { (l : ℕ) → l < 4 → specs.lane_f64 result l ≡ specs.lane_f64 s.now (off + l) }
-{
-    f64x4::from_array(copy_chunk_at::<f64, 4>(s, off))
-}
+use core::slice::chunk_at_mut;
+use dsp_core::{add64, dot4_fma64, dot4_fma_f64x4, load_f64x4, mul64, sub64};
 
 #[inline(always)]
 fn store_f64x4(s: &mut [f64], off: usize, v: f64x4)
@@ -39,42 +33,8 @@ fn load_col_f64x4(s: &[f64], col: usize) -> f64x4
 }
 
 // ============================================================================
-// Core 4-term FMA dot primitives (bit-exact scalar == f64x4)
+// Core 4-term FMA dot primitives (bit-exact scalar == f64x4; dot4 via dsp_core)
 // ============================================================================
-
-#[inline(always)]
-pub fn dot4_fma(
-    a0: f64, a1: f64, a2: f64, a3: f64,
-    b0: f64, b1: f64, b2: f64, b3: f64,
-) -> f64
-    ensures { specs.canonicalize result ≡ specs.dot4_spec a0 a1 a2 a3 b0 b1 b2 b3 }
-{
-    let t0 = mul64(a0, b0);
-    let t1 = a1.mul_add(b1, t0);
-    let t2 = a2.mul_add(b2, t1);
-    a3.mul_add(b3, t2)
-}
-
-#[inline(always)]
-fn dot4_fma_f64x4(
-    a0: f64x4, a1: f64x4, a2: f64x4, a3: f64x4,
-    b0: f64x4, b1: f64x4, b2: f64x4, b3: f64x4,
-) -> f64x4
-    ensures {
-        (l : ℕ) → l < 4 →
-            specs.clane_f64 result l
-                ≡ specs.dot4_spec
-                    (specs.lane_f64 a0 l) (specs.lane_f64 a1 l)
-                    (specs.lane_f64 a2 l) (specs.lane_f64 a3 l)
-                    (specs.lane_f64 b0 l) (specs.lane_f64 b1 l)
-                    (specs.lane_f64 b2 l) (specs.lane_f64 b3 l)
-    }
-{
-    let t0 = a0 * b0;
-    let t1 = a1.mul_add(b1, t0);
-    let t2 = a2.mul_add(b2, t1);
-    a3.mul_add(b3, t2)
-}
 
 #[inline(always)]
 fn col_comb4_f64x4(
@@ -84,7 +44,7 @@ fn col_comb4_f64x4(
     ensures {
         (l : ℕ) → l < 4 →
             specs.clane_f64 result l
-                ≡ specs.dot4_spec
+                ≡ specs.dot4_fma64
                     (specs.lane_f64 c0 l) (specs.lane_f64 c1 l)
                     (specs.lane_f64 c2 l) (specs.lane_f64 c3 l)
                     x0 x1 x2 x3
@@ -135,7 +95,7 @@ fn col_comb4_vec_f64x4(
     ensures {
         (i : ℕ) → i < 4 →
             specs.clane_f64 result i
-                ≡ specs.dot4_spec
+                ≡ specs.dot4_fma64
                     (specs.s_entry s.now 0 i) (specs.s_entry s.now 1 i)
                     (specs.s_entry s.now 2 i) (specs.s_entry s.now 3 i)
                     (specs.lane_f64 v 0) (specs.lane_f64 v 1)
@@ -154,7 +114,7 @@ fn row_comb4_f64x4(
     ensures {
         (l : ℕ) → l < 4 →
             specs.clane_f64 result l
-                ≡ specs.dot4_spec
+                ≡ specs.dot4_fma64
                     s0 s1 s2 s3
                     (specs.lane_f64 v0 l) (specs.lane_f64 v1 l)
                     (specs.lane_f64 v2 l) (specs.lane_f64 v3 l)
@@ -176,7 +136,7 @@ fn row_comb_s_f64x4(
     ensures {
         (l : ℕ) → l < 4 →
             specs.clane_f64 result l
-                ≡ specs.dot4_spec
+                ≡ specs.dot4_fma64
                     (specs.s_entry s.now q 0) (specs.s_entry s.now q 1)
                     (specs.s_entry s.now q 2) (specs.s_entry s.now q 3)
                     (specs.lane_f64 v0 l) (specs.lane_f64 v1 l)
@@ -197,7 +157,7 @@ fn col_comb_s_f64x4(
     ensures {
         (l : ℕ) → l < 4 →
             specs.clane_f64 result l
-                ≡ specs.dot4_spec
+                ≡ specs.dot4_fma64
                     (specs.s_entry s.now 0 k) (specs.s_entry s.now 1 k)
                     (specs.s_entry s.now 2 k) (specs.s_entry s.now 3 k)
                     (specs.lane_f64 v0 l) (specs.lane_f64 v1 l)
@@ -244,7 +204,7 @@ pub fn tp_1d_q4_base(s: &[f64], inp: &[f64], out: &mut [f64], n_lines: usize)
         let mut q: usize = 0;
         'tp1d_q: while q < 4 {
             let r = q * 4;
-            out[base + q] = dot4_fma(s[r], s[r + 1], s[r + 2], s[r + 3], x0, x1, x2, x3);
+            out[base + q] = dot4_fma64(s[r], s[r + 1], s[r + 2], s[r + 3], x0, x1, x2, x3);
             q += 1;
         }
         line += 1;
@@ -317,7 +277,7 @@ fn mass3d_stage12_base(s: &[f64], inp: &[f64], base: usize, buf: &mut [f64])
             let mut q: usize = 0;
             's12b_x_q: while q < 4 {
                 let r = q * 4;
-                t1[j * 4 + q] = dot4_fma(s[r], s[r + 1], s[r + 2], s[r + 3], x0, x1, x2, x3);
+                t1[j * 4 + q] = dot4_fma64(s[r], s[r + 1], s[r + 2], s[r + 3], x0, x1, x2, x3);
                 q += 1;
             }
             j += 1;
@@ -331,7 +291,7 @@ fn mass3d_stage12_base(s: &[f64], inp: &[f64], base: usize, buf: &mut [f64])
             let s3 = s[r + 3];
             let mut i: usize = 0;
             's12b_y_i: while i < 4 {
-                buf[k * 16 + q * 4 + i] = dot4_fma(s0, s1, s2, s3, t1[i], t1[4 + i], t1[8 + i], t1[12 + i]);
+                buf[k * 16 + q * 4 + i] = dot4_fma64(s0, s1, s2, s3, t1[i], t1[4 + i], t1[8 + i], t1[12 + i]);
                 i += 1;
             }
             q += 1;
@@ -369,7 +329,7 @@ fn mass3d_stage34_base(s: &[f64], jxw: &[f64], inp: &[f64], base: usize, buf: &m
             let mut q: usize = 0;
             's34b_fwd: while q < 4 {
                 let r = q * 4;
-                let v = dot4_fma(s[r], s[r + 1], s[r + 2], s[r + 3], b0, b1, b2, b3);
+                let v = dot4_fma64(s[r], s[r + 1], s[r + 2], s[r + 3], b0, b1, b2, b3);
                 z[q * 4 + i] = mul64(v, jxw[base + q * 16 + j * 4 + i]);
                 q += 1;
             }
@@ -379,7 +339,7 @@ fn mass3d_stage34_base(s: &[f64], jxw: &[f64], inp: &[f64], base: usize, buf: &m
             let z3 = z[12 + i];
             let mut k: usize = 0;
             's34b_tr: while k < 4 {
-                buf[k * 16 + j * 4 + i] = dot4_fma(s[k], s[4 + k], s[8 + k], s[12 + k], z0, z1, z2, z3);
+                buf[k * 16 + j * 4 + i] = dot4_fma64(s[k], s[4 + k], s[8 + k], s[12 + k], z0, z1, z2, z3);
                 k += 1;
             }
             i += 1;
@@ -418,7 +378,7 @@ fn mass3d_stage56_base(s: &[f64], jxw: &[f64], inp: &[f64], buf: &[f64], out: &m
             let s3 = s[12 + j];
             let mut i: usize = 0;
             's56b_y_i: while i < 4 {
-                y[j * 4 + i] = dot4_fma(
+                y[j * 4 + i] = dot4_fma64(
                     s0, s1, s2, s3,
                     buf[k * 16 + i], buf[k * 16 + 4 + i], buf[k * 16 + 8 + i], buf[k * 16 + 12 + i],
                 );
@@ -434,7 +394,7 @@ fn mass3d_stage56_base(s: &[f64], jxw: &[f64], inp: &[f64], buf: &[f64], out: &m
             let y3 = y[j2 * 4 + 3];
             let mut i: usize = 0;
             's56b_x_i: while i < 4 {
-                out[base + k * 16 + j2 * 4 + i] = dot4_fma(s[i], s[4 + i], s[8 + i], s[12 + i], y0, y1, y2, y3);
+                out[base + k * 16 + j2 * 4 + i] = dot4_fma64(s[i], s[4 + i], s[8 + i], s[12 + i], y0, y1, y2, y3);
                 i += 1;
             }
             j2 += 1;
@@ -739,6 +699,624 @@ pub fn sadd_dot_f64_opt(dst: &mut [f64], a: f64, b: f64, src: &[f64]) -> f64
     acc
 }
 
+// ============================================================================
+// 4. Centrosymmetric Even-Odd 1D & 3D Mass Kernels (8 muls/line, AVX2 f64x4)
+// ============================================================================
+
+#[inline(always)]
+fn eo_half_sum64(a: f64, b: f64) -> f64
+    ensures { specs.canonicalize result ≡ specs.mul64_spec specs.half64 (specs.add64_spec a b) }
+{
+    mul64(0.5_f64, add64(a, b))
+}
+
+#[inline(always)]
+fn eo_half_diff64(a: f64, b: f64) -> f64
+    ensures { specs.canonicalize result ≡ specs.mul64_spec specs.half64 (specs.sub64_spec a b) }
+{
+    mul64(0.5_f64, sub64(a, b))
+}
+
+#[inline(always)]
+fn load_eo_fwd_f64x4(s: &[f64]) -> (f64x4, f64x4, f64x4, f64x4, f64x4, f64x4, f64x4, f64x4)
+    requires { 16 ≤ length s.now }
+    ensures {
+        specs.EoFwdVecs s.now
+            result.0 result.1 result.2 result.3
+            result.4 result.5 result.6 result.7
+    }
+{
+    (
+        f64x4::splat(eo_half_sum64(s[0], s[3])),
+        f64x4::splat(eo_half_sum64(s[1], s[2])),
+        f64x4::splat(eo_half_sum64(s[4], s[7])),
+        f64x4::splat(eo_half_sum64(s[5], s[6])),
+        f64x4::splat(eo_half_diff64(s[0], s[3])),
+        f64x4::splat(eo_half_diff64(s[1], s[2])),
+        f64x4::splat(eo_half_diff64(s[4], s[7])),
+        f64x4::splat(eo_half_diff64(s[5], s[6])),
+    )
+}
+
+#[inline(always)]
+fn load_eo_tr_f64x4(s: &[f64]) -> (f64x4, f64x4, f64x4, f64x4, f64x4, f64x4, f64x4, f64x4)
+    requires { 16 ≤ length s.now }
+    ensures {
+        specs.EoTrVecs s.now
+            result.0 result.1 result.2 result.3
+            result.4 result.5 result.6 result.7
+    }
+{
+    (
+        f64x4::splat(eo_half_sum64(s[0], s[12])),
+        f64x4::splat(eo_half_sum64(s[4], s[8])),
+        f64x4::splat(eo_half_sum64(s[1], s[13])),
+        f64x4::splat(eo_half_sum64(s[5], s[9])),
+        f64x4::splat(eo_half_diff64(s[0], s[12])),
+        f64x4::splat(eo_half_diff64(s[4], s[8])),
+        f64x4::splat(eo_half_diff64(s[1], s[13])),
+        f64x4::splat(eo_half_diff64(s[5], s[9])),
+    )
+}
+
+#[inline(always)]
+fn load_eo_fwd_pack_f64x4(s: &[f64]) -> (f64x4, f64x4)
+    requires { 16 ≤ length s.now }
+    ensures { specs.EoFwdPack s.now result.0 result.1 }
+{
+    (
+        f64x4::from_array([
+            eo_half_sum64(s[0], s[3]),
+            eo_half_sum64(s[4], s[7]),
+            eo_half_diff64(s[0], s[3]),
+            eo_half_diff64(s[4], s[7]),
+        ]),
+        f64x4::from_array([
+            eo_half_sum64(s[1], s[2]),
+            eo_half_sum64(s[5], s[6]),
+            eo_half_diff64(s[1], s[2]),
+            eo_half_diff64(s[5], s[6]),
+        ]),
+    )
+}
+
+#[inline(always)]
+fn eo4_line_f64x4(c0: f64x4, c1: f64x4, x0: f64, x1: f64, x2: f64, x3: f64) -> f64x4
+    ensures {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result q ≡ specs.eo4_spec
+                (specs.lane_f64 c0 0) (specs.lane_f64 c1 0)
+                (specs.lane_f64 c0 1) (specs.lane_f64 c1 1)
+                (specs.lane_f64 c0 2) (specs.lane_f64 c1 2)
+                (specs.lane_f64 c0 3) (specs.lane_f64 c1 3)
+                x0 x1 x2 x3 q
+    }
+{
+    let xe0 = add64(x0, x3);
+    let xe1 = add64(x1, x2);
+    let xo0 = sub64(x0, x3);
+    let xo1 = sub64(x1, x2);
+    let p0 = f64x4::from_array([xe0, xe0, xo0, xo0]);
+    let p1 = f64x4::from_array([xe1, xe1, xo1, xo1]);
+    let yeo = c1.mul_add(p1, c0 * p0);
+    let u = yeo.to_array();
+    let u0 = u[0];
+    let u1 = u[1];
+    let u2 = u[2];
+    let u3 = u[3];
+    f64x4::from_array([
+        add64(u0, u2),
+        add64(u1, u3),
+        sub64(u1, u3),
+        sub64(u0, u2),
+    ])
+}
+
+#[inline(always)]
+fn eo4_fwd_slice_line_f64x4(s: &[f64], fc0: f64x4, fc1: f64x4, inp: &[f64], off: usize) -> f64x4
+    requires {
+        (16 ≤ length s.now)
+        × (off + 4 ≤ length inp.now)
+        × specs.EoFwdPack s.now fc0 fc1
+    }
+    ensures {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result q ≡ specs.tp1d_eo_q4_spec s.now inp.now off q
+    }
+{
+    eo4_line_f64x4(fc0, fc1, inp[off], inp[off + 1], inp[off + 2], inp[off + 3])
+}
+
+#[inline(always)]
+fn eo4_contract_f64x4(
+    se00: f64x4, se01: f64x4, se10: f64x4, se11: f64x4,
+    so00: f64x4, so01: f64x4, so10: f64x4, so11: f64x4,
+    x0: f64x4, x1: f64x4, x2: f64x4, x3: f64x4,
+) -> (f64x4, f64x4, f64x4, f64x4)
+    ensures y0 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.0 l ≡ specs.eo4_spec
+                (specs.lane_f64 se00 l) (specs.lane_f64 se01 l)
+                (specs.lane_f64 se10 l) (specs.lane_f64 se11 l)
+                (specs.lane_f64 so00 l) (specs.lane_f64 so01 l)
+                (specs.lane_f64 so10 l) (specs.lane_f64 so11 l)
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 0
+    }
+    ensures y1 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.1 l ≡ specs.eo4_spec
+                (specs.lane_f64 se00 l) (specs.lane_f64 se01 l)
+                (specs.lane_f64 se10 l) (specs.lane_f64 se11 l)
+                (specs.lane_f64 so00 l) (specs.lane_f64 so01 l)
+                (specs.lane_f64 so10 l) (specs.lane_f64 so11 l)
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 1
+    }
+    ensures y2 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.2 l ≡ specs.eo4_spec
+                (specs.lane_f64 se00 l) (specs.lane_f64 se01 l)
+                (specs.lane_f64 se10 l) (specs.lane_f64 se11 l)
+                (specs.lane_f64 so00 l) (specs.lane_f64 so01 l)
+                (specs.lane_f64 so10 l) (specs.lane_f64 so11 l)
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 2
+    }
+    ensures y3 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.3 l ≡ specs.eo4_spec
+                (specs.lane_f64 se00 l) (specs.lane_f64 se01 l)
+                (specs.lane_f64 se10 l) (specs.lane_f64 se11 l)
+                (specs.lane_f64 so00 l) (specs.lane_f64 so01 l)
+                (specs.lane_f64 so10 l) (specs.lane_f64 so11 l)
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 3
+    }
+{
+    let xe0 = x0 + x3;
+    let xe1 = x1 + x2;
+    let xo0 = x0 - x3;
+    let xo1 = x1 - x2;
+    let ye0 = se01.mul_add(xe1, se00 * xe0);
+    let yo0 = so01.mul_add(xo1, so00 * xo0);
+    let ye1 = se11.mul_add(xe1, se10 * xe0);
+    let yo1 = so11.mul_add(xo1, so10 * xo0);
+    (ye0 + yo0, ye1 + yo1, ye1 - yo1, ye0 - yo0)
+}
+
+#[inline(always)]
+fn eo4_fwd_4v4(
+    s: &[f64],
+    se00: f64x4, se01: f64x4, se10: f64x4, se11: f64x4,
+    so00: f64x4, so01: f64x4, so10: f64x4, so11: f64x4,
+    x0: f64x4, x1: f64x4, x2: f64x4, x3: f64x4,
+) -> (f64x4, f64x4, f64x4, f64x4)
+    requires {
+        (16 ≤ length s.now)
+        × specs.EoFwdVecs s.now se00 se01 se10 se11 so00 so01 so10 so11
+    }
+    ensures y0 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.0 l ≡ specs.eo4_fwd_spec s.now
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 0
+    }
+    ensures y1 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.1 l ≡ specs.eo4_fwd_spec s.now
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 1
+    }
+    ensures y2 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.2 l ≡ specs.eo4_fwd_spec s.now
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 2
+    }
+    ensures y3 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.3 l ≡ specs.eo4_fwd_spec s.now
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 3
+    }
+{
+    eo4_contract_f64x4(se00, se01, se10, se11, so00, so01, so10, so11, x0, x1, x2, x3)
+}
+
+#[inline(always)]
+fn eo4_tr_4v4(
+    s: &[f64],
+    te00: f64x4, te01: f64x4, te10: f64x4, te11: f64x4,
+    to00: f64x4, to01: f64x4, to10: f64x4, to11: f64x4,
+    x0: f64x4, x1: f64x4, x2: f64x4, x3: f64x4,
+) -> (f64x4, f64x4, f64x4, f64x4)
+    requires {
+        (16 ≤ length s.now)
+        × specs.EoTrVecs s.now te00 te01 te10 te11 to00 to01 to10 to11
+    }
+    ensures y0 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.0 l ≡ specs.eo4_tr_spec s.now
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 0
+    }
+    ensures y1 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.1 l ≡ specs.eo4_tr_spec s.now
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 1
+    }
+    ensures y2 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.2 l ≡ specs.eo4_tr_spec s.now
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 2
+    }
+    ensures y3 {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result.3 l ≡ specs.eo4_tr_spec s.now
+                (specs.lane_f64 x0 l) (specs.lane_f64 x1 l)
+                (specs.lane_f64 x2 l) (specs.lane_f64 x3 l) 3
+    }
+{
+    eo4_contract_f64x4(te00, te01, te10, te11, to00, to01, to10, to11, x0, x1, x2, x3)
+}
+
+#[inline(always)]
+fn transpose4x4_f64x4(
+    r0: f64x4, r1: f64x4, r2: f64x4, r3: f64x4,
+) -> (f64x4, f64x4, f64x4, f64x4)
+    ensures c0 {
+        (specs.lane_f64 result.0 0 ≡ specs.lane_f64 r0 0)
+        × (specs.lane_f64 result.0 1 ≡ specs.lane_f64 r1 0)
+        × (specs.lane_f64 result.0 2 ≡ specs.lane_f64 r2 0)
+        × (specs.lane_f64 result.0 3 ≡ specs.lane_f64 r3 0)
+    }
+    ensures c1 {
+        (specs.lane_f64 result.1 0 ≡ specs.lane_f64 r0 1)
+        × (specs.lane_f64 result.1 1 ≡ specs.lane_f64 r1 1)
+        × (specs.lane_f64 result.1 2 ≡ specs.lane_f64 r2 1)
+        × (specs.lane_f64 result.1 3 ≡ specs.lane_f64 r3 1)
+    }
+    ensures c2 {
+        (specs.lane_f64 result.2 0 ≡ specs.lane_f64 r0 2)
+        × (specs.lane_f64 result.2 1 ≡ specs.lane_f64 r1 2)
+        × (specs.lane_f64 result.2 2 ≡ specs.lane_f64 r2 2)
+        × (specs.lane_f64 result.2 3 ≡ specs.lane_f64 r3 2)
+    }
+    ensures c3 {
+        (specs.lane_f64 result.3 0 ≡ specs.lane_f64 r0 3)
+        × (specs.lane_f64 result.3 1 ≡ specs.lane_f64 r1 3)
+        × (specs.lane_f64 result.3 2 ≡ specs.lane_f64 r2 3)
+        × (specs.lane_f64 result.3 3 ≡ specs.lane_f64 r3 3)
+    }
+{
+    let (e01, o01) = r0.deinterleave(r1);
+    let (e23, o23) = r2.deinterleave(r3);
+    let (c0, c2) = e01.deinterleave(e23);
+    let (c1, c3) = o01.deinterleave(o23);
+    (c0, c1, c2, c3)
+}
+
+#[inline(always)]
+fn eo4_fwd_block_4lines(
+    s: &[f64],
+    se00: f64x4, se01: f64x4, se10: f64x4, se11: f64x4,
+    so00: f64x4, so01: f64x4, so10: f64x4, so11: f64x4,
+    r0: f64x4, r1: f64x4, r2: f64x4, r3: f64x4,
+) -> (f64x4, f64x4, f64x4, f64x4)
+    requires {
+        (16 ≤ length s.now)
+        × specs.EoFwdVecs s.now se00 se01 se10 se11 so00 so01 so10 so11
+    }
+    ensures row0 {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result.0 q ≡ specs.eo4_fwd_spec s.now
+                (specs.lane_f64 r0 0) (specs.lane_f64 r0 1)
+                (specs.lane_f64 r0 2) (specs.lane_f64 r0 3) q
+    }
+    ensures row1 {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result.1 q ≡ specs.eo4_fwd_spec s.now
+                (specs.lane_f64 r1 0) (specs.lane_f64 r1 1)
+                (specs.lane_f64 r1 2) (specs.lane_f64 r1 3) q
+    }
+    ensures row2 {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result.2 q ≡ specs.eo4_fwd_spec s.now
+                (specs.lane_f64 r2 0) (specs.lane_f64 r2 1)
+                (specs.lane_f64 r2 2) (specs.lane_f64 r2 3) q
+    }
+    ensures row3 {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result.3 q ≡ specs.eo4_fwd_spec s.now
+                (specs.lane_f64 r3 0) (specs.lane_f64 r3 1)
+                (specs.lane_f64 r3 2) (specs.lane_f64 r3 3) q
+    }
+{
+    let (c0, c1, c2, c3) = transpose4x4_f64x4(r0, r1, r2, r3);
+    let (y0, y1, y2, y3) = eo4_fwd_4v4(
+        s, se00, se01, se10, se11, so00, so01, so10, so11, c0, c1, c2, c3,
+    );
+    transpose4x4_f64x4(y0, y1, y2, y3)
+}
+
+#[inline(always)]
+fn eo4_tr_block_4lines(
+    s: &[f64],
+    te00: f64x4, te01: f64x4, te10: f64x4, te11: f64x4,
+    to00: f64x4, to01: f64x4, to10: f64x4, to11: f64x4,
+    r0: f64x4, r1: f64x4, r2: f64x4, r3: f64x4,
+) -> (f64x4, f64x4, f64x4, f64x4)
+    requires {
+        (16 ≤ length s.now)
+        × specs.EoTrVecs s.now te00 te01 te10 te11 to00 to01 to10 to11
+    }
+    ensures row0 {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result.0 q ≡ specs.eo4_tr_spec s.now
+                (specs.lane_f64 r0 0) (specs.lane_f64 r0 1)
+                (specs.lane_f64 r0 2) (specs.lane_f64 r0 3) q
+    }
+    ensures row1 {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result.1 q ≡ specs.eo4_tr_spec s.now
+                (specs.lane_f64 r1 0) (specs.lane_f64 r1 1)
+                (specs.lane_f64 r1 2) (specs.lane_f64 r1 3) q
+    }
+    ensures row2 {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result.2 q ≡ specs.eo4_tr_spec s.now
+                (specs.lane_f64 r2 0) (specs.lane_f64 r2 1)
+                (specs.lane_f64 r2 2) (specs.lane_f64 r2 3) q
+    }
+    ensures row3 {
+        (q : ℕ) → q < 4 →
+            specs.clane_f64 result.3 q ≡ specs.eo4_tr_spec s.now
+                (specs.lane_f64 r3 0) (specs.lane_f64 r3 1)
+                (specs.lane_f64 r3 2) (specs.lane_f64 r3 3) q
+    }
+{
+    let (c0, c1, c2, c3) = transpose4x4_f64x4(r0, r1, r2, r3);
+    let (y0, y1, y2, y3) = eo4_tr_4v4(
+        s, te00, te01, te10, te11, to00, to01, to10, to11, c0, c1, c2, c3,
+    );
+    transpose4x4_f64x4(y0, y1, y2, y3)
+}
+
+#[inline(never)]
+pub fn tp_1d_evenodd_q4_opt(s: &[f64], inp: &[f64], out: &mut [f64], n_lines: usize)
+    requires {
+        (16 ≤ length s.now)
+        × (length out.old ≡ length inp.now)
+        × (n_lines * 4 ≤ length inp.now)
+    }
+    ensures len { length out.new ≡ length out.old }
+    ensures elems {
+        (line : ℕ) → (q : ℕ) → line < n_lines → q < 4 →
+            specs.clane_f64 out.new (line * 4 + q)
+                ≡ specs.tp1d_eo_q4_spec s.now inp.now (line * 4) q
+    }
+{
+    let (se00, se01, se10, se11, so00, so01, so10, so11) = load_eo_fwd_f64x4(s);
+    let mut line: usize = 0;
+    'tp1d_eo_main: while line + 4 <= n_lines {
+        let b0 = line * 4;
+        let r0 = load_f64x4(inp, b0);
+        let r1 = load_f64x4(inp, b0 + 4);
+        let r2 = load_f64x4(inp, b0 + 8);
+        let r3 = load_f64x4(inp, b0 + 12);
+        let (o0, o1, o2, o3) = eo4_fwd_block_4lines(
+            s, se00, se01, se10, se11, so00, so01, so10, so11, r0, r1, r2, r3,
+        );
+        store_f64x4(out, b0, o0);
+        store_f64x4(out, b0 + 4, o1);
+        store_f64x4(out, b0 + 8, o2);
+        store_f64x4(out, b0 + 12, o3);
+        line += 4;
+    }
+    let (fc0, fc1) = load_eo_fwd_pack_f64x4(s);
+    'tp1d_eo_tail: while line < n_lines {
+        let b0 = line * 4;
+        let y0 = eo4_fwd_slice_line_f64x4(s, fc0, fc1, inp, b0);
+        store_f64x4(out, b0, y0);
+        line += 1;
+    }
+}
+
+#[inline(always)]
+fn mass3d_eo_stage12_opt(
+    s: &[f64],
+    se00: f64x4, se01: f64x4, se10: f64x4, se11: f64x4,
+    so00: f64x4, so01: f64x4, so10: f64x4, so11: f64x4,
+    inp: &[f64],
+    base: usize,
+    buf: &mut [f64],
+)
+    requires {
+        (16 ≤ length s.now)
+        × (base + 64 ≤ length inp.now)
+        × (length buf.old ≡ 64)
+        × specs.EoFwdVecs s.now se00 se01 se10 se11 so00 so01 so10 so11
+    }
+    ensures len { length buf.new ≡ 64 }
+    ensures vals {
+        (k : ℕ) → (q : ℕ) → (i : ℕ) → k < 4 → q < 4 → i < 4 →
+            specs.clane_f64 buf.new (k * 16 + q * 4 + i)
+                ≡ specs.m3d_eo_s2 s.now inp.now base k q i
+    }
+{
+    let mut k: usize = 0;
+    's12eo_k: while k < 4 {
+        let kb = base + k * 16;
+        let r0 = load_f64x4(inp, kb);
+        let r1 = load_f64x4(inp, kb + 4);
+        let r2 = load_f64x4(inp, kb + 8);
+        let r3 = load_f64x4(inp, kb + 12);
+        let (x0, x1, x2, x3) = eo4_fwd_block_4lines(
+            s, se00, se01, se10, se11, so00, so01, so10, so11, r0, r1, r2, r3,
+        );
+        let (t0, t1, t2, t3) = eo4_fwd_4v4(
+            s, se00, se01, se10, se11, so00, so01, so10, so11, x0, x1, x2, x3,
+        );
+        let ko = k * 16;
+        store_f64x4(buf, ko, t0);
+        store_f64x4(buf, ko + 4, t1);
+        store_f64x4(buf, ko + 8, t2);
+        store_f64x4(buf, ko + 12, t3);
+        k += 1;
+    }
+}
+
+#[inline(always)]
+fn mass3d_eo_stage34_opt(
+    s: &[f64],
+    se00: f64x4, se01: f64x4, se10: f64x4, se11: f64x4,
+    so00: f64x4, so01: f64x4, so10: f64x4, so11: f64x4,
+    te00: f64x4, te01: f64x4, te10: f64x4, te11: f64x4,
+    to00: f64x4, to01: f64x4, to10: f64x4, to11: f64x4,
+    jxw: &[f64],
+    inp: &[f64],
+    base: usize,
+    buf: &mut [f64],
+)
+    requires {
+        (16 ≤ length s.now)
+        × (base + 64 ≤ length jxw.now)
+        × (base + 64 ≤ length inp.now)
+        × (length buf.old ≡ 64)
+        × specs.EoFwdVecs s.now se00 se01 se10 se11 so00 so01 so10 so11
+        × specs.EoTrVecs s.now te00 te01 te10 te11 to00 to01 to10 to11
+        × ((k : ℕ) → (j : ℕ) → (i : ℕ) → k < 4 → j < 4 → i < 4 →
+            specs.clane_f64 buf.old (k * 16 + j * 4 + i) ≡ specs.m3d_eo_s2 s.now inp.now base k j i)
+    }
+    ensures len { length buf.new ≡ 64 }
+    ensures vals {
+        (k : ℕ) → (j : ℕ) → (i : ℕ) → k < 4 → j < 4 → i < 4 →
+            specs.clane_f64 buf.new (k * 16 + j * 4 + i)
+                ≡ specs.m3d_eo_s4 s.now jxw.now inp.now base k j i
+    }
+{
+    let mut j: usize = 0;
+    's34eo_j: while j < 4 {
+        let j4 = j * 4;
+        let b0 = load_f64x4(buf, j4);
+        let b1 = load_f64x4(buf, 16 + j4);
+        let b2 = load_f64x4(buf, 32 + j4);
+        let b3 = load_f64x4(buf, 48 + j4);
+        let (f0, f1, f2, f3) = eo4_fwd_4v4(
+            s, se00, se01, se10, se11, so00, so01, so10, so11, b0, b1, b2, b3,
+        );
+        let z0 = mul_f64x4(f0, load_f64x4(jxw, base + j4));
+        let z1 = mul_f64x4(f1, load_f64x4(jxw, base + 16 + j4));
+        let z2 = mul_f64x4(f2, load_f64x4(jxw, base + 32 + j4));
+        let z3 = mul_f64x4(f3, load_f64x4(jxw, base + 48 + j4));
+        let (r0, r1, r2, r3) = eo4_tr_4v4(
+            s, te00, te01, te10, te11, to00, to01, to10, to11, z0, z1, z2, z3,
+        );
+        store_f64x4(buf, j4, r0);
+        store_f64x4(buf, 16 + j4, r1);
+        store_f64x4(buf, 32 + j4, r2);
+        store_f64x4(buf, 48 + j4, r3);
+        j += 1;
+    }
+}
+
+#[inline(always)]
+fn mass3d_eo_stage56_opt(
+    s: &[f64],
+    te00: f64x4, te01: f64x4, te10: f64x4, te11: f64x4,
+    to00: f64x4, to01: f64x4, to10: f64x4, to11: f64x4,
+    jxw: &[f64],
+    inp: &[f64],
+    buf: &[f64],
+    out: &mut [f64],
+    base: usize,
+)
+    requires {
+        (16 ≤ length s.now)
+        × (base + 64 ≤ length jxw.now)
+        × (base + 64 ≤ length inp.now)
+        × (length buf.now ≡ 64)
+        × (base + 64 ≤ length out.old)
+        × specs.EoTrVecs s.now te00 te01 te10 te11 to00 to01 to10 to11
+        × ((k : ℕ) → (j : ℕ) → (i : ℕ) → k < 4 → j < 4 → i < 4 →
+            specs.clane_f64 buf.now (k * 16 + j * 4 + i) ≡ specs.m3d_eo_s4 s.now jxw.now inp.now base k j i)
+    }
+    ensures len { length out.new ≡ length out.old }
+    ensures inside {
+        (k : ℕ) → (j : ℕ) → (i : ℕ) → k < 4 → j < 4 → i < 4 →
+            specs.clane_f64 out.new (base + k * 16 + j * 4 + i)
+                ≡ specs.m3d_eo_s6 s.now jxw.now inp.now base k j i
+    }
+    ensures before { (idx : ℕ) → idx < base → specs.lane_f64 out.new idx ≡ specs.lane_f64 out.old idx }
+{
+    let mut k: usize = 0;
+    's56eo_k: while k < 4 {
+        let ko = k * 16;
+        let c0 = load_f64x4(buf, ko);
+        let c1 = load_f64x4(buf, ko + 4);
+        let c2 = load_f64x4(buf, ko + 8);
+        let c3 = load_f64x4(buf, ko + 12);
+        let (y0, y1, y2, y3) = eo4_tr_4v4(
+            s, te00, te01, te10, te11, to00, to01, to10, to11, c0, c1, c2, c3,
+        );
+        let (o0, o1, o2, o3) = eo4_tr_block_4lines(
+            s, te00, te01, te10, te11, to00, to01, to10, to11, y0, y1, y2, y3,
+        );
+        let ob = base + ko;
+        store_f64x4(out, ob, o0);
+        store_f64x4(out, ob + 4, o1);
+        store_f64x4(out, ob + 8, o2);
+        store_f64x4(out, ob + 12, o3);
+        k += 1;
+    }
+}
+
+#[inline(never)]
+pub fn tp_mass_3d_evenodd_q4_opt(
+    s: &[f64],
+    jxw: &[f64],
+    inp: &[f64],
+    out: &mut [f64],
+    n_elem: usize,
+)
+    requires {
+        (16 ≤ length s.now)
+        × (length jxw.now ≡ length inp.now)
+        × (length out.old ≡ length inp.now)
+        × (n_elem * 64 ≤ length inp.now)
+    }
+    ensures len { length out.new ≡ length out.old }
+    ensures elems {
+        (e : ℕ) → (k : ℕ) → (j : ℕ) → (i : ℕ) → e < n_elem → k < 4 → j < 4 → i < 4 →
+            specs.clane_f64 out.new (e * 64 + k * 16 + j * 4 + i)
+                ≡ specs.m3d_eo_s6 s.now jxw.now inp.now (e * 64) k j i
+    }
+{
+    let (se00, se01, se10, se11, so00, so01, so10, so11) = load_eo_fwd_f64x4(s);
+    let (te00, te01, te10, te11, to00, to01, to10, to11) = load_eo_tr_f64x4(s);
+    let mut buf = [0.0_f64; 64];
+    let mut e: usize = 0;
+    'm3d_eo_opt: while e < n_elem {
+        let base = e * 64;
+        mass3d_eo_stage12_opt(
+            s, se00, se01, se10, se11, so00, so01, so10, so11, inp, base, &mut buf,
+        );
+        mass3d_eo_stage34_opt(
+            s,
+            se00, se01, se10, se11, so00, so01, so10, so11,
+            te00, te01, te10, te11, to00, to01, to10, to11,
+            jxw, inp, base, &mut buf,
+        );
+        mass3d_eo_stage56_opt(
+            s, te00, te01, te10, te11, to00, to01, to10, to11, jxw, inp, &buf, out, base,
+        );
+        e += 1;
+    }
+}
+
 #[test]
 fn test_dealii_smoke() {
     let s = [
@@ -750,10 +1328,19 @@ fn test_dealii_smoke() {
     let inp1d = [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 1.5, 2.5, 3.5, 4.5, 0.5, 1.5, 2.5, 3.5, -1.0, 0.5, 2.0, -0.5];
     let mut o1b = [0.0_f64; 20];
     let mut o1o = [0.0_f64; 20];
+    let mut o1eo = [0.0_f64; 20];
     tp_1d_q4_base(&s, &inp1d, &mut o1b, 5);
     tp_1d_q4_opt(&s, &inp1d, &mut o1o, 5);
+    tp_1d_evenodd_q4_opt(&s, &inp1d, &mut o1eo, 5);
     assert_eq!(o1b.len(), 20);
     assert_eq!(o1o.len(), 20);
+    assert_eq!(o1eo.len(), 20);
+
+    let inp3d = [0.5_f64; 64];
+    let jxw3d = [1.0_f64; 64];
+    let mut o3eo = [0.0_f64; 64];
+    tp_mass_3d_evenodd_q4_opt(&s, &jxw3d, &inp3d, &mut o3eo, 1);
+    assert_eq!(o3eo.len(), 64);
 
     let mut d_b = [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
     let mut d_o = [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];

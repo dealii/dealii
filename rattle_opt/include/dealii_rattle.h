@@ -25,6 +25,12 @@ void dealii_rattle_tp_1d_q4_opt(const double* s_ptr, size_t s_len,
                                 double* out_ptr, size_t out_len,
                                 size_t n_lines);
 
+// Centrosymmetric even-odd 1D Q3 (4x4) contraction (8 muls/line; S[3-q,3-i] == S[q,i]).
+void dealii_rattle_tp_1d_evenodd_q4_opt(const double* s_ptr, size_t s_len,
+                                        const double* inp_ptr, size_t inp_len,
+                                        double* out_ptr, size_t out_len,
+                                        size_t n_lines);
+
 // ============================================================================
 // 3D Q3 (4x4x4) sum-factorized mass operator (matches Portable::internal::apply_3d)
 // Precondition: s_len >= 16, jxw_len == inp_len == out_len, n_elem * 64 <= inp_len,
@@ -41,6 +47,13 @@ void dealii_rattle_tp_mass_3d_q4_opt(const double* s_ptr, size_t s_len,
                                      const double* inp_ptr, size_t inp_len,
                                      double* out_ptr, size_t out_len,
                                      size_t n_elem);
+
+// Centrosymmetric even-odd 3D Q3 (4x4x4) sum-factorized mass operator (S[3-q,3-i] == S[q,i]).
+void dealii_rattle_tp_mass_3d_evenodd_q4_opt(const double* s_ptr, size_t s_len,
+                                             const double* jxw_ptr, size_t jxw_len,
+                                             const double* inp_ptr, size_t inp_len,
+                                             double* out_ptr, size_t out_len,
+                                             size_t n_elem);
 
 // ============================================================================
 // Fused vector sadd + dot:

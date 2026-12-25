@@ -187,43 +187,58 @@ int main(int argc, char** argv) {
     if (!ok) ++fails;
   };
 
-  // 1. 1D Q4 tensor product (even-odd / general)
-  std::vector<double> out1d_base(in1d.size()), out1d_opt(in1d.size());
+  // 1. 1D Q4 tensor product (general & centrosymmetric even-odd)
+  std::vector<double> out1d_base(in1d.size()), out1d_opt(in1d.size()), out1d_eo(in1d.size());
   dealii_rattle_tp_1d_q4_base(S.data(), S.size(), in1d.data(), in1d.size(),
                               out1d_base.data(), out1d_base.size(), n_lines);
   dealii_rattle_tp_1d_q4_opt(S.data(), S.size(), in1d.data(), in1d.size(),
                              out1d_opt.data(), out1d_opt.size(), n_lines);
+  dealii_rattle_tp_1d_evenodd_q4_opt(S.data(), S.size(), in1d.data(), in1d.size(),
+                                     out1d_eo.data(), out1d_eo.size(), n_lines);
   const DiffStats s1_bo = compare_vecs(out1d_base, out1d_opt);
   const DiffStats s1_br = compare_vecs(out1d_base, ref1d);
   const DiffStats s1_or = compare_vecs(out1d_opt, ref1d);
+  const DiffStats s1_er = compare_vecs(out1d_eo, ref1d);
   std::printf("  tp_1d_q4   base vs opt : max_rel=%.3e max_ulp=%llu\n",
               s1_bo.max_rel, static_cast<unsigned long long>(s1_bo.max_ulp));
   std::printf("  tp_1d_q4   opt  vs ref : max_rel=%.3e max_ulp=%llu fnv=%016llx\n",
               s1_or.max_rel, static_cast<unsigned long long>(s1_or.max_ulp),
               static_cast<unsigned long long>(fnv1a_bytes(out1d_opt.data(), out1d_opt.size() * 8)));
+  std::printf("  tp_1d_eo   opt  vs ref : max_abs=%.3e max_rel=%.3e max_ulp=%llu fnv=%016llx\n",
+              s1_er.max_abs, s1_er.max_rel, static_cast<unsigned long long>(s1_er.max_ulp),
+              static_cast<unsigned long long>(fnv1a_bytes(out1d_eo.data(), out1d_eo.size() * 8)));
   check("tp_1d_q4 base vs opt", s1_bo.max_ulp == 0);
   check("tp_1d_q4 base vs ref", s1_br.max_rel <= 1e-13);
   check("tp_1d_q4 opt  vs ref", s1_or.max_rel <= 1e-13);
+  check("tp_1d_evenodd_q4 opt vs ref", s1_er.max_abs < 1e-14);
 
-  // 2. 3D Q4 sum-factorized mass operator
-  std::vector<double> out3d_base(in3d.size()), out3d_opt(in3d.size());
+  // 2. 3D Q4 sum-factorized mass operator (general & centrosymmetric even-odd)
+  std::vector<double> out3d_base(in3d.size()), out3d_opt(in3d.size()), out3d_eo(in3d.size());
   dealii_rattle_tp_mass_3d_q4_base(S.data(), S.size(), jxw.data(), jxw.size(),
                                    in3d.data(), in3d.size(),
                                    out3d_base.data(), out3d_base.size(), n_elem);
   dealii_rattle_tp_mass_3d_q4_opt(S.data(), S.size(), jxw.data(), jxw.size(),
                                   in3d.data(), in3d.size(),
                                   out3d_opt.data(), out3d_opt.size(), n_elem);
+  dealii_rattle_tp_mass_3d_evenodd_q4_opt(S.data(), S.size(), jxw.data(), jxw.size(),
+                                          in3d.data(), in3d.size(),
+                                          out3d_eo.data(), out3d_eo.size(), n_elem);
   const DiffStats s3_bo = compare_vecs(out3d_base, out3d_opt);
   const DiffStats s3_br = compare_vecs(out3d_base, ref3d);
   const DiffStats s3_or = compare_vecs(out3d_opt, ref3d);
+  const DiffStats s3_er = compare_vecs(out3d_eo, ref3d);
   std::printf("  tp_mass_3d base vs opt : max_rel=%.3e max_ulp=%llu\n",
               s3_bo.max_rel, static_cast<unsigned long long>(s3_bo.max_ulp));
   std::printf("  tp_mass_3d opt  vs ref : max_rel=%.3e max_ulp=%llu fnv=%016llx\n",
               s3_or.max_rel, static_cast<unsigned long long>(s3_or.max_ulp),
               static_cast<unsigned long long>(fnv1a_bytes(out3d_opt.data(), out3d_opt.size() * 8)));
+  std::printf("  tp_m3d_eo  opt  vs ref : max_abs=%.3e max_rel=%.3e max_ulp=%llu fnv=%016llx\n",
+              s3_er.max_abs, s3_er.max_rel, static_cast<unsigned long long>(s3_er.max_ulp),
+              static_cast<unsigned long long>(fnv1a_bytes(out3d_eo.data(), out3d_eo.size() * 8)));
   check("tp_mass_3d_q4 base vs opt", s3_bo.max_ulp == 0);
   check("tp_mass_3d_q4 base vs ref", s3_br.max_rel <= 1e-13);
   check("tp_mass_3d_q4 opt  vs ref", s3_or.max_rel <= 1e-13);
+  check("tp_mass_3d_evenodd_q4 opt vs ref", s3_er.max_abs < 1e-14);
 
   // 3. Fused sadd + dot
   std::vector<double> dst_base = dst0, dst_opt = dst0;
@@ -259,41 +274,66 @@ int main(int argc, char** argv) {
                 ns_b / ns_o);
   };
 
-  report("tp_1d_q4",
-         bench_median_ns(
-             [&]() {
-               dealii_rattle_tp_1d_q4_base(S.data(), S.size(), in1d.data(), in1d.size(),
-                                           out1d_base.data(), out1d_base.size(), n_lines);
-               do_not_optimize(out1d_base[0]);
-             },
-             kWarmupRounds, rounds),
-         bench_median_ns(
-             [&]() {
-               dealii_rattle_tp_1d_q4_opt(S.data(), S.size(), in1d.data(), in1d.size(),
-                                          out1d_opt.data(), out1d_opt.size(), n_lines);
-               do_not_optimize(out1d_opt[0]);
-             },
-             kWarmupRounds, rounds),
-         n_lines, "line");
+  const double ns_1d_base = bench_median_ns(
+      [&]() {
+        dealii_rattle_tp_1d_q4_base(S.data(), S.size(), in1d.data(), in1d.size(),
+                                    out1d_base.data(), out1d_base.size(), n_lines);
+        do_not_optimize(out1d_base[0]);
+      },
+      kWarmupRounds, rounds);
+  const double ns_1d_opt = bench_median_ns(
+      [&]() {
+        dealii_rattle_tp_1d_q4_opt(S.data(), S.size(), in1d.data(), in1d.size(),
+                                   out1d_opt.data(), out1d_opt.size(), n_lines);
+        do_not_optimize(out1d_opt[0]);
+      },
+      kWarmupRounds, rounds);
+  const double ns_1d_eo = bench_median_ns(
+      [&]() {
+        dealii_rattle_tp_1d_evenodd_q4_opt(S.data(), S.size(), in1d.data(), in1d.size(),
+                                           out1d_eo.data(), out1d_eo.size(), n_lines);
+        do_not_optimize(out1d_eo[0]);
+      },
+      kWarmupRounds, rounds);
+  report("tp_1d_q4", ns_1d_base, ns_1d_opt, n_lines, "line");
+  report("tp_1d_evenodd_q4", ns_1d_base, ns_1d_eo, n_lines, "line");
+  std::printf("  %-24s : gen_opt=%7.3f ns/line  eo_opt=%7.3f ns/line  eo_vs_gen=%5.2fx\n",
+              "tp_1d_evenodd vs opt",
+              ns_1d_opt / static_cast<double>(n_lines),
+              ns_1d_eo / static_cast<double>(n_lines),
+              ns_1d_opt / ns_1d_eo);
 
-  report("tp_mass_3d_q4",
-         bench_median_ns(
-             [&]() {
-               dealii_rattle_tp_mass_3d_q4_base(S.data(), S.size(), jxw.data(), jxw.size(),
+  const double ns_3d_base = bench_median_ns(
+      [&]() {
+        dealii_rattle_tp_mass_3d_q4_base(S.data(), S.size(), jxw.data(), jxw.size(),
+                                         in3d.data(), in3d.size(),
+                                         out3d_base.data(), out3d_base.size(), n_elem);
+        do_not_optimize(out3d_base[0]);
+      },
+      kWarmupRounds, rounds);
+  const double ns_3d_opt = bench_median_ns(
+      [&]() {
+        dealii_rattle_tp_mass_3d_q4_opt(S.data(), S.size(), jxw.data(), jxw.size(),
+                                        in3d.data(), in3d.size(),
+                                        out3d_opt.data(), out3d_opt.size(), n_elem);
+        do_not_optimize(out3d_opt[0]);
+      },
+      kWarmupRounds, rounds);
+  const double ns_3d_eo = bench_median_ns(
+      [&]() {
+        dealii_rattle_tp_mass_3d_evenodd_q4_opt(S.data(), S.size(), jxw.data(), jxw.size(),
                                                 in3d.data(), in3d.size(),
-                                                out3d_base.data(), out3d_base.size(), n_elem);
-               do_not_optimize(out3d_base[0]);
-             },
-             kWarmupRounds, rounds),
-         bench_median_ns(
-             [&]() {
-               dealii_rattle_tp_mass_3d_q4_opt(S.data(), S.size(), jxw.data(), jxw.size(),
-                                               in3d.data(), in3d.size(),
-                                               out3d_opt.data(), out3d_opt.size(), n_elem);
-               do_not_optimize(out3d_opt[0]);
-             },
-             kWarmupRounds, rounds),
-         n_elem, "el");
+                                                out3d_eo.data(), out3d_eo.size(), n_elem);
+        do_not_optimize(out3d_eo[0]);
+      },
+      kWarmupRounds, rounds);
+  report("tp_mass_3d_q4", ns_3d_base, ns_3d_opt, n_elem, "el");
+  report("tp_mass_3d_evenodd_q4", ns_3d_base, ns_3d_eo, n_elem, "el");
+  std::printf("  %-24s : gen_opt=%7.3f ns/el    eo_opt=%7.3f ns/el    eo_vs_gen=%5.2fx\n",
+              "tp_m3d_evenodd vs opt",
+              ns_3d_opt / static_cast<double>(n_elem),
+              ns_3d_eo / static_cast<double>(n_elem),
+              ns_3d_opt / ns_3d_eo);
 
   volatile double dot_sink = 0.0;
   report("sadd_dot_f64",
