@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#![targets("x86_64-linux")]
+#![total]
+
+//! C ABI bridge for 0-axiom proved deal.II Rattle kernels (`dealii_kernels`).
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dealii_rattle_tp_1d_q4_base(
+    s: &[f64],
+    inp: &[f64],
+    out: &mut [f64],
+    n_lines: usize,
+)
+    requires {
+        (16 ≤ length s.now)
+        × (length out.old ≡ length inp.now)
+        × (n_lines * 4 ≤ length inp.now)
+    }
+    ensures { length out.new ≡ length out.old }
+{
+    dealii_kernels::tp_1d_q4_base(s, inp, out, n_lines);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dealii_rattle_tp_1d_q4_opt(
+    s: &[f64],
+    inp: &[f64],
+    out: &mut [f64],
+    n_lines: usize,
+)
+    requires {
+        (16 ≤ length s.now)
+        × (length out.old ≡ length inp.now)
+        × (n_lines * 4 ≤ length inp.now)
+    }
+    ensures { length out.new ≡ length out.old }
+{
+    dealii_kernels::tp_1d_q4_opt(s, inp, out, n_lines);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dealii_rattle_tp_mass_3d_q4_base(
+    s: &[f64],
+    jxw: &[f64],
+    inp: &[f64],
+    out: &mut [f64],
+    n_elem: usize,
+)
+    requires {
+        (16 ≤ length s.now)
+        × (length jxw.now ≡ length inp.now)
+        × (length out.old ≡ length inp.now)
+        × (n_elem * 64 ≤ length inp.now)
+    }
+    ensures { length out.new ≡ length out.old }
+{
+    dealii_kernels::tp_mass_3d_q4_base(s, jxw, inp, out, n_elem);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dealii_rattle_tp_mass_3d_q4_opt(
+    s: &[f64],
+    jxw: &[f64],
+    inp: &[f64],
+    out: &mut [f64],
+    n_elem: usize,
+)
+    requires {
+        (16 ≤ length s.now)
+        × (length jxw.now ≡ length inp.now)
+        × (length out.old ≡ length inp.now)
+        × (n_elem * 64 ≤ length inp.now)
+    }
+    ensures { length out.new ≡ length out.old }
+{
+    dealii_kernels::tp_mass_3d_q4_opt(s, jxw, inp, out, n_elem);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dealii_rattle_sadd_dot_f64_base(
+    dst: &mut [f64],
+    a: f64,
+    b: f64,
+    src: &[f64],
+) -> f64
+    requires { length src.now ≡ length dst.old }
+    ensures { length dst.new ≡ length dst.old }
+{
+    dealii_kernels::sadd_dot_f64_base(dst, a, b, src)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dealii_rattle_sadd_dot_f64_opt(
+    dst: &mut [f64],
+    a: f64,
+    b: f64,
+    src: &[f64],
+) -> f64
+    requires { length src.now ≡ length dst.old }
+    ensures { length dst.new ≡ length dst.old }
+{
+    dealii_kernels::sadd_dot_f64_opt(dst, a, b, src)
+}

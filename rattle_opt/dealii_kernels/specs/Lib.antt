@@ -1,0 +1,119 @@
+-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-- Specifications for `dealii_kernels` (Q3 1D contraction, 3D sum-factorized mass operator, fused sadd+dot).
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌
+pub from Rattle.dsp_core.specs.Lanes use clane_f64, lane_f64
+from RattleIeee.Arithmetic use add, mul, mul_add
+from RattleIeee.Bits use of_bits
+pub from RattleIeee.Float use Float, binary64, canonicalize
+from std.List use List
+
+abbrev pub zero64 : Float
+zero64 = of_bits binary64 0
+
+abbrev pub mul64_spec : Float → Float → Float
+mul64_spec a b = mul binary64 a b
+
+abbrev pub fma64_spec : Float → Float → Float → Float
+fma64_spec a b c = mul_add binary64 a b c
+
+abbrev pub dot4_spec :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float
+dot4_spec a0 a1 a2 a3 b0 b1 b2 b3 =
+    mul_add binary64 a3 b3
+        (mul_add binary64 a2 b2
+            (mul_add binary64 a1 b1
+                (mul binary64 a0 b0)))
+
+abbrev pub s_entry : List Float → ℕ → ℕ → Float
+s_entry s q i = lane_f64 s (q * 4 + i)
+
+abbrev pub tp1d_q4_spec : List Float → List Float → ℕ → ℕ → Float
+tp1d_q4_spec s inp base q =
+    dot4_spec
+        (s_entry s q 0) (s_entry s q 1) (s_entry s q 2) (s_entry s q 3)
+        (lane_f64 inp base) (lane_f64 inp (base + 1)) (lane_f64 inp (base + 2)) (lane_f64 inp (base + 3))
+
+abbrev pub m3d_s1 : List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_s1 s inp base k j q =
+    tp1d_q4_spec s inp (base + k * 16 + j * 4) q
+
+abbrev pub m3d_s2 : List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_s2 s inp base k q i =
+    dot4_spec
+        (s_entry s q 0) (s_entry s q 1) (s_entry s q 2) (s_entry s q 3)
+        (m3d_s1 s inp base k 0 i) (m3d_s1 s inp base k 1 i)
+        (m3d_s1 s inp base k 2 i) (m3d_s1 s inp base k 3 i)
+
+abbrev pub m3d_s3 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_s3 s jxw inp base q j i =
+    mul binary64
+        (dot4_spec
+            (s_entry s q 0) (s_entry s q 1) (s_entry s q 2) (s_entry s q 3)
+            (m3d_s2 s inp base 0 j i) (m3d_s2 s inp base 1 j i)
+            (m3d_s2 s inp base 2 j i) (m3d_s2 s inp base 3 j i))
+        (lane_f64 jxw (base + q * 16 + j * 4 + i))
+
+abbrev pub m3d_s4 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_s4 s jxw inp base k j i =
+    dot4_spec
+        (s_entry s 0 k) (s_entry s 1 k) (s_entry s 2 k) (s_entry s 3 k)
+        (m3d_s3 s jxw inp base 0 j i) (m3d_s3 s jxw inp base 1 j i)
+        (m3d_s3 s jxw inp base 2 j i) (m3d_s3 s jxw inp base 3 j i)
+
+abbrev pub m3d_s5 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_s5 s jxw inp base k j i =
+    dot4_spec
+        (s_entry s 0 j) (s_entry s 1 j) (s_entry s 2 j) (s_entry s 3 j)
+        (m3d_s4 s jxw inp base k 0 i) (m3d_s4 s jxw inp base k 1 i)
+        (m3d_s4 s jxw inp base k 2 i) (m3d_s4 s jxw inp base k 3 i)
+
+abbrev pub m3d_s6 : List Float → List Float → List Float → ℕ → ℕ → ℕ → ℕ → Float
+m3d_s6 s jxw inp base k j i =
+    dot4_spec
+        (s_entry s 0 i) (s_entry s 1 i) (s_entry s 2 i) (s_entry s 3 i)
+        (m3d_s5 s jxw inp base k j 0) (m3d_s5 s jxw inp base k j 1)
+        (m3d_s5 s jxw inp base k j 2) (m3d_s5 s jxw inp base k j 3)
+
+abbrev pub sadd_elem_spec : Float → Float → Float → Float → Float
+sadd_elem_spec d a b s = add binary64 (mul binary64 a d) (mul binary64 b s)
+
+unfoldable pub sadd_dot_scalar_acc : List Float → Float → Float → List Float → ℕ → Float
+sadd_dot_scalar_acc _ _ _ _ zero = canonicalize zero64
+sadd_dot_scalar_acc dst a b src (suc k) =
+    mul_add binary64
+        (sadd_elem_spec (lane_f64 dst k) a b (lane_f64 src k))
+        (lane_f64 src k)
+        (sadd_dot_scalar_acc dst a b src k)
+
+unfoldable pub sadd_dot_lane_acc : List Float → Float → Float → List Float → ℕ → ℕ → ℕ → Float
+sadd_dot_lane_acc _ _ _ _ _ _ zero = canonicalize zero64
+sadd_dot_lane_acc dst a b src off l (suc blk) =
+    let idx = blk * 8 + off + l in
+    mul_add binary64
+        (sadd_elem_spec (lane_f64 dst idx) a b (lane_f64 src idx))
+        (lane_f64 src idx)
+        (sadd_dot_lane_acc dst a b src off l blk)
+
+unfoldable pub sadd_dot_tail_acc : List Float → Float → Float → List Float → Float → ℕ → ℕ → Float
+sadd_dot_tail_acc _ _ _ _ init _ zero = init
+sadd_dot_tail_acc dst a b src init base (suc r) =
+    let k = base + r in
+    mul_add binary64
+        (sadd_elem_spec (lane_f64 dst k) a b (lane_f64 src k))
+        (lane_f64 src k)
+        (sadd_dot_tail_acc dst a b src init base r)
+
+abbrev pub sadd_dot_vec_sum : List Float → Float → Float → List Float → ℕ → Float
+sadd_dot_vec_sum dst a b src blocks =
+    let l0 = add binary64 (sadd_dot_lane_acc dst a b src 0 0 blocks) (sadd_dot_lane_acc dst a b src 4 0 blocks) in
+    let l1 = add binary64 (sadd_dot_lane_acc dst a b src 0 1 blocks) (sadd_dot_lane_acc dst a b src 4 1 blocks) in
+    let l2 = add binary64 (sadd_dot_lane_acc dst a b src 0 2 blocks) (sadd_dot_lane_acc dst a b src 4 2 blocks) in
+    let l3 = add binary64 (sadd_dot_lane_acc dst a b src 0 3 blocks) (sadd_dot_lane_acc dst a b src 4 3 blocks) in
+    add binary64 (add binary64 l0 l1) (add binary64 l2 l3)
+
+abbrev pub sadd_dot_opt_acc : List Float → Float → Float → List Float → ℕ → Float
+sadd_dot_opt_acc dst a b src n =
+    let blocks = n / 8 in
+    let base = blocks * 8 in
+    sadd_dot_tail_acc dst a b src (sadd_dot_vec_sum dst a b src blocks) base (n - base)
