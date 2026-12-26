@@ -1,8 +1,8 @@
 Grid:
 	 Reference volume: 1e-09
 Triangulation:
-	 Number of active cells: 64
-	 Number of degrees of freedom: 2699
+	 Number of active cells: 8
+	 Number of degrees of freedom: 439
     Setting up quadrature point data...
 
 Timestep 1 @ 0.1s

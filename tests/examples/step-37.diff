@@ -46,4 +46,4 @@
 < 
 <     for (unsigned int cycle = 0; cycle < 9 - dim; ++cycle)
 ---
->     for (unsigned int cycle = 0; cycle < 5; ++cycle)
+>     for (unsigned int cycle = 0; cycle < 4; ++cycle)

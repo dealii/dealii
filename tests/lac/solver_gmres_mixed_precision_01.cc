@@ -112,8 +112,9 @@ void
 test(const LinearAlgebra::OrthogonalizationStrategy strategy,
      const unsigned int                             variant)
 {
-  // choose a size that is not a multiple of the tile sizes in the kernels
-  const unsigned int size = 20013;
+  // Exercise all 211 diagonal values with a vector longer than the largest
+  // Arnoldi basis and not a multiple of the kernels' tile sizes.
+  const unsigned int size = 2013;
   VectorType         diagonal, rhs, sol, exact;
   create_vector(diagonal, size);
   create_vector(rhs, size);

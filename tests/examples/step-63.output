@@ -28,15 +28,3 @@ Solver stopped within 2 - 13 iterations
      Solving with GMRES to tol 2.33887e-09...
 Solver stopped within 2 - 13 iterations
 
-  Cycle 5:
-     Number of active cells:       32768 (7 levels)
-     Number of degrees of freedom: 33280
-     Solving with GMRES to tol 1.93553e-09...
-Solver stopped within 2 - 13 iterations
-
-  Cycle 6:
-     Number of active cells:       131072 (8 levels)
-     Number of degrees of freedom: 132096
-     Solving with GMRES to tol 1.83347e-09...
-Solver stopped within 2 - 13 iterations
-

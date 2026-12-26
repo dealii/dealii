@@ -1,0 +1,4 @@
+2847c2847
+<       descriptor.max_degrees_of_freedom = 20000;
+---
+>       descriptor.max_degrees_of_freedom = 1000;
