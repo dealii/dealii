@@ -65,6 +65,12 @@
 #include <deal.II/numerics/fe_field_function.h>
 #include <deal.II/numerics/solution_transfer.h>
 
+#ifdef DEAL_II_WITH_MPI
+#  include <mpi.h>
+#else
+#  include <deal.II/base/mpi_stub.h>
+#endif
+
 #include <fstream>
 #include <iostream>
 
