@@ -1,0 +1,10 @@
+Fixed: FE_NedelecNodal now supports conforming, same-order 2d and 3d meshes
+with non-standard edge and face orientations via FEValues and VectorTools.
+Specifically, fixed the 3d face DoF ordering on faces 2 and 3 to match the
+standard right-handed `(u, v) = (z, x)` face coordinate system, initialized
+line DoF reversal and 3d quad DoF orientation permutation/sign tables,
+implemented FE_NedelecNodal::face_to_cell_index() for non-default orientations,
+and updated FE_PolyTensor::get_dof_sign_changes() to flip all edge DoF signs
+for nodal Nedelec elements on reversed edges.
+<br>
+(Ce Qin, 2026/12/18)

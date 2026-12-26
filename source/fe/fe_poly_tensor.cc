@@ -166,39 +166,38 @@ namespace internal
         // Here we adjust the line dofs. The sign of a line dof needs to be
         // changed if the edge on which the dof resides points in the opposite
         // direction.
+        if (fe.n_dofs_per_line() == 0 || mapping_kind[0] != mapping_nedelec)
+          return;
+
         const unsigned int k = fe.tensor_degree() - 1;
+        const bool         line_dofs_are_reversed =
+          (k > 0 && fe.adjust_line_dof_index_for_line_orientation(
+                      0, numbers::reverse_line_orientation) != 0);
 
         for (unsigned int l = 0; l < GeometryInfo<2>::lines_per_cell; ++l)
           if (cell->line_orientation(l) !=
-                numbers::default_geometric_orientation &&
-              mapping_kind[0] == mapping_nedelec)
+              numbers::default_geometric_orientation)
             {
-              if (k == 0)
+              if (k == 0 || line_dofs_are_reversed)
                 {
-                  // The lowest order element (k=0) is straightforward, because
-                  // there is a single dof per edge, which needs to be flipped:
-                  line_dof_sign[l] = -1.0;
+                  // For k = 0 (single dof per edge) or nodal elements whose
+                  // edge dofs are reversed in index upon edge reversal (such
+                  // as FE_NedelecNodal), reversing the edge tangent flips the
+                  // sign of every edge dof.
+                  for (unsigned int local_line_dof = 0;
+                       local_line_dof < (k + 1);
+                       ++local_line_dof)
+                    line_dof_sign[local_line_dof + l * (k + 1)] = -1.0;
                 }
               else
                 {
-                  // The case k > 0 is a bit more complicated. As we adjust
-                  // only edge dofs in this function, we need to concern
-                  // ourselves with the first 4*(k+1) entries in line_dof_sign
-                  // vector ignoring the rest. There are (k+1) dofs per edge.
-                  // Let us consider the local dof indices on one edge,
-                  // local_line_dof = 0...k. The shape functions with even
-                  // indices are asymmetric. The corresponding dofs need sign
-                  // adjustment if the edge points in the opposite direction.
-                  // The shape functions with odd indices are symmetric. The
-                  // corresponding dofs need no sign adjustment even if the edge
-                  // points in the opposite direction. In the current context
-                  // the notion of symmetry of a shape function means that a
-                  // shape function looks exactly the same if it is looked upon
-                  // from the centers of the two neighbouring cells that share
-                  // it.
+                  // For modal elements (such as FE_Nedelec) whose edge dofs
+                  // are not permuted, even-indexed Legendre modes are
+                  // antisymmetric under edge reversal and odd-indexed modes
+                  // are symmetric.
                   for (unsigned int local_line_dof = 0;
                        local_line_dof < (k + 1);
-                       local_line_dof++)
+                       ++local_line_dof)
                     if (local_line_dof % 2 == 0)
                       line_dof_sign[local_line_dof + l * (k + 1)] = -1.0;
                 }
@@ -214,62 +213,45 @@ namespace internal
         std::vector<double>            &line_dof_sign)
       {
         // This function does half of the job - it adjusts the sign of the
-        // line (edge) dofs. In the three-dimensional space the quad (face) dofs
-        // need to be adjusted as well. The quad dofs are treated by
-        // FE_Nedelec<dim>::initialize_quad_dof_index_permutation_and_sign_change()
-        // in fe_nedelec.cc. The dofs associated with the interior of the cells,
-        // the hex dofs, need no adjustments as they are not shared between the
-        // neighboring cells.
+        // line (edge) dofs. In three-dimensional space the quad (face) dofs
+        // need to be adjusted as well; those tables are initialized by each
+        // derived Nedelec element (FE_Nedelec and FE_NedelecNodal). The dofs
+        // associated with the interior of the cells, the hex dofs, need no
+        // adjustments as they are not shared between neighboring cells.
+
+        if (fe.n_dofs_per_line() == 0 || mapping_kind[0] != mapping_nedelec)
+          return;
 
         const unsigned int k = fe.tensor_degree() - 1;
-        // The order of the Nedelec elements equals the tensor degree minus one,
-        // k = n - 1. In the three-dimensional space the Nedelec elements of the
-        // lowermost order, k = 0, have only 12 line (edge) dofs. The Nedelec
-        // elements of the higher orders, k > 0, have 3*(k+1)*(k+2)^2 dofs in
-        // total if dim=3. The dofs in a cell are distributed between lines
-        // (edges), quads (faces), and the hex (the interior of the cell) as the
-        // following:
-        //
-        // 12*(k+1) line dofs; (k+1) dofs per line.
-        // 2*6*k*(k+1) quad dofs; 2*k*(k+1) dofs per quad.
-        // 3*(k+2)^2*(k+1) hex dofs.
-        //
-        // The dofs are indexed in the following order: first all line dofs,
-        // then all quad dofs, and then all hex dofs.
-        //
-        // Here we adjust only the line (edge) dofs. The line dofs need only
-        // sign adjustment. That is, no permutation of the line dofs is needed.
+        const bool         line_dofs_are_reversed =
+          (k > 0 && fe.adjust_line_dof_index_for_line_orientation(
+                      0, numbers::reverse_line_orientation) != 0);
+
+        // Here we adjust only the line (edge) dofs.
         for (unsigned int l = 0; l < GeometryInfo<3>::lines_per_cell; ++l)
           if (cell->line_orientation(l) !=
-                numbers::default_geometric_orientation &&
-              mapping_kind[0] == mapping_nedelec)
+              numbers::default_geometric_orientation)
             {
-              if (k == 0)
+              if (k == 0 || line_dofs_are_reversed)
                 {
-                  // The lowest order element (k=0) is straightforward, because
-                  // there is a single dof per edge, which needs to be flipped:
-                  line_dof_sign[l] = -1.0;
+                  // For k = 0 (single dof per edge) or nodal elements whose
+                  // edge dofs are reversed in index upon edge reversal (such
+                  // as FE_NedelecNodal), reversing the edge tangent flips the
+                  // sign of every edge dof.
+                  for (unsigned int local_line_dof = 0;
+                       local_line_dof < (k + 1);
+                       ++local_line_dof)
+                    line_dof_sign[local_line_dof + l * (k + 1)] = -1.0;
                 }
               else
                 {
-                  // The case k > 0 is a bit more complicated. As we adjust
-                  // only edge dofs in this function, we need to concern
-                  // ourselves with the first 12*(k+1) entries in line_dof_sign
-                  // vector ignoring the rest. There are (k+1) dofs per edge.
-                  // Let us consider the local dof indices on one edge,
-                  // local_line_dof = 0...k. The shape functions with even
-                  // indices are asymmetric. The corresponding dofs need sign
-                  // adjustment if the edge points in the opposite direction.
-                  // The shape functions with odd indices are symmetric. The
-                  // corresponding dofs need no sign adjustment even if the edge
-                  // points in the opposite direction. In the current context
-                  // the notion of symmetry of a shape function means that a
-                  // shape function looks exactly the same if it is looked upon
-                  // from the centers of the two neighbouring cells that share
-                  // it.
+                  // For modal elements (such as FE_Nedelec) whose edge dofs
+                  // are not permuted, even-indexed Legendre modes are
+                  // antisymmetric under edge reversal and odd-indexed modes
+                  // are symmetric.
                   for (unsigned int local_line_dof = 0;
                        local_line_dof < (k + 1);
-                       local_line_dof++)
+                       ++local_line_dof)
                     if (local_line_dof % 2 == 0)
                       line_dof_sign[local_line_dof + l * (k + 1)] = -1.0;
                 }
@@ -640,10 +622,10 @@ FE_PolyTensor<dim, spacedim>::get_dof_sign_changes(
 {
   dof_signs.assign(this->n_dofs_per_cell(), 1.0);
 
-  // FE_Nedelec: the dofs on lines with non-standard orientation change their
-  // sign. No permutation is needed since each shape function on a line is
-  // either symmetric or antisymmetric with respect to the midpoint of the
-  // line. In 3d, the dofs on faces are treated below.
+  // Nedelec elements: the dofs on lines with non-standard orientation change
+  // their sign (alternating signs for modal FE_Nedelec; all signs flipped
+  // together with index reversal for nodal FE_NedelecNodal). In 3d, the dofs
+  // on faces are treated below.
   internal::FE_PolyTensor::get_dof_sign_change_nedelec(cell,
                                                        *this,
                                                        this->mapping_kind,

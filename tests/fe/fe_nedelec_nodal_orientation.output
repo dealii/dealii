@@ -1,0 +1,15 @@
+
+DEAL::FE_NedelecNodal<2>(0) 2d orientations + interpolation: OK
+DEAL::FE_NedelecNodal<2>(1) 2d orientations + interpolation: OK
+DEAL::FE_NedelecNodal<2>(2) 2d orientations + interpolation: OK
+DEAL::FE_NedelecNodal<2>(3) 2d orientations + interpolation: OK
+DEAL::FE_NedelecNodal<2>(4) 2d orientations + interpolation: OK
+DEAL::FE_NedelecNodal<3>(0) 3d 8 orientations (shared_dofs = 4): OK
+DEAL::FE_NedelecNodal<3>(1) 3d 8 orientations (shared_dofs = 12): OK
+DEAL::FE_NedelecNodal<3>(2) 3d 8 orientations (shared_dofs = 24): OK
+DEAL::FE_NedelecNodal<3>(3) 3d 8 orientations (shared_dofs = 40): OK
+DEAL::FE_NedelecNodal<3>(4) 3d 8 orientations (shared_dofs = 60): OK
+DEAL::FE_NedelecNodal<3>(0) 3d rotated cube: OK
+DEAL::FE_NedelecNodal<3>(1) 3d rotated cube: OK
+DEAL::FE_NedelecNodal<3>(2) 3d rotated cube: OK
+DEAL::FE_NedelecNodal<3>(3) 3d rotated cube: OK
