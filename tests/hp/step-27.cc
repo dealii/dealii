@@ -401,7 +401,8 @@ namespace Step27
   void
   LaplaceProblem<dim>::run()
   {
-    for (unsigned int cycle = 0; cycle < 6; ++cycle)
+    // Three cycles retain two adaptive updates and their hp constraints.
+    for (unsigned int cycle = 0; cycle < 3; ++cycle)
       {
         std::cout << "Cycle " << cycle << ':' << std::endl;
 

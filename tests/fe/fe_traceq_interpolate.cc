@@ -34,7 +34,8 @@ test()
   DoFHandler<dim>    dof_handler(triangulation);
 
   GridGenerator::hyper_cube(triangulation, 0, 1);
-  triangulation.refine_global(6);
+  // Two refinements include both boundary and interior faces in 2D and 3D.
+  triangulation.refine_global(2);
 
   dof_handler.distribute_dofs(fe);
   Vector<double> solution(dof_handler.n_dofs());
@@ -42,6 +43,7 @@ test()
   VectorTools::interpolate(dof_handler,
                            Functions::ZeroFunction<dim>(),
                            solution);
+  AssertThrow(solution.linfty_norm() == 0., ExcInternalError());
   deallog << "Success, dim = " << dim << std::endl;
 }
 

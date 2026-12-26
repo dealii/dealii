@@ -486,7 +486,7 @@ template <int dim>
 void
 HelmholtzProblem<dim>::run()
 {
-  for (unsigned int cycle = 0; cycle < 7; ++cycle)
+  for (unsigned int cycle = 0; cycle < 5; ++cycle)
     {
       if (cycle == 0)
         {

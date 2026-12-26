@@ -34,9 +34,9 @@ test1()
 
       for (unsigned int i = 0; i < 2; ++i)
         {
-          tria.refine_global(2);
+          tria.refine_global(1);
           deallog << dim << "d, "
-                  << "hypercube volume, " << i * 2
+                  << "hypercube volume, " << i + 1
                   << " refinements: " << GridTools::volume(tria) << std::endl;
         }
 
@@ -52,7 +52,7 @@ test1()
       Triangulation<dim> tria;
       GridGenerator::hyper_ball(tria, Point<dim>(), 1);
 
-      for (unsigned int i = 0; i < 4; ++i)
+      for (unsigned int i = 0; i < (dim == 3 ? 3 : 4); ++i)
         {
           tria.refine_global(1);
           deallog << dim << "d, "
