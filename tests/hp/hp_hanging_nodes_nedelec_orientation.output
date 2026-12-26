@@ -1,0 +1,16 @@
+
+DEAL::flipped_box uniform k=0: OK
+DEAL::flipped_box uniform k=1: OK
+DEAL::flipped_box uniform k=2: OK
+DEAL::flipped_box uniform k=3: OK
+DEAL::flipped_box hp Case 1 (coarse k=0, fine k=1): OK
+DEAL::flipped_box hp Case 2 (coarse k=1, fine k=0): OK
+DEAL::rotated_cube uniform k=0: OK
+DEAL::rotated_cube uniform k=1: OK
+DEAL::rotated_cube uniform k=2: OK
+DEAL::rotated_cube FESystem(ND1, 1): OK
+DEAL::rotated_cube FESystem(ND1, 2): OK
+DEAL::rotated_cube FESystem(ND1, Q2): OK
+DEAL::rotated_cube hanging neither_element_dominates: OK
+DEAL::equal_level_rotated hp ND0 vs ND1: OK
+DEAL::equal_level_rotated neither_element_dominates: OK
