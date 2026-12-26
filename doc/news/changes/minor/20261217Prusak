@@ -1,0 +1,10 @@
+Fixed: FETools::face_to_cell_index(), and with it
+DoFTools::make_periodicity_constraints(), now returns the correct indices for
+FE_Q elements of degree 3 and higher on faces of hexahedra in non-standard
+orientation. Before, the degrees of freedom in the interior of the face were not
+permuted (which triggered an assertion in debug mode only), and those on lines
+were reversed incorrectly for some orientations. As a consequence, periodicity
+constraints between faces rotated against each other coupled the wrong degrees
+of freedom.
+<br>
+(Ivan Prusak, 2026/12/17)
