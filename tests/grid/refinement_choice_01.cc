@@ -14,6 +14,9 @@
 
 #include <deal.II/grid/reference_cell.h>
 #include <deal.II/grid/refinement_choice.h>
+#include <deal.II/grid/tria.h>
+#include <deal.II/grid/tria_accessor.h>
+#include <deal.II/grid/tria_iterator.h>
 
 #include <algorithm>
 #include <vector>

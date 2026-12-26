@@ -1051,6 +1051,16 @@ public:
   refinement_case() const;
 
   /**
+   * Return the RefinementChoice with which this object (e.g., a cell or a
+   * face) has been refined.
+   *
+   * To query the RefinementChoice with which a cell will be refined, use
+   * CellAccessor::future_refinement_choice() instead.
+   */
+  RefinementChoice<structdim>
+  refinement_choice() const;
+
+  /**
    * Index of the @p ith child. The level of the child is one higher than that
    * of the present cell, if the children of a cell are accessed. The children
    * of faces have no level. If the child does not exist, -1 is returned.
@@ -1819,6 +1829,20 @@ private:
   clear_refinement_case() const;
 
   /**
+   * Set the RefinementChoice with which this object has been refined.
+   */
+  void
+  set_refinement_choice(
+    const RefinementChoice<structdim> &refinement_choice) const;
+
+  /**
+   * Clear the RefinementChoice of this object, i.e., reset it to
+   * RefinementChoices::None.
+   */
+  void
+  clear_refinement_choice() const;
+
+  /**
    * Set the index of the ith child. Since the children come at least in
    * pairs, we need to store the index of only every second child, i.e. of the
    * even numbered children. Make sure, that the index of child i=0 is set
@@ -2193,6 +2217,12 @@ public:
    */
   static RefinementCase<0>
   refinement_case();
+
+  /**
+   * Always return RefinementChoices::None.
+   */
+  static RefinementChoice<0>
+  refinement_choice();
 
   /**
    * @brief Returns -1
@@ -2881,6 +2911,12 @@ public:
    */
   static RefinementCase<0>
   refinement_case();
+
+  /**
+   * Always return RefinementChoices::None.
+   */
+  static RefinementChoice<0>
+  refinement_choice();
 
   /**
    * @brief Returns -1
@@ -3631,15 +3667,14 @@ public:
   clear_refine_flag() const;
 
   /**
-   * Return the @p IsotropicRefinementChoices this cell was flagged to be refined
-   * with.
+   * Return the @p IsotropicRefinementChoices with which this cell will be
+   * refined.
    */
   std::uint8_t
   refine_choice() const;
 
   /**
-   * Set the @p IsotropicRefinementChoice with which this cell shall be refined.
-   * with.
+   * Set the @p IsotropicRefinementChoice with which this cell will be refined.
    *
    * @note IsotropicRefinementChoice values are only stored for tetrahedra: for
    * all other ReferenceCell kinds this function does nothing.
@@ -3648,17 +3683,96 @@ public:
   set_refine_choice(const std::uint8_t refinement_choice) const;
 
   /**
-   * Set the IsotropicRefinementChoice of a cell to the one with the best aspect
-   * ratio.
+   * Set the IsotropicRefinementChoice with which this cell will be refined to
+   * the one with the best aspect ratio.
    */
   void
   set_refine_choice() const;
 
   /**
-   * Clear the @p IsotropicRefinementChoice.
+   * Clear the @p IsotropicRefinementChoice with which this cell would be
+   * refined.
    */
   void
   clear_refine_choice() const;
+
+  /**
+   * Return the RefinementChoice with which this cell will be refined during
+   * the next call to Triangulation::execute_coarsening_and_refinement(), or
+   * RefinementChoices::None if this cell will not be refined. The return
+   * value can be converted to a bool to check whether this cell will be
+   * refined at all: e.g.,
+   * @code
+   * if (cell->future_refinement_choice())
+   *   {
+   *     // yes, this cell will be refined.
+   *   }
+   * @endcode
+   *
+   * To query the RefinementChoice with which a cell has already been
+   * refined, use TriaAccessor::refinement_choice() instead.
+   */
+  RefinementChoice<dim>
+  future_refinement_choice() const;
+
+  /**
+   * Set the RefinementChoice with which this cell will be refined during the
+   * next call to Triangulation::execute_coarsening_and_refinement(). This
+   * function is only allowed for active cells. @p refinement_choice must be
+   * compatible with the reference cell of this cell (see
+   * ReferenceCell::is_compatible_with()). Passing RefinementChoices::None is
+   * equivalent to calling clear_future_refinement_choice().
+   *
+   * If you choose anisotropic refinement, e.g., RefinementChoices::CutX, then
+   * keep in mind that refining in x-, y-, or z-direction happens with regard
+   * to the <em>local</em> coordinate system of the cell. In other words,
+   * these choices determine which edges and faces of the cell will be cut
+   * into new edges and faces. On the other hand, this process is independent
+   * of how the cell is oriented within the <em>global</em> coordinate system,
+   * and you should not assume any particular orientation of the cell's local
+   * coordinate system within the global coordinate system.
+   */
+  void
+  set_future_refinement_choice(
+    const RefinementChoice<dim> &refinement_choice) const;
+
+  /**
+   * Set this cell to be refined isotropically during the next call to
+   * Triangulation::execute_coarsening_and_refinement(). This function is only
+   * allowed for active cells. For all reference cells other than tetrahedra
+   * this is the same as calling set_future_refinement_choice() with
+   * RefinementChoices::Isotropic. Since tetrahedra can be refined in three
+   * different ways (RefinementChoices::Cut49, RefinementChoices::Cut57, and
+   * RefinementChoices::Cut68), this function picks the one whose children have
+   * the best aspect ratios. If this cell is a tetrahedron which will be refined
+   * with one of those three choices then that choice is kept.
+   */
+  void
+  set_isotropic_future_refinement_choice() const;
+
+  /**
+   * Clear the RefinementChoice with which this cell will be refined, i.e.,
+   * this cell will not be refined during the next call to
+   * Triangulation::execute_coarsening_and_refinement().
+   */
+  void
+  clear_future_refinement_choice() const;
+
+  /**
+   * Modify the future refinement choice of the cell (i.e., the value returned
+   * by future_refinement_choice()) so that face @p face_no will be refined
+   * with at least @p face_refinement_choice, taking into account the
+   * orientation of the face. Cuts which are already part of the future
+   * refinement choice are kept. Return whether the future refinement choice
+   * had to be modified. This function is only allowed for active cells.
+   *
+   * @note This function is presently only implemented for quadrilaterals and
+   * hexahedra.
+   */
+  bool
+  ensure_future_face_refinement(
+    const unsigned int               face_no,
+    const RefinementChoice<dim - 1> &face_refinement_choice) const;
 
   /**
    * Modify the refinement flag of the cell to ensure (at least) the given
@@ -5716,6 +5830,23 @@ TriaAccessor<structdim, dim, spacedim>::refinement_case() const
 
 
 template <int structdim, int dim, int spacedim>
+inline RefinementChoice<structdim>
+TriaAccessor<structdim, dim, spacedim>::refinement_choice() const
+{
+  // See set_refinement_choice() for an explanation
+  const RefinementCase<structdim> refinement_case = this->refinement_case();
+  if constexpr (structdim == 3)
+    if (this->reference_cell() == ReferenceCells::Tetrahedron &&
+        refinement_case != RefinementCase<3>::no_refinement)
+      return RefinementChoice<3>(
+        static_cast<IsotropicRefinementChoice>(std::uint8_t(refinement_case)));
+
+  return RefinementChoice<structdim>(refinement_case);
+}
+
+
+
+template <int structdim, int dim, int spacedim>
 inline TriaIterator<TriaAccessor<structdim, dim, spacedim>>
 TriaAccessor<structdim, dim, spacedim>::child(const unsigned int i) const
 
@@ -5864,6 +5995,41 @@ TriaAccessor<structdim, dim, spacedim>::clear_refinement_case() const
 
   this->objects().refinement_cases[this->present_index] =
     RefinementCase<structdim>::no_refinement;
+}
+
+
+
+template <int structdim, int dim, int spacedim>
+inline void
+TriaAccessor<structdim, dim, spacedim>::set_refinement_choice(
+  const RefinementChoice<structdim> &refinement_choice) const
+{
+  Assert(this->reference_cell().is_compatible_with(refinement_choice),
+         ExcMessage("The given RefinementChoice is not valid for this "
+                    "ReferenceCell."));
+  // Various functions (like the restriction matrix accessors) require a
+  // RefinementCase. To make this work with tetrahedra we encode the
+  // IsotropicRefinementChoice's value in a RefinementCase (even though that is
+  // not a valid RefinementCase for a tetrahedron).
+  if constexpr (structdim == 3)
+    if (this->reference_cell() == ReferenceCells::Tetrahedron &&
+        refinement_choice != RefinementChoices::None<3>)
+      {
+        set_refinement_case(RefinementCase<3>(static_cast<std::uint8_t>(
+          static_cast<IsotropicRefinementChoice>(refinement_choice))));
+        return;
+      }
+
+  set_refinement_case(refinement_choice.to_refinement_case());
+}
+
+
+
+template <int structdim, int dim, int spacedim>
+inline void
+TriaAccessor<structdim, dim, spacedim>::clear_refinement_choice() const
+{
+  clear_refinement_case();
 }
 
 
@@ -6946,6 +7112,15 @@ TriaAccessor<0, dim, spacedim>::refinement_case()
 
 
 template <int dim, int spacedim>
+inline RefinementChoice<0>
+TriaAccessor<0, dim, spacedim>::refinement_choice()
+{
+  return RefinementChoices::None<0>;
+}
+
+
+
+template <int dim, int spacedim>
 inline int
 TriaAccessor<0, dim, spacedim>::child_index(const unsigned int)
 {
@@ -7397,6 +7572,15 @@ TriaAccessor<0, 1, spacedim>::refinement_case()
   return {RefinementPossibilities<0>::no_refinement};
 }
 
+
+
+template <int spacedim>
+inline RefinementChoice<0>
+TriaAccessor<0, 1, spacedim>::refinement_choice()
+{
+  return RefinementChoices::None<0>;
+}
+
 template <int spacedim>
 inline int
 TriaAccessor<0, 1, spacedim>::child_index(const unsigned int)
@@ -7785,6 +7969,86 @@ CellAccessor<dim, spacedim>::clear_refine_choice() const
   if (this->tria->levels[this->level()]->refine_choice.size() != 0)
     this->tria->levels[this->level()]->refine_choice[this->present_index] =
       std::numeric_limits<std::uint8_t>::max();
+}
+
+
+
+template <int dim, int spacedim>
+inline RefinementChoice<dim>
+CellAccessor<dim, spacedim>::future_refinement_choice() const
+{
+  const RefinementCase<dim> refinement_case = refine_flag_set();
+
+  // See set_future_refinement_choice() for an explanation
+  if constexpr (dim == 3)
+    if (this->reference_cell() == ReferenceCells::Tetrahedron &&
+        refinement_case != RefinementCase<3>::no_refinement)
+      {
+        Assert(refinement_case == RefinementCase<3>::isotropic_refinement,
+               ExcInternalError());
+        return RefinementChoice<3>(
+          static_cast<IsotropicRefinementChoice>(refine_choice()));
+      }
+
+  return RefinementChoice<dim>(refinement_case);
+}
+
+
+
+template <int dim, int spacedim>
+inline void
+CellAccessor<dim, spacedim>::set_future_refinement_choice(
+  const RefinementChoice<dim> &refinement_choice) const
+{
+  Assert(this->reference_cell().is_compatible_with(refinement_choice),
+         ExcMessage("The given RefinementChoice is not valid for this "
+                    "cell's ReferenceCell."));
+  if (refinement_choice == RefinementChoices::None<dim>)
+    clear_future_refinement_choice();
+  else if (this->reference_cell() == ReferenceCells::Tetrahedron)
+    {
+      // Since a tetrahedron may be refined in more ways than those enumerated
+      // by a RefinementCase, we also store an IsotropicRefinementChoice.
+      set_refine_choice(static_cast<std::uint8_t>(
+        static_cast<IsotropicRefinementChoice>(refinement_choice)));
+      set_refine_flag(RefinementCase<dim>::isotropic_refinement);
+    }
+  else
+    set_refine_flag(refinement_choice.to_refinement_case());
+}
+
+
+
+template <int dim, int spacedim>
+inline void
+CellAccessor<dim, spacedim>::set_isotropic_future_refinement_choice() const
+{
+  // For tetrahedra, set_refine_flag() keeps a previously set specific
+  // refinement or, if there is none, picks the best one.
+  set_refine_flag(RefinementCase<dim>::isotropic_refinement);
+}
+
+
+
+template <int dim, int spacedim>
+inline void
+CellAccessor<dim, spacedim>::clear_future_refinement_choice() const
+{
+  clear_refine_flag();
+  clear_refine_choice();
+}
+
+
+
+template <int dim, int spacedim>
+inline bool
+CellAccessor<dim, spacedim>::ensure_future_face_refinement(
+  const unsigned int               face_no,
+  const RefinementChoice<dim - 1> &face_refinement_choice) const
+{
+  Assert(this->reference_cell().is_hyper_cube(), ExcNotImplemented());
+  return flag_for_face_refinement(face_no,
+                                  face_refinement_choice.to_refinement_case());
 }
 
 
