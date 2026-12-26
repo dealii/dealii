@@ -14743,29 +14743,38 @@ template <int dim, int spacedim>
 DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
 void Triangulation<dim, spacedim>::save(const std::string &file_basename) const
 {
-  // Save triangulation information.
-  {
-    std::ofstream ofs_tria(file_basename + "_triangulation.data");
-    AssertThrow(ofs_tria.fail() == false, ExcIO());
+  //
+  // A triangulation that is stored completely on every process of a
+  // parallel computation (such as parallel::shared::Triangulation) also
+  // ends up here. Let us thus only have the first process write the mesh
+  // and the .info file.
+  //
+  if (Utilities::MPI::this_mpi_process(this->get_mpi_communicator()) == 0)
+    {
+      // Save triangulation information.
+      {
+        std::ofstream ofs_tria(file_basename + "_triangulation.data");
+        AssertThrow(ofs_tria.fail() == false, ExcIO());
 
-    boost::archive::text_oarchive oa(ofs_tria, boost::archive::no_header);
-    save(oa,
-         internal::CellAttachedDataSerializer<dim, spacedim>::version_number);
-  }
+        boost::archive::text_oarchive oa(ofs_tria, boost::archive::no_header);
+        save(
+          oa,
+          internal::CellAttachedDataSerializer<dim, spacedim>::version_number);
+      }
 
-  // Save attached data.
-  {
-    std::ofstream ofs_info(file_basename + ".info");
-    ofs_info
-      << "version nproc n_attached_fixed_size_objs n_attached_variable_size_objs n_active_cells"
-      << std::endl
-      << internal::CellAttachedDataSerializer<dim, spacedim>::version_number
-      << " " << 1 << " " << this->cell_attached_data.pack_callbacks_fixed.size()
-      << " " << this->cell_attached_data.pack_callbacks_variable.size() << " "
-      << this->n_global_active_cells() << std::endl;
-  }
+      // Save attached data.
+      std::ofstream ofs_info(file_basename + ".info");
+      ofs_info
+        << "version nproc n_attached_fixed_size_objs n_attached_variable_size_objs n_active_cells"
+        << std::endl
+        << internal::CellAttachedDataSerializer<dim, spacedim>::version_number
+        << " " << 1 << " "
+        << this->cell_attached_data.pack_callbacks_fixed.size() << " "
+        << this->cell_attached_data.pack_callbacks_variable.size() << " "
+        << this->n_active_cells() << std::endl;
+    }
 
-  this->save_attached_data(0, this->n_global_active_cells(), file_basename);
+  this->save_attached_data(0, this->n_active_cells(), file_basename);
 }
 
 
@@ -14812,7 +14821,7 @@ void Triangulation<dim, spacedim>::load(const std::string &file_basename)
                 "The information saved in the file you are trying "
                 "to read the triangulation from was written with an "
                 "incompatible file format version and cannot be read."));
-  Assert(this->n_global_active_cells() == n_global_active_cells,
+  Assert(this->n_active_cells() == n_global_active_cells,
          ExcMessage("The number of cells of the triangulation differs "
                     "from the number of cells written into the .info file."));
 
@@ -14822,14 +14831,24 @@ void Triangulation<dim, spacedim>::load(const std::string &file_basename)
   this->cell_attached_data.n_attached_deserialize =
     attached_count_fixed + attached_count_variable;
 
+  //
+  // The attached data is unpacked on the cells stored in the cell
+  // relations. We thus have to update them for the mesh we have just read
+  // before loading the data.
+  //
+  this->update_cell_relations();
+
+  //
+  // Every process reads the data of all cells on its own, which is why we
+  // use MPI_COMM_SELF here.
+  //
   this->load_attached_data(0,
-                           this->n_global_active_cells(),
+                           this->n_active_cells(),
                            this->n_active_cells(),
                            file_basename,
                            attached_count_fixed,
-                           attached_count_variable);
-
-  this->update_cell_relations();
+                           attached_count_variable,
+                           MPI_COMM_SELF);
 }
 
 #endif
@@ -17066,11 +17085,7 @@ void Triangulation<dim, spacedim>::save_attached_data(
   if (this->cell_attached_data.n_attached_data_sets > 0)
     {
       // pack attached data first
-      tria->data_serializer.pack_data(
-        tria->local_cell_relations,
-        tria->cell_attached_data.pack_callbacks_fixed,
-        tria->cell_attached_data.pack_callbacks_variable,
-        this->get_mpi_communicator());
+      this->pack_attached_data();
 
       // then store buffers in file
       tria->data_serializer.save(global_first_cell,
@@ -17094,13 +17109,30 @@ void Triangulation<dim, spacedim>::save_attached_data(
 
 template <int dim, int spacedim>
 DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+void Triangulation<dim, spacedim>::pack_attached_data() const
+{
+  // cast away constness
+  auto tria = const_cast<Triangulation<dim, spacedim> *>(this);
+
+  tria->data_serializer.pack_data(
+    tria->local_cell_relations,
+    tria->cell_attached_data.pack_callbacks_fixed,
+    tria->cell_attached_data.pack_callbacks_variable,
+    this->get_mpi_communicator());
+}
+
+
+
+template <int dim, int spacedim>
+DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
 void Triangulation<dim, spacedim>::load_attached_data(
   const unsigned int global_first_cell,
   const unsigned int global_num_cells,
   const unsigned int local_num_cells,
   const std::string &file_basename,
   const unsigned int n_attached_deserialize_fixed,
-  const unsigned int n_attached_deserialize_variable)
+  const unsigned int n_attached_deserialize_variable,
+  const MPI_Comm    &mpi_communicator)
 {
   // load saved data, if any was stored
   if (this->cell_attached_data.n_attached_deserialize > 0)
@@ -17111,7 +17143,7 @@ void Triangulation<dim, spacedim>::load_attached_data(
                                  file_basename,
                                  n_attached_deserialize_fixed,
                                  n_attached_deserialize_variable,
-                                 this->get_mpi_communicator());
+                                 mpi_communicator);
 
       this->data_serializer.unpack_cell_status(this->local_cell_relations);
 

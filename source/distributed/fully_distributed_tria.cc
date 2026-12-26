@@ -727,7 +727,8 @@ namespace parallel
                                this->n_locally_owned_active_cells(),
                                filename,
                                attached_count_fixed,
-                               attached_count_variable);
+                               attached_count_variable,
+                               this->mpi_communicator);
 
       this->update_cell_relations();
       this->update_periodic_face_map();
