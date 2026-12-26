@@ -17,8 +17,10 @@
 
 #ifdef DEAL_II_WITH_ARBORX
 #  include <deal.II/base/bounding_box.h>
+#  include <deal.II/base/tensor.h>
 
 #  include <ArborX.hpp>
+#  include <ArborX_Ray.hpp>
 
 #  include <utility>
 
@@ -325,6 +327,32 @@ namespace ArborXWrappers
     }
 
     /**
+     * Convert a pair of origin and direction to an ArborX ray. With ArborX
+     * versions before 2.1, rays are three-dimensional and use single
+     * precision. Starting with ArborX 2.1, the ray uses the same precision as
+     * @p Number.
+     */
+    template <typename Number>
+    auto
+    to_arborx_ray(const std::pair<dealii::Point<3, Number>,
+                                  dealii::Tensor<1, 3, Number>> &ray)
+    {
+#    if ARBORX_VERSION >= 20100
+      using Coordinate = Number;
+      using ArborXRay  = ArborX::Experimental::Ray<Coordinate>;
+#    else
+      using Coordinate = float;
+      using ArborXRay  = ArborX::Experimental::Ray;
+#    endif
+      return ArborXRay{{static_cast<Coordinate>(ray.first[0]),
+                        static_cast<Coordinate>(ray.first[1]),
+                        static_cast<Coordinate>(ray.first[2])},
+                       {static_cast<Coordinate>(ray.second[0]),
+                        static_cast<Coordinate>(ray.second[1]),
+                        static_cast<Coordinate>(ray.second[2])}};
+    }
+
+    /**
      * This structure returns the ArborX object associated with the deal.II
      * object stored in a PairValueIndex.
      */
@@ -375,6 +403,25 @@ namespace ArborXWrappers
       operator()(const Query &, const Value &value, const Output &out) const
       {
         out(value.index);
+      }
+
+      /**
+       * Overload for ordered predicates. ArborX's ordered traversal can report
+       * primitives that the geometry of the predicate does not intersect (they
+       * have an infinite distance), so we filter them out here.
+       */
+      template <typename Geometry, typename Value, typename Output>
+      KOKKOS_FUNCTION void
+      operator()(
+        const ArborX::Experimental::OrderedSpatial<Geometry> &predicate,
+        const Value                                          &value,
+        const Output                                         &out) const
+      {
+        constexpr auto inf =
+          ArborX::Details::KokkosExt::ArithmeticTraits::infinity<
+            decltype(predicate.distance(IndexableGetter{}(value)))>::value;
+        if (predicate.distance(IndexableGetter{}(value)) < inf)
+          out(value.index);
       }
     };
 
@@ -658,6 +705,119 @@ namespace ArborXWrappers
   private:
     std::vector<std::pair<dealii::Point<dim, Number>, Number>> spheres;
     unsigned int n_nearest_neighbors;
+  };
+
+
+
+  /**
+   * A ray, i.e., an origin and a direction. ArborX only supports rays in three
+   * dimensions. The direction does not need to be normalized.
+   */
+  template <typename Number>
+  using Ray = std::pair<dealii::Point<3, Number>, dealii::Tensor<1, 3, Number>>;
+
+
+
+  /**
+   * This class defines a predicate used by ArborXWrappers::BVH to determine
+   * for given rays which of the primitives used to build the
+   * ArborXWrappers::BVH they intersect. Only the part of a ray in front of its
+   * origin is considered. The primitives found for a given ray are returned in
+   * no particular order; use RayOrderedIntersectPredicate if the order along
+   * the ray matters.
+   *
+   * @note ArborX only supports rays in three dimensions. Before ArborX 2.1,
+   * ray intersection is only available for primitives in single precision
+   * (e.g., BoundingBox<3, float>); starting with ArborX 2.1 the precision of
+   * the primitives must match @p Number.
+   */
+  template <typename Number>
+  class RayIntersectPredicate
+  {
+  public:
+    /**
+     * Constructor. @p rays is a list of rays which we are interested in
+     * knowing if they intersect ArborXWrappers::BVH primitives.
+     */
+    RayIntersectPredicate(const std::vector<Ray<Number>> &rays)
+      : rays(rays)
+    {}
+
+    /**
+     * The number of rays stored in the structure.
+     */
+    std::size_t
+    size() const
+    {
+      return rays.size();
+    }
+
+    /**
+     * Return the `i`th ray stored in the object.
+     */
+    const Ray<Number> &
+    get(unsigned int i) const
+    {
+      return rays[i];
+    }
+
+    /**
+     * A flag that specifies if the predicate is nearest neighbors search.
+     */
+    static constexpr bool is_nearest = false;
+
+  private:
+    std::vector<Ray<Number>> rays;
+  };
+
+
+
+  /**
+   * Same as RayIntersectPredicate but the primitives found for each ray are
+   * returned ordered by increasing distance from the origin of the ray.
+   *
+   * @note ArborX only supports rays in three dimensions. Before ArborX 2.1,
+   * ray intersection is only available for primitives in single precision
+   * (e.g., BoundingBox<3, float>); starting with ArborX 2.1 the precision of
+   * the primitives must match @p Number.
+   */
+  template <typename Number>
+  class RayOrderedIntersectPredicate
+  {
+  public:
+    /**
+     * Constructor. @p rays is a list of rays which we are interested in
+     * knowing if they intersect ArborXWrappers::BVH primitives.
+     */
+    RayOrderedIntersectPredicate(const std::vector<Ray<Number>> &rays)
+      : rays(rays)
+    {}
+
+    /**
+     * The number of rays stored in the structure.
+     */
+    std::size_t
+    size() const
+    {
+      return rays.size();
+    }
+
+    /**
+     * Return the `i`th ray stored in the object.
+     */
+    const Ray<Number> &
+    get(unsigned int i) const
+    {
+      return rays[i];
+    }
+
+    /**
+     * A flag that specifies if the predicate is nearest neighbors search.
+     */
+    static constexpr bool is_nearest = false;
+
+  private:
+    std::vector<Ray<Number>> rays;
   };
 #  endif
 } // namespace ArborXWrappers
@@ -1422,6 +1582,76 @@ DEAL_II_NAMESPACE_CLOSE // Do not convert for module purposes
                           sphere.second},
                    sph_nearest.get_n_nearest_neighbors());
   }
+
+
+  /**
+   * This struct allows ArborX to use RayIntersectPredicate as a predicate.
+   */
+  template <typename Number>
+  struct AccessTraits<dealii::ArborXWrappers::RayIntersectPredicate<Number>>
+  {
+    using memory_space = Kokkos::HostSpace;
+
+    /**
+     * The number of rays stored in @p ray_intersect.
+     */
+    static std::size_t
+    size(const dealii::ArborXWrappers::RayIntersectPredicate<Number>
+           &ray_intersect)
+    {
+      return ray_intersect.size();
+    }
+
+    /**
+     * Return an ArborX::intersects(ArborX::Experimental::Ray) object
+     * constructed from the `i`th ray stored in @p ray_intersect.
+     */
+    static auto
+    get(const dealii::ArborXWrappers::RayIntersectPredicate<Number>
+                   &ray_intersect,
+        std::size_t i)
+    {
+      return intersects(
+        dealii::ArborXWrappers::internal::to_arborx_ray(ray_intersect.get(i)));
+    }
+  };
+
+
+
+  /**
+   * This struct allows ArborX to use RayOrderedIntersectPredicate as a
+   * predicate.
+   */
+  template <typename Number>
+  struct AccessTraits<
+    dealii::ArborXWrappers::RayOrderedIntersectPredicate<Number>>
+  {
+    using memory_space = Kokkos::HostSpace;
+
+    /**
+     * The number of rays stored in @p ray_intersect.
+     */
+    static std::size_t
+    size(const dealii::ArborXWrappers::RayOrderedIntersectPredicate<Number>
+           &ray_intersect)
+    {
+      return ray_intersect.size();
+    }
+
+    /**
+     * Return an ArborX::Experimental::ordered_intersects(
+     * ArborX::Experimental::Ray) object constructed from the `i`th ray stored
+     * in @p ray_intersect.
+     */
+    static auto
+    get(const dealii::ArborXWrappers::RayOrderedIntersectPredicate<Number>
+                   &ray_intersect,
+        std::size_t i)
+    {
+      return ArborX::Experimental::ordered_intersects(
+        dealii::ArborXWrappers::internal::to_arborx_ray(ray_intersect.get(i)));
+    }
+  };
 #  endif
 } // namespace ArborX
 
