@@ -13706,14 +13706,46 @@ DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
 void Triangulation<dim, spacedim>::create_triangulation(
   const TriangulationDescription::Description<dim, spacedim> &construction_data)
 {
+  // sort cell_infos on each level separately by coarse-cell index and
+  // CellId, then create the triangulation
+  create_triangulation_from_sorted_cell_infos(
+    construction_data, get_sorted_cell_infos(construction_data.cell_infos));
+}
+
+
+
+template <int dim, int spacedim>
+DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+std::vector<std::vector<unsigned int>> Triangulation<dim, spacedim>::
+  create_triangulation_from_sorted_cell_infos(
+    const TriangulationDescription::Description<dim, spacedim>
+      &construction_data,
+    const std::vector<std::vector<TriangulationDescription::CellData<dim>>>
+      &cell_infos)
+{
   // 1) create coarse grid
   create_triangulation(construction_data.coarse_cell_vertices,
                        construction_data.coarse_cells,
                        SubCellData());
 
-  // sort cell_infos on each level separately by coarse-cell index and
-  // CellId
-  const auto cell_infos = get_sorted_cell_infos(construction_data.cell_infos);
+  // The cell infos on each level are sorted by coarse-cell index and then
+  // by CellId. In order to find the cell that corresponds to each cell info
+  // without computing CellAccessor::id() (which walks up the hierarchy for
+  // every cell), we keep a list of the binary CellIds and cell indices of
+  // all cells on the current level, sorted in the same way, and match it
+  // against the sorted cell infos in a single sweep. Level zero is sorted
+  // by coarse-cell index. The list for the next level is created from the
+  // children of the refined cells, which keeps the same order.
+  std::vector<std::pair<CellId::binary_type, unsigned int>> level_cells;
+  level_cells.reserve(n_cells(0));
+  for (const auto &cell : cell_iterators_on_level(0))
+    {
+      CellId::binary_type id = {};
+      id[0] = coarse_cell_index_to_coarse_cell_id(cell->index());
+      level_cells.emplace_back(id, cell->index());
+    }
+
+  std::vector<std::vector<unsigned int>> cell_indices(cell_infos.size());
 
   // 2) create all levels via a sequence of refinements. note that
   //    we must make sure that we actually have cells on this level,
@@ -13722,74 +13754,108 @@ void Triangulation<dim, spacedim>::create_triangulation(
        level < cell_infos.size() && !cell_infos[level].empty();
        ++level)
     {
-      // a) set material and manifold ids here (because new vertices
-      //    have to be positioned correctly during each refinement step)
+      // a) find the cells corresponding to the cell infos
+      cell_indices[level].resize(cell_infos[level].size());
       {
-        auto cell      = this->begin(level);
-        auto cell_info = cell_infos[level].begin();
-        for (; cell_info != cell_infos[level].end(); ++cell_info)
+        std::size_t c = 0;
+        for (unsigned int i = 0; i < cell_infos[level].size(); ++i)
           {
-            while (cell_info->id != cell->id().template to_binary<dim>())
-              ++cell;
-
-            if (level == 0)
-              {
-                Assert(cell->material_id() == cell_info->material_id,
-                       ExcMessage(
-                         "The coarsest level material_ids must match."));
-                Assert(cell->manifold_id() == cell_info->manifold_id,
-                       ExcMessage(
-                         "The coarsest level manifold_ids must match."));
-              }
-
-            cell->set_material_id(cell_info->material_id);
-            if (dim == 2)
-              for (const auto face : cell->face_indices())
-                cell->face(face)->set_manifold_id(
-                  cell_info->manifold_line_ids[face]);
-            else if (dim == 3)
-              {
-                for (const auto face : cell->face_indices())
-                  cell->face(face)->set_manifold_id(
-                    cell_info->manifold_quad_ids[face]);
-
-                const auto line_indices = internal::TriaAccessorImplementation::
-                  Implementation::get_line_indices_of_cell(*cell);
-                for (unsigned int l = 0; l < cell->n_lines(); ++l)
-                  {
-                    raw_line_iterator line(this, 0, line_indices[l]);
-                    line->set_manifold_id(cell_info->manifold_line_ids[l]);
-                  }
-              }
-
-            cell->set_manifold_id(cell_info->manifold_id);
+            while (c < level_cells.size() &&
+                   level_cells[c].first != cell_infos[level][i].id)
+              ++c;
+            Assert(c < level_cells.size(),
+                   ExcMessage("Could not find a cell for the cell info "
+                              "with CellId " +
+                              CellId(cell_infos[level][i].id).to_string() +
+                              " on level " + std::to_string(level) + "."));
+            Assert(CellId(cell_infos[level][i].id) ==
+                     cell_iterator(this, level, level_cells[c].second)->id(),
+                   ExcInternalError());
+            cell_indices[level][i] = level_cells[c].second;
           }
       }
 
-      // b) perform refinement on all levels but on the finest
-      if (level + 1 != cell_infos.size())
+      // b) set material and manifold ids here (because new vertices
+      //    have to be positioned correctly during each refinement step)
+      for (unsigned int i = 0; i < cell_infos[level].size(); ++i)
+        {
+          const auto         &cell_info = cell_infos[level][i];
+          const cell_iterator cell(this, level, cell_indices[level][i]);
+
+          if (level == 0)
+            {
+              Assert(cell->material_id() == cell_info.material_id,
+                     ExcMessage("The coarsest level material_ids must match."));
+              Assert(cell->manifold_id() == cell_info.manifold_id,
+                     ExcMessage("The coarsest level manifold_ids must match."));
+            }
+
+          cell->set_material_id(cell_info.material_id);
+          if (dim == 2)
+            for (const auto face : cell->face_indices())
+              cell->face(face)->set_manifold_id(
+                cell_info.manifold_line_ids[face]);
+          else if (dim == 3)
+            {
+              for (const auto face : cell->face_indices())
+                cell->face(face)->set_manifold_id(
+                  cell_info.manifold_quad_ids[face]);
+
+              const auto line_indices = internal::TriaAccessorImplementation::
+                Implementation::get_line_indices_of_cell(*cell);
+              for (unsigned int l = 0; l < cell->n_lines(); ++l)
+                {
+                  raw_line_iterator line(this, 0, line_indices[l]);
+                  line->set_manifold_id(cell_info.manifold_line_ids[l]);
+                }
+            }
+
+          cell->set_manifold_id(cell_info.manifold_id);
+        }
+
+      // c) perform refinement on all levels but on the finest
+      if (level + 1 != cell_infos.size() && !cell_infos[level + 1].empty())
         {
           // find cells that should have children and mark them for
-          // refinement
-          auto coarse_cell    = this->begin(level);
-          auto fine_cell_info = cell_infos[level + 1].begin();
-
-          // loop over all cells on the next level
-          for (; fine_cell_info != cell_infos[level + 1].end();
-               ++fine_cell_info)
+          // refinement: walk through the sorted cell infos of the next
+          // level and the sorted list of cells on this level
+          std::size_t c = 0;
+          for (const auto &fine_cell_info : cell_infos[level + 1])
             {
-              // find the parent of that cell
-              while (
-                !coarse_cell->id().is_parent_of(CellId(fine_cell_info->id)))
-                ++coarse_cell;
-
-              // set parent for refinement
-              coarse_cell->set_refine_flag();
+              const CellId::binary_type parent_id =
+                internal::CellIdImplementation::parent_binary_id(
+                  fine_cell_info.id, level + 1);
+              while (c < level_cells.size() &&
+                     level_cells[c].first != parent_id)
+                ++c;
+              Assert(c < level_cells.size(),
+                     ExcMessage("Could not find the parent of the cell "
+                                "with CellId " +
+                                CellId(fine_cell_info.id).to_string() + "."));
+              cell_iterator(this, level, level_cells[c].second)
+                ->set_refine_flag();
             }
 
           // execute refinement
           dealii::Triangulation<dim,
                                 spacedim>::execute_coarsening_and_refinement();
+
+          // set up the list of cells on the next level
+          std::vector<std::pair<CellId::binary_type, unsigned int>>
+            next_level_cells;
+          for (const auto &[id, index] : level_cells)
+            {
+              const cell_iterator cell(this, level, index);
+              if (cell->has_children())
+                for (unsigned int child = 0; child < cell->n_children();
+                     ++child)
+                  next_level_cells.emplace_back(
+                    internal::CellIdImplementation::child_binary_id(id,
+                                                                    level,
+                                                                    child),
+                    cell->child_index(child));
+            }
+          level_cells = std::move(next_level_cells);
         }
     }
 
@@ -13797,24 +13863,20 @@ void Triangulation<dim, spacedim>::create_triangulation(
   for (unsigned int level = 0;
        level < cell_infos.size() && !cell_infos[level].empty();
        ++level)
-    {
-      auto cell      = this->begin(level);
-      auto cell_info = cell_infos[level].begin();
-      for (; cell_info != cell_infos[level].end(); ++cell_info)
+    for (unsigned int i = 0; i < cell_infos[level].size(); ++i)
+      if (!cell_infos[level][i].boundary_ids.empty())
         {
-          // find cell that has the correct cell
-          while (cell_info->id != cell->id().template to_binary<dim>())
-            ++cell;
-
-          // boundary ids
-          for (auto pair : cell_info->boundary_ids)
-            if (cell->face(pair.first)->at_boundary())
-              cell->face(pair.first)->set_boundary_id(pair.second);
+          const cell_iterator cell(this, level, cell_indices[level][i]);
+          for (const auto &[face, boundary_id] :
+               cell_infos[level][i].boundary_ids)
+            if (cell->face(face)->at_boundary())
+              cell->face(face)->set_boundary_id(boundary_id);
         }
-    }
 
   // inform all listeners that the triangulation has been created
   signals.create();
+
+  return cell_indices;
 }
 
 
