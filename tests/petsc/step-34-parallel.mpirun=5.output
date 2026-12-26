@@ -1,0 +1,51 @@
+
+DEAL::Running with 5 MPI rank(s).
+DEAL::
+DEAL::Parsing parameter file parameters.prm
+DEAL::for a 2 dimensional simulation. 
+DEAL::Starting value 2.21576
+DEAL::Convergence step 1 value 1.89678e-13
+DEAL::Cycle 0:
+DEAL::   Number of active cells:       20
+DEAL::   Number of degrees of freedom: 20
+DEAL::Starting value 3.15543
+DEAL::Convergence step 1 value 2.55225e-13
+DEAL::Cycle 1:
+DEAL::   Number of active cells:       40
+DEAL::   Number of degrees of freedom: 40
+DEAL::Starting value 4.46977
+DEAL::Convergence step 1 value 3.56143e-13
+DEAL::Cycle 2:
+DEAL::   Number of active cells:       80
+DEAL::   Number of degrees of freedom: 80
+DEAL::Starting value 6.32373
+DEAL::Convergence step 1 value 5.01694e-13
+DEAL::Cycle 3:
+DEAL::   Number of active cells:       160
+DEAL::   Number of degrees of freedom: 160
+DEAL::
+DEAL::Running with 5 MPI rank(s).
+DEAL::
+DEAL::Parsing parameter file parameters.prm
+DEAL::for a 3 dimensional simulation. 
+DEAL::Starting value 1.42333
+DEAL::Convergence step 3 value 1.84372e-16
+DEAL::Cycle 0:
+DEAL::   Number of active cells:       24
+DEAL::   Number of degrees of freedom: 26
+DEAL::Starting value 3.17156
+DEAL::Convergence step 5 value 6.61025e-12
+DEAL::Cycle 1:
+DEAL::   Number of active cells:       96
+DEAL::   Number of degrees of freedom: 98
+DEAL::Starting value 6.48904
+DEAL::Convergence step 5 value 1.44933e-11
+DEAL::Cycle 2:
+DEAL::   Number of active cells:       384
+DEAL::   Number of degrees of freedom: 386
+DEAL::Starting value 13.0437
+DEAL::Convergence step 6 value 7.09978e-13
+DEAL::Cycle 3:
+DEAL::   Number of active cells:       1536
+DEAL::   Number of degrees of freedom: 1538
+DEAL::
