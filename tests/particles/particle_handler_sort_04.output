@@ -1,0 +1,9 @@
+
+DEAL:2d::Cell before sort:      0_0:
+DEAL:2d::Particles after sort:  1
+DEAL:2d::Cell after sort:       1_0:
+DEAL:2d::Reference location:    0.550000 0.00500000
+DEAL:3d::Cell before sort:      0_0:
+DEAL:3d::Particles after sort:  1
+DEAL:3d::Cell after sort:       1_0:
+DEAL:3d::Reference location:    0.550000 0.00500000 0.550000

@@ -10,6 +10,7 @@
 //
 // -----------------------------------------------------------------------------
 
+#include <deal.II/base/bounding_box.h>
 #include <deal.II/base/signaling_nan.h>
 #include <deal.II/base/work_stream.h>
 
@@ -1535,6 +1536,50 @@ namespace Particles
                     }
                 }
             }
+
+          // If we still did not find a cell, the particle can nevertheless be
+          // inside the domain: In strongly sheared or distorted meshes, the
+          // vertex closest to a point does not necessarily belong to the cell
+          // the point is in. Before we declare the particle lost, check all
+          // of the cells whose bounding box contains the particle.
+          if (!copy.found_cell)
+            {
+              BoundingBox<spacedim> search_box(
+                std::make_pair(scratch.real_locations[0],
+                               scratch.real_locations[0]));
+              search_box.extend(tolerance_inside_cell *
+                                copy.current_cell->diameter());
+
+              std::vector<std::pair<
+                BoundingBox<spacedim>,
+                typename Triangulation<dim, spacedim>::active_cell_iterator>>
+                boxes_and_cells;
+              triangulation_cache->get_cell_bounding_boxes_rtree().query(
+                boost::geometry::index::intersects(search_box),
+                std::back_inserter(boxes_and_cells));
+
+              for (const auto &box_and_cell : boxes_and_cells)
+                {
+                  const auto &cell = box_and_cell.second;
+
+                  // See the comment above: artificial cells are not valid
+                  // targets for a particle. We skip them.
+                  if (cell->is_artificial())
+                    continue;
+
+                  mapping->transform_points_real_to_unit_cell(
+                    cell, scratch.real_locations, scratch.reference_locations);
+
+                  if (GeometryInfo<dim>::is_inside_unit_cell(
+                        scratch.reference_locations[0], tolerance_inside_cell))
+                    {
+                      copy.current_cell = cell;
+                      copy.found_cell   = true;
+                      break;
+                    }
+                }
+            }
+
           copy.out_particle       = (*out_particle);
           copy.reference_location = scratch.reference_locations[0];
         };
