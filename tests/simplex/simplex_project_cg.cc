@@ -92,7 +92,10 @@ test(const unsigned int degree, const bool use_amr = false)
 
   double previous_error = 1.0;
 
-  for (unsigned int r = 0; r < (use_amr ? 3 : 4); ++r)
+  // Three meshes still give two convergence ratios in 3D, where the finest
+  // mesh is considerably more expensive for the higher-degree elements.
+  const unsigned int n_refinements = (use_amr || dim == 3) ? 3 : 4;
+  for (unsigned int r = 0; r < n_refinements; ++r)
     {
       Triangulation<dim> tria_hex, tria;
       GridGenerator::hyper_cube(tria_hex);

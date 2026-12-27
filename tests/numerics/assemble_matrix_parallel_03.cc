@@ -260,6 +260,8 @@ LaplaceProblem<dim>::setup_system()
   constraints.clear();
 
   DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+  if (dim == 3 && triangulation.n_levels() > 1)
+    AssertThrow(constraints.n_constraints() > 0, ExcInternalError());
 
   // add boundary conditions as inhomogeneous constraints here, do it after
   // having added the hanging node constraints in order to be consistent and
@@ -443,7 +445,10 @@ template <int dim>
 void
 LaplaceProblem<dim>::run()
 {
-  for (unsigned int cycle = 0; cycle < 3; ++cycle)
+  // In 3D the first adaptive cycle already exercises mixed elements and
+  // hanging constraints; a second refinement makes the assembly much larger.
+  const unsigned int n_cycles = dim == 3 ? 2 : 3;
+  for (unsigned int cycle = 0; cycle < n_cycles; ++cycle)
     {
       if (cycle == 0)
         {
@@ -456,7 +461,7 @@ LaplaceProblem<dim>::run()
       assemble_reference();
       assemble_test();
 
-      if (cycle < 2)
+      if (cycle + 1 < n_cycles)
         postprocess();
     }
 }

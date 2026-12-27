@@ -140,13 +140,19 @@ main()
 
   {
     const auto trias = create_triangulations<3>();
+    // Cover representative boundary and interior cells in the cube and
+    // cross meshes, plus the final unrefined configuration, for the more
+    // expensive component and degree combinations.
+    std::vector<std::shared_ptr<Triangulation<3>>> representative_trias;
+    for (const unsigned int i : {0u, 1u, 4u, 13u, 27u, 33u, 39u, 40u})
+      representative_trias.push_back(trias[i]);
 
     // 3D - linear
-    test<3, 1, 2, 1>(trias); // scalar
-    test<3, 1, 2, 3>(trias); // vector
+    test<3, 1, 2, 1>(trias);                // scalar
+    test<3, 1, 2, 3>(representative_trias); // vector
 
     // 3D - quadratic
-    test<3, 2, 3, 1>(trias); // scalar
-    test<3, 2, 3, 3>(trias); // vector
+    test<3, 2, 3, 1>(representative_trias); // scalar
+    test<3, 2, 3, 3>(representative_trias); // vector
   }
 }

@@ -41,7 +41,9 @@ template <int dim>
 void
 test(const unsigned int degree)
 {
-  FE_RT_Bubbles<dim> fe_rt_bubbles(degree);
+  FE_RT_Bubbles<dim>   fe_rt_bubbles(degree);
+  QTrapezoid<dim - 1>  quadrature;
+  FESubfaceValues<dim> fe_values(fe_rt_bubbles, quadrature, update_gradients);
 
   deallog << "Degree=" << degree << std::endl;
 
@@ -66,11 +68,6 @@ test(const unsigned int degree)
       tr.begin_active()->set_refine_flag();
       tr.execute_coarsening_and_refinement();
 
-      QTrapezoid<dim - 1> quadrature;
-
-      FESubfaceValues<dim> fe_values(fe_rt_bubbles,
-                                     quadrature,
-                                     update_gradients);
       fe_values.reinit(tr.begin_active(), 0, 0);
       for (unsigned int q = 0; q < quadrature.size(); ++q)
         {

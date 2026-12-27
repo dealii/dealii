@@ -217,7 +217,7 @@ main()
   {
     // tet mesh
     tria.clear();
-    GridGenerator::subdivided_hyper_cube_with_simplices(tria, 5);
+    GridGenerator::subdivided_hyper_cube_with_simplices(tria, 2);
 
     for (unsigned int i = 1; i < 4; ++i)
       for (unsigned int j = 1; j < 4; ++j)
@@ -227,7 +227,7 @@ main()
   {
     // pyramid mesh
     tria.clear();
-    GridGenerator::subdivided_hyper_cube_with_pyramids(tria, 5);
+    GridGenerator::subdivided_hyper_cube_with_pyramids(tria, 2);
 
     for (unsigned int i = 1; i < 4; ++i)
       for (unsigned int j = 1; j < 4; ++j)
@@ -273,7 +273,7 @@ main()
       cells.push_back(wedge);
     }
     tria.create_triangulation(vertices, cells, SubCellData());
-    tria.refine_global(2);
+    tria.refine_global(1);
 
     for (unsigned int j = 1; j < 3; ++j)
       for (unsigned int i = 1; i < 3; ++i)

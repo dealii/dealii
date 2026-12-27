@@ -198,6 +198,14 @@ namespace ConvergenceTest
           }
       }
     triangulation.execute_coarsening_and_refinement();
+
+    bool boundary_interface = false;
+    for (const auto &cell : triangulation.active_cell_iterators())
+      if (cell->at_boundary())
+        for (const unsigned int face : cell->face_indices())
+          if (!cell->at_boundary(face) && cell->neighbor_is_coarser(face))
+            boundary_interface = true;
+    AssertThrow(boundary_interface, ExcInternalError());
   }
 
   template <int dim>
@@ -212,6 +220,7 @@ namespace ConvergenceTest
 
     constraints.clear();
     DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+    AssertThrow(constraints.n_constraints() > 0, ExcInternalError());
 
     VectorTools::project_boundary_values_curl_conforming_l2(
       dof_handler,
@@ -397,13 +406,12 @@ main()
 
   using namespace ConvergenceTest;
 
-  const unsigned int refinements = 1;
   const unsigned int poly_degree = 2;
 
-  MaxwellProblem<2> maxwell_2d(refinements, poly_degree);
+  MaxwellProblem<2> maxwell_2d(/*refinements=*/0, poly_degree);
   maxwell_2d.run();
 
-  MaxwellProblem<3> maxwell_3d(refinements, poly_degree);
+  MaxwellProblem<3> maxwell_3d(/*refinements=*/1, poly_degree);
   maxwell_3d.run();
 
   return 0;

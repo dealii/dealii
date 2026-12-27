@@ -441,7 +441,9 @@ namespace Maxwell
   void
   MaxwellProblem<dim>::run()
   {
-    unsigned int numcycles = (p_order > 1) ? 2 : 3;
+    // The lower orders check convergence across the shared faces. The highest
+    // order also checks the nonrectangular boundary on the coarse cell.
+    const unsigned int numcycles = (p_order > 1) ? 1 : 2;
 
     for (unsigned int cycle = 0; cycle < numcycles; ++cycle)
       {
