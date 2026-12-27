@@ -212,6 +212,8 @@ and then the external contour plot of the potential, with opacity set to 25%:
 <a name="step-34-extensions"></a>
 <h3>Possibilities for extensions</h3>
 
+<h4>Relaxing the computational demand</h4>
+
 This is the first tutorial program that considers solving equations defined on
 surfaces embedded in higher dimensional spaces. But the equation discussed
 here was relatively simple because it only involved an integral operator, not
@@ -266,3 +268,22 @@ ${\cal O}(N^2)$ operations.
 
 Implementing these methods clearly presents opportunities to extend
 the current program.
+
+<h4>Parallelization</h4>
+
+While this programs runs relatively quickly, this is due to the
+problem being quite small with a maximum of 1538 degrees of freedom.
+Outside of toy problems, accurate BEM simulations, for example
+in the study of acoustic metamaterials, can require tens of
+thousands of degrees of freedom as a finer resolution and higher
+degree shape functions and mappings may be required, leading again to
+the quadratic complexity being a limiting factor.
+
+Even with the above described techniques, the simulation of these
+real-world problems is going to be expensive. Parallel computing
+can help us out here by speeding up our computations.
+One possible parallel implementation of the interior calculation
+is shown in `tests/petsc/step-34-parallel.cc`, making use of
+the classes in the PETScWrappers::MPI namespace and the
+parallel::shared::Triangulation class introduced in step-17
+and step-18.
