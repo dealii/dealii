@@ -10,6 +10,10 @@
 <     while (time.current() < time.end())
 ---
 >     while (time.current() < 0.3)
+1398c1398
+<     triangulation.refine_global(std::max(1U, parameters.global_refinement));
+---
+>     triangulation.refine_global(1);
 1660c1660
 <     print_conv_header();
 ---
