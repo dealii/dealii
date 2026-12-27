@@ -263,14 +263,16 @@ namespace internal
     std::size_t
     TriaObjects::memory_consumption() const
     {
-      return (MemoryConsumption::memory_consumption(bounding_objects) +
-              MemoryConsumption::memory_consumption(children) +
+      return (MemoryConsumption::memory_consumption(children) +
+              MemoryConsumption::memory_consumption(refinement_cases) +
               MemoryConsumption::memory_consumption(used) +
               MemoryConsumption::memory_consumption(user_flags) +
-              MemoryConsumption::memory_consumption(boundary_or_material_id) +
+              boundary_or_material_id.capacity() *
+                sizeof(BoundaryOrMaterialId) +
+              sizeof(boundary_or_material_id) +
               MemoryConsumption::memory_consumption(manifold_id) +
-              MemoryConsumption::memory_consumption(refinement_cases) +
-              user_data.capacity() * sizeof(UserData) + sizeof(user_data));
+              user_data.capacity() * sizeof(UserData) + sizeof(user_data) +
+              MemoryConsumption::memory_consumption(bounding_objects));
     }
 
 
