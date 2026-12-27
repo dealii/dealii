@@ -17,13 +17,19 @@ macro(set_if_empty _variable)
   endif()
 endmacro()
 
-# By default we simply skip test submission to CDash
-set(TRACK "Experimental")
-set_if_empty(SKIP_SUBMISSION TRUE)
-
 set(CMAKE_BUILD_TYPE Release)
 
 set(ENABLE_PERFORMANCE_TESTS TRUE)
+
+#
+# By default we simply skip test submission to CDash. Official performance
+# testers set TRACK to "Performance Tests":
+#
+
+set_if_empty(TRACK "Experimental")
+if("${TRACK}" STREQUAL "Experimental")
+  set_if_empty(SKIP_SUBMISSION TRUE)
+endif()
 
 #
 # Determine appropriate resource limits for performance tests:

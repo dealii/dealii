@@ -61,6 +61,9 @@
 #
 #       "Regression Tests" - Reserved for "official" regression testers
 #
+#       "Performance Tests" - Reserved for "official" performance testers,
+#                             see run_performance_tests.cmake
+#
 #   CONFIG_FILE
 #     - A configuration file (see ../doc/users/config.sample)
 #       that will be used during the configuration stage (invokes
@@ -115,7 +118,8 @@ endif()
 
 if( NOT "${TRACK}" STREQUAL "Experimental"
     AND NOT "${TRACK}" STREQUAL "Build Tests"
-    AND NOT "${TRACK}" STREQUAL "Regression Tests" )
+    AND NOT "${TRACK}" STREQUAL "Regression Tests"
+    AND NOT "${TRACK}" STREQUAL "Performance Tests" )
   message(FATAL_ERROR "
 Unknown TRACK \"${TRACK}\" - see the manual for valid values.
 "
@@ -592,6 +596,13 @@ if(ENABLE_PERFORMANCE_TESTS)
     COMMAND bash "${CMAKE_CURRENT_LIST_DIR}/performance/collect_measurements" "${CTEST_SITE}"
     WORKING_DIRECTORY ${CTEST_BINARY_DIRECTORY}
     )
+
+  if("${_status}" STREQUAL "neutral")
+    list(APPEND CTEST_NOTES_FILES
+      ${CTEST_BINARY_DIRECTORY}/performance.csv
+      ${CTEST_BINARY_DIRECTORY}/performance.log
+      )
+  endif()
 endif()
 
 
