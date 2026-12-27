@@ -30,6 +30,8 @@
 void
 check_this(Triangulation<3> &tria)
 {
+  unsigned int checked_subfaces = 0;
+
   // look at all faces, not only
   // active ones
   for (Triangulation<3>::cell_iterator cell = tria.begin(); cell != tria.end();
@@ -38,15 +40,16 @@ check_this(Triangulation<3> &tria)
       if (cell->has_children())
         for (unsigned int c = 0; c < cell->face(f)->n_children(); ++c)
           {
-            Assert(cell->face_orientation(f) ==
-                     cell
-                       ->child(GeometryInfo<3>::child_cell_on_face(
-                         RefinementCase<3>::isotropic_refinement, f, c))
-                       ->face_orientation(f),
-                   ExcInternalError());
-            deallog << "Cell << " << cell << ", face " << f << " subface " << c
-                    << " is ok." << std::endl;
+            AssertThrow(cell->face_orientation(f) ==
+                          cell
+                            ->child(GeometryInfo<3>::child_cell_on_face(
+                              RefinementCase<3>::isotropic_refinement, f, c))
+                            ->face_orientation(f),
+                        ExcInternalError());
+            ++checked_subfaces;
           }
+
+  deallog << "Subfaces checked: " << checked_subfaces << std::endl;
 }
 
 
