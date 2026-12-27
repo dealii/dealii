@@ -89,9 +89,21 @@
 #
 # For details, consult the ./README file.
 #
+# If the environment variable DEALII_CDASH_TOKEN is set, its value is sent
+# along with the submission as an authentication token. This is used by the
+# "official" regression testers.
+#
 
 cmake_minimum_required(VERSION 3.15.0)
 message("-- This is CTest ${CMAKE_VERSION}")
+
+#
+# Grab the submission token and remove it from the environment so that it
+# is not visible to the configure, build, and test stages:
+#
+
+set(_token "$ENV{DEALII_CDASH_TOKEN}")
+unset(ENV{DEALII_CDASH_TOKEN})
 
 #
 # TRACK: Default to Experimental:
@@ -577,7 +589,11 @@ endif()
 
 if(NOT SKIP_SUBMISSION)
   message("-- Running ctest_submit()")
-  ctest_submit(RETURN_VALUE _res BUILD_ID _build_id)
+  set(_auth "")
+  if(NOT "${_token}" STREQUAL "")
+    set(_auth HTTPHEADER "Authorization: Bearer ${_token}")
+  endif()
+  ctest_submit(${_auth} RETURN_VALUE _res BUILD_ID _build_id)
   if("${_res}" STREQUAL "0")
     message("-- Submission successful.")
     set(_cdash_url "https://cdash.dealii.org/build/${_build_id}")
