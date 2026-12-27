@@ -70,8 +70,14 @@
 #       # cmake -C ${CONFIG_FILE}). This only has an effect if
 #       CTEST_BINARY_DIRECTORY is empty.
 #
+#   CTEST_BUILD_NAME
+#     - The name of the submission
+#     - If unspecified, it is assembled from the compiler, the git branch,
+#       the name of CONFIG_FILE, and DESCRIPTION.
+#
 #   DESCRIPTION
-#     - A string that is appended to CTEST_BUILD_NAME
+#     - A string that is appended to CTEST_BUILD_NAME, unless that is
+#       specified
 #
 #   MAKEOPTS
 #     - Additional options that will be passed directly to make (or ninja).
@@ -289,6 +295,9 @@ endforeach()
 # CTEST_BUILD_NAME:
 #
 
+# A name that was specified takes precedence over the one assembled below:
+set(_build_name "${CTEST_BUILD_NAME}")
+
 # Append compiler information to CTEST_BUILD_NAME:
 if(NOT EXISTS ${CTEST_BINARY_DIRECTORY}/detailed.log)
   # Apparently, ${CTEST_BINARY_DIRECTORY} is not a configured build
@@ -381,6 +390,10 @@ endif()
 
 if(NOT "${DESCRIPTION}" STREQUAL "")
   set(CTEST_BUILD_NAME "${CTEST_BUILD_NAME}-${DESCRIPTION}")
+endif()
+
+if(NOT "${_build_name}" STREQUAL "")
+  set(CTEST_BUILD_NAME "${_build_name}")
 endif()
 
 message("-- CTEST_BUILD_NAME:       ${CTEST_BUILD_NAME}")
