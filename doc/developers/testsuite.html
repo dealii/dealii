@@ -44,7 +44,6 @@
         <li><a href="#run">Running the testsuite</a></li>
         <ol>
           <li><a href="#runoutput">How to interpret the output</a></li>
-          <li><a href="#coverage">Generating coverage information</a></li>
         </ol>
         <li><a href="#layout">Testsuite development</a></li>
         <ol>
@@ -303,68 +302,6 @@ xx: ===============================    OUTPUT END   ============================
       </ul>
       Typically, tests fail because the output has changed, and you will see
       this in the DIFF phase of the test.
-    </p>
-
-
-    <a name="coverage"></a>
-    <h3>Generating coverage information</h3>
-
-    <p>
-      The testsuite can also be used to provide <i>coverage</i> information,
-      i.e., data that shows which lines of the library are executed how many
-      times by running through all of the tests in the testsuite. This is of
-      interest in finding places in the library that are not covered by
-      the testsuite and, consequently, are prone to the inadvertent
-      introduction of bugs since existing functionality is not subject to
-      existing tests.
-    </p>
-
-    <p>
-      To run the testsuite in this mode, essentially, you have to do three
-      things:
-      <ol>
-        <li>
-          build the library with appropriate profiling flags
-        </li>
-        <li>
-          run all or some tests (built with the same profiling flags)
-        </li>
-        <li>
-          gather all information and convert them to a viewable format.
-        </li>
-      </ol>
-      In order to achieve the first two, configure the library with
-<pre>
-cmake -DCMAKE_BUILD_TYPE=Debug -DDEAL_II_SETUP_COVERAGE=ON <...>
-</pre>
-      You can then build the library and run the tests as usual.
-    </p>
-
-    <p>
-      For the last point, one can in principal use whatever tool one
-      wants. That said, the deal.II ctest driver already has builtin
-      functionality to gather all profiling files and submit them to cdash
-      where we already gather testsuite results
-      (see <a href="#submit">below</a>). You can do so by invoking
-<pre>
-ctest -DCOVERAGE=ON <...> -S ../tests/run_testsuite.cmake
-</pre>
-      when running the testsuite, or directly by
-<pre>
-ctest <...> -S ../tests/run_coverage.cmake
-</pre>
-    </p>
-
-    <p>
-      At the end of all of this, results will be shown in a separate section
-      "Coverage" at the
-      <a href="https://cdash.dealii.org/index.php?project=deal.II&display=project"
-      target="_top">deal.II cdash site</a>.
-      In case you download the coverage report uploader for Codecov via
-      <code>contrib/utilities/download_codecov</code>, the coverage
-      report will also be uploaded to the
-      <a href="https://codecov.io/gh/dealii/dealii"
-      target="_top">Codecov dashboard</a>.
     </p>
 
 
@@ -865,12 +802,6 @@ CONFIG_FILE
 
 DESCRIPTION
   - A string that is appended to CTEST_BUILD_NAME
-
-COVERAGE
-  - If set to ON deal.II will be configured with
-  DEAL_II_SETUP_COVERAGE=ON, CMAKE_BUILD_TYPE=Debug and the
-  CTEST_COVERAGE() stage will be run. Test results must go into the
-  "Experimental" section.
 
 MAKEOPTS
   - Additional options that will be passed directly to make (or ninja).

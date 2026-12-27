@@ -73,12 +73,6 @@
 #   DESCRIPTION
 #     - A string that is appended to CTEST_BUILD_NAME
 #
-#   COVERAGE
-#     - If set to ON deal.II will be configured with
-#     DEAL_II_SETUP_COVERAGE=ON, CMAKE_BUILD_TYPE=Debug and the
-#     ctest_coverage() stage will be run. Test results must go into the
-#     "Experimental" section.
-#
 #   MAKEOPTS
 #     - Additional options that will be passed directly to make (or ninja).
 #
@@ -291,11 +285,6 @@ foreach(_var ${_variables})
   endif()
 endforeach()
 
-if(COVERAGE)
-  list(APPEND _options "-DDEAL_II_SETUP_COVERAGE=TRUE")
-  list(APPEND _options "-DCMAKE_BUILD_TYPE=Debug")
-endif()
-
 #
 # CTEST_BUILD_NAME:
 #
@@ -419,67 +408,6 @@ execute_process(
   )
 list(APPEND CTEST_NOTES_FILES ${CTEST_BINARY_DIRECTORY}/modified.diff)
 
-#
-# Setup coverage:
-#
-
-if(COVERAGE)
-  if(NOT TRACK MATCHES "Experimental")
-    message(FATAL_ERROR "
-TRACK must be set to  \"Experimental\" if Coverage is enabled via
-COVERAGE=TRUE.
-"
-      )
-  endif()
-
-  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    find_program(GCOV_COMMAND NAMES llvm-cov)
-    set(GCOV_COMMAND "${GCOV_COMMAND} gcov")
-    if(GCOV_COMMAND MATCHES "-NOTFOUND")
-      message(FATAL_ERROR "Coverage enabled but could not find the
-                           llvm-cov executable, which is part of LLVM.")
-    endif()
-  else()
-    find_program(GCOV_COMMAND NAMES gcov)
-    if(GCOV_COMMAND MATCHES "-NOTFOUND")
-      message(FATAL_ERROR "Coverage enabled but could not find the
-                           gcov executable, which is part of the
-                           GNU Compiler Collection.")
-    endif()
-  endif()
-
-  set(CTEST_COVERAGE_COMMAND "${GCOV_COMMAND}")
-endif()
-
-message("-- COVERAGE:               ${COVERAGE}")
-
-
-macro(create_targetdirectories_txt)
-  #
-  # It gets tricky: Fake a TargetDirectories.txt containing _all_ target
-  # directories (of the main project and all subprojects) so that the
-  # ctest_coverage() actually picks everything up...
-  #
-  execute_process(COMMAND ${CMAKE_COMMAND} -E copy
-    ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt
-    ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt.bck
-    )
-  file(GLOB _subprojects ${CTEST_BINARY_DIRECTORY}/tests/*)
-  foreach(_subproject ${_subprojects})
-    if(EXISTS ${_subproject}/CMakeFiles/TargetDirectories.txt)
-      file(READ ${_subproject}/CMakeFiles/TargetDirectories.txt _var)
-      file(APPEND ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt ${_var})
-    endif()
-  endforeach()
-endmacro()
-
-macro(clear_targetdirectories_txt)
-  execute_process(COMMAND ${CMAKE_COMMAND} -E rename
-    ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt.bck
-    ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt
-    )
-endmacro()
-
 message("-- CMake Options:          ${_options}")
 
 if(NOT "${MAKEOPTS}" STREQUAL "")
@@ -561,20 +489,6 @@ if("${_res}" STREQUAL "0")
 
     message("-- Running ctest_tests()")
     ctest_test()
-
-    if(COVERAGE)
-      CREATE_TARGETDIRECTORIES_TXT()
-      message("-- Running ctest_coverage()")
-      ctest_coverage()
-      set (CODE_COV_BASH "${CMAKE_CURRENT_LIST_DIR}/../contrib/utilities/programs/codecov/codecov-bash.sh")
-      if (EXISTS ${CODE_COV_BASH})
-        message("-- Running codecov-bash")
-        execute_process(COMMAND bash "${CODE_COV_BASH}"
-                                     "-t ac85e7ce-5316-4bc1-a237-2fe724028c7b" "-x '${GCOV_COMMAND}'"
-                        OUTPUT_QUIET)
-      endif()
-      CLEAR_TARGETDIRECTORIES_TXT()
-    endif()
 
   else()
     # build unsuccessful
