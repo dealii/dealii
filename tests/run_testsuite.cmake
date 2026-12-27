@@ -404,6 +404,18 @@ set(CTEST_NOTES_FILES
   )
 
 #
+# ctest_update() only records the names of locally modified files. Attach
+# the actual changes as an additional note:
+#
+
+execute_process(
+  COMMAND ${GIT_EXECUTABLE} diff HEAD
+  WORKING_DIRECTORY ${CTEST_SOURCE_DIRECTORY}
+  OUTPUT_FILE ${CTEST_BINARY_DIRECTORY}/modified.diff
+  )
+list(APPEND CTEST_NOTES_FILES ${CTEST_BINARY_DIRECTORY}/modified.diff)
+
+#
 # Setup coverage:
 #
 
