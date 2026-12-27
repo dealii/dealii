@@ -114,13 +114,12 @@ main(int argc, char **argv)
       jacobian.compress(VectorOperation::insert);
     };
 
-  const auto iterations = optimizer.solve(
+  optimizer.solve(
     solution_vector, hessian_matrix, std::nullopt, inequalities, bounds);
-  deallog << "The optimizer found the solution in " << iterations
-          << " iterations." << std::endl;
 
+  // TAOALMM uses a default tolerance of 1e-5 for the constraints
   for (PetscInt index = 0; index < n_variables; ++index)
-    AssertThrow(std::abs(solution_vector(index) - index) < 1e-6,
+    AssertThrow(std::abs(solution_vector(index) - index) < 1e-4,
                 ExcInternalError());
   deallog << "OK" << std::endl;
 }

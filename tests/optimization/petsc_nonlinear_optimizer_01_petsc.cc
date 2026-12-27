@@ -176,6 +176,15 @@ main(int argc, char **argv)
                  TaoSetHessianRoutine(
                    tao, hessian_matrix, hessian_matrix, hessian, nullptr));
 #endif
+
+  //
+  // Before version 3.23.1, TAOALMM divides by zero if the initial guess is
+  // feasible. PETSc deals with the result, but we must not trap the floating
+  // point exception.
+  //
+#if defined(DEAL_II_HAVE_FP_EXCEPTIONS) && !DEAL_II_PETSC_VERSION_GTE(3, 23, 1)
+  fedisableexcept(FE_DIVBYZERO | FE_INVALID);
+#endif
   PetscCallAbort(MPI_COMM_SELF, TaoSolve(tao));
   PetscInt iterations;
   PetscCallAbort(MPI_COMM_SELF, TaoGetIterationNumber(tao, &iterations));

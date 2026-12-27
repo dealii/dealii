@@ -115,10 +115,7 @@ main(int argc, char **argv)
     };
 
   solution_vector = 0.;
-  const auto iterations =
-    optimizer.solve(solution_vector, hessian_matrix, equalities, inequalities);
-  deallog << "The optimizer found the solution in " << iterations
-          << " iterations." << std::endl;
+  optimizer.solve(solution_vector, hessian_matrix, equalities, inequalities);
   AssertThrow(std::abs(solution_vector(first) - 1.5) < 1e-5 &&
                 std::abs(solution_vector(first + 1) - 1.5) < 1e-5,
               ExcInternalError());
