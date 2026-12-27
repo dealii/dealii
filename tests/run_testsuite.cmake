@@ -61,8 +61,6 @@
 #
 #       "Regression Tests" - Reserved for "official" regression testers
 #
-#       "Continuous"       - Reserved for "official" regression testers
-#
 #   CONFIG_FILE
 #     - A configuration file (see ../doc/users/config.sample)
 #       that will be used during the configuration stage (invokes
@@ -105,8 +103,7 @@ endif()
 
 if( NOT "${TRACK}" STREQUAL "Experimental"
     AND NOT "${TRACK}" STREQUAL "Build Tests"
-    AND NOT "${TRACK}" STREQUAL "Regression Tests"
-    AND NOT "${TRACK}" STREQUAL "Continuous" )
+    AND NOT "${TRACK}" STREQUAL "Regression Tests" )
   message(FATAL_ERROR "
 Unknown TRACK \"${TRACK}\" - see the manual for valid values.
 "
