@@ -63,36 +63,22 @@ check_this(Triangulation<3> &tria)
           fe_face_values1.reinit(cell, f);
           fe_face_values2.reinit(cell->neighbor(f), nn);
 
-          deallog << "Cell " << cell << ", face " << f << std::endl;
-
           for (unsigned int q = 0; q < quadrature.size(); ++q)
             {
-              // in order to reduce
-              // output file size,
-              // only write every
-              // 289th datum. if the
-              // values differ
-              // anyway, then the
-              // assertion below will
-              // catch this, and if
-              // we compute _all_
-              // values wrongly, then
-              // outputting some will
-              // be ok, I guess
-              if (global_datum++ % 17 * 17 == 0)
-                deallog << "  " << fe_face_values1.quadrature_point(q) << ", "
-                        << fe_face_values1.JxW(q) << std::endl;
+              ++global_datum;
 
-              Assert((fe_face_values1.quadrature_point(q) -
-                      fe_face_values2.quadrature_point(q))
-                         .norm_square() < 1e-20,
-                     ExcInternalError());
+              AssertThrow((fe_face_values1.quadrature_point(q) -
+                           fe_face_values2.quadrature_point(q))
+                              .norm_square() < 1e-20,
+                          ExcInternalError());
 
-              Assert(std::fabs(fe_face_values1.JxW(q) -
-                               fe_face_values2.JxW(q)) < 1e-15,
-                     ExcInternalError());
+              AssertThrow(std::fabs(fe_face_values1.JxW(q) -
+                                    fe_face_values2.JxW(q)) < 1e-15,
+                          ExcInternalError());
             }
         }
+
+  deallog << "Quadrature points checked: " << global_datum << std::endl;
 }
 
 
