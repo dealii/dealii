@@ -19,6 +19,9 @@
 #include <deal.II/base/exceptions.h>
 #include <deal.II/base/geometry_info.h>
 
+#include <boost/serialization/array_wrapper.hpp>
+
+#include <cstdint>
 #include <vector>
 
 DEAL_II_NAMESPACE_OPEN
@@ -304,13 +307,13 @@ namespace internal
       /**
        * Access to user indices.
        */
-      unsigned int &
+      std::uintptr_t &
       user_index(const unsigned int i);
 
       /**
        * Read-only access to user pointers.
        */
-      unsigned int
+      std::uintptr_t
       user_index(const unsigned int i) const;
 
       /**
@@ -375,34 +378,14 @@ namespace internal
       /**
        * The data type storing user pointers or user indices.
        */
-      struct UserData
+      union UserData
       {
-        union
-        {
-          /// The entry used as user
-          /// pointer.
-          void *p;
-          /// The entry used as user
-          /// index.
-          unsigned int i;
-        };
-
-        /**
-         * Default constructor.
-         */
-        UserData()
-        {
-          p = nullptr;
-        }
-
-        /**
-         * Write the data of this object to a stream for the purpose of
-         * serialization using the [BOOST serialization
-         * library](https://www.boost.org/doc/libs/1_74_0/libs/serialization/doc/index.html).
-         */
-        template <class Archive>
-        void
-        serialize(Archive &ar, const unsigned int version);
+        /// The entry used as user
+        /// pointer.
+        void *p;
+        /// The entry used as user
+        /// index.
+        std::uintptr_t i;
       };
 
       /**
@@ -558,7 +541,7 @@ namespace internal
     }
 
 
-    inline unsigned int &
+    inline std::uintptr_t &
     TriaObjects::user_index(const unsigned int i)
     {
       Assert(user_data_type == data_unknown || user_data_type == data_index,
@@ -574,7 +557,7 @@ namespace internal
     TriaObjects::clear_user_data(const unsigned int i)
     {
       AssertIndexRange(i, user_data.size());
-      user_data[i].i = 0;
+      user_data[i] = UserData{};
     }
 
 
@@ -602,7 +585,7 @@ namespace internal
     {}
 
 
-    inline unsigned int
+    inline std::uintptr_t
     TriaObjects::user_index(const unsigned int i) const
     {
       Assert(user_data_type == data_unknown || user_data_type == data_index,
@@ -619,7 +602,7 @@ namespace internal
     {
       user_data_type = data_unknown;
       for (auto &data : user_data)
-        data.p = nullptr;
+        data = UserData{};
     }
 
 
@@ -627,15 +610,6 @@ namespace internal
     TriaObjects::clear_user_flags()
     {
       user_flags.assign(user_flags.size(), false);
-    }
-
-
-    template <class Archive>
-    void
-    TriaObjects::UserData::serialize(Archive &ar, const unsigned int)
-    {
-      // serialize this as an integer
-      ar & i;
     }
 
 
@@ -654,7 +628,22 @@ namespace internal
       ar & boundary_or_material_id;
       ar & manifold_id;
       ar & next_free_single & next_free_pair & reverse_order_next_free_single;
-      ar & user_data & user_data_type;
+
+      // It is much more efficient to serialize user_data as a vector of
+      // integers than to serialize each instance with a bespoke serialize()
+      // method
+      std::size_t size = user_data.size();
+      ar & size;
+      user_data.resize(size);
+      if (size > 0)
+      {
+        static_assert(sizeof(user_data[0]) == sizeof(user_data[0].i));
+        boost::serialization::array_wrapper<std::uintptr_t> wrapper(
+          &user_data[0].i, size);
+        ar & wrapper;
+      }
+
+      ar & user_data_type;
     }
 
 
