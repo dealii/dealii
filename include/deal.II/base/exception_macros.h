@@ -68,24 +68,24 @@
  */
 // We explicitly assign msg to arg (instead of using the member initializer list
 // syntax) to work around a bug in nvcc 13.1 and earlier when using C++20.
-#  define DeclExceptionMsg(Exception, defaulttext)    \
-    class Exception : public dealii::ExceptionBase    \
-    {                                                 \
-    public:                                           \
-      Exception(const std::string &msg = defaulttext) \
-      {                                               \
-        arg = msg;                                    \
-      }                                               \
-      virtual ~Exception() noexcept                   \
-      {}                                              \
-      virtual void                                    \
-      print_info(std::ostream &out) const override    \
-      {                                               \
-        out << "    " << arg << std::endl;            \
-      }                                               \
-                                                      \
-    private:                                          \
-      std::string arg;                                \
+#  define DeclExceptionMsg(Exception, defaulttext)           \
+    class Exception : public dealii::ExceptionBase           \
+    {                                                        \
+    public:                                                  \
+      inline Exception(const std::string &msg = defaulttext) \
+      {                                                      \
+        arg = msg;                                           \
+      }                                                      \
+      virtual ~Exception() noexcept                          \
+      {}                                                     \
+      virtual void                                           \
+      print_info(std::ostream &out) const override           \
+      {                                                      \
+        out << "    " << arg << std::endl;                   \
+      }                                                      \
+                                                             \
+    private:                                                 \
+      std::string arg;                                       \
     }
 
 /**
@@ -109,7 +109,7 @@
     class Exception1 : public dealii::ExceptionBase      \
     {                                                    \
     public:                                              \
-      Exception1(type1 const &a1)                        \
+      inline Exception1(type1 const &a1)                 \
         : arg1(a1)                                       \
       {}                                                 \
       virtual ~Exception1() noexcept                     \
@@ -146,7 +146,7 @@
     class Exception2 : public dealii::ExceptionBase             \
     {                                                           \
     public:                                                     \
-      Exception2(type1 const &a1, type2 const &a2)              \
+      inline Exception2(type1 const &a1, type2 const &a2)       \
         : arg1(a1)                                              \
         , arg2(a2)                                              \
       {}                                                        \
@@ -181,27 +181,27 @@
  *
  * @ingroup Exceptions
  */
-#  define DeclException3(Exception3, type1, type2, type3, outsequence) \
-    class Exception3 : public dealii::ExceptionBase                    \
-    {                                                                  \
-    public:                                                            \
-      Exception3(type1 const &a1, type2 const &a2, type3 const &a3)    \
-        : arg1(a1)                                                     \
-        , arg2(a2)                                                     \
-        , arg3(a3)                                                     \
-      {}                                                               \
-      virtual ~Exception3() noexcept                                   \
-      {}                                                               \
-      virtual void                                                     \
-      print_info(std::ostream &out) const override                     \
-      {                                                                \
-        out << "    " outsequence << std::endl;                        \
-      }                                                                \
-                                                                       \
-    private:                                                           \
-      type1 const arg1;                                                \
-      type2 const arg2;                                                \
-      type3 const arg3;                                                \
+#  define DeclException3(Exception3, type1, type2, type3, outsequence)     \
+    class Exception3 : public dealii::ExceptionBase                        \
+    {                                                                      \
+    public:                                                                \
+      inline Exception3(type1 const &a1, type2 const &a2, type3 const &a3) \
+        : arg1(a1)                                                         \
+        , arg2(a2)                                                         \
+        , arg3(a3)                                                         \
+      {}                                                                   \
+      virtual ~Exception3() noexcept                                       \
+      {}                                                                   \
+      virtual void                                                         \
+      print_info(std::ostream &out) const override                         \
+      {                                                                    \
+        out << "    " outsequence << std::endl;                            \
+      }                                                                    \
+                                                                           \
+    private:                                                               \
+      type1 const arg1;                                                    \
+      type2 const arg2;                                                    \
+      type3 const arg3;                                                    \
     }
 
 
@@ -226,10 +226,10 @@
     class Exception4 : public dealii::ExceptionBase                           \
     {                                                                         \
     public:                                                                   \
-      Exception4(type1 const &a1,                                             \
-                 type2 const &a2,                                             \
-                 type3 const &a3,                                             \
-                 type4 const &a4)                                             \
+      inline Exception4(type1 const &a1,                                      \
+                        type2 const &a2,                                      \
+                        type3 const &a3,                                      \
+                        type4 const &a4)                                      \
         : arg1(a1)                                                            \
         , arg2(a2)                                                            \
         , arg3(a3)                                                            \
@@ -273,11 +273,11 @@
     class Exception5 : public dealii::ExceptionBase             \
     {                                                           \
     public:                                                     \
-      Exception5(type1 const &a1,                               \
-                 type2 const &a2,                               \
-                 type3 const &a3,                               \
-                 type4 const &a4,                               \
-                 type5 const &a5)                               \
+      inline Exception5(type1 const &a1,                        \
+                        type2 const &a2,                        \
+                        type3 const &a3,                        \
+                        type4 const &a4,                        \
+                        type5 const &a5)                        \
         : arg1(a1)                                              \
         , arg2(a2)                                              \
         , arg3(a3)                                              \
