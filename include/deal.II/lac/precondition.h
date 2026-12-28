@@ -30,6 +30,7 @@
 
 #include <Kokkos_Core.hpp>
 
+#include <any>
 #include <limits>
 
 DEAL_II_NAMESPACE_OPEN
@@ -710,6 +711,26 @@ protected:
    * been computed.
    */
   bool eigenvalues_are_initialized;
+
+private:
+  /**
+   * Return temporary vectors needed in vmult(), Tvmult(), step(), and Tstep().
+   */
+  template <typename VectorType>
+  std::pair<VectorType, VectorType> &
+  get_temporary_vectors() const;
+
+  /**
+   * Temporary vectors needed in vmult(), Tvmult(), step(), and Tstep(). We use
+   * std::any, since the class is not templated with VectorType.
+   */
+  mutable std::any temporary_vectors;
+
+  /**
+   * A mutex to avoid that multiple vmult(), Tvmult(), step(), and Tstep()
+   * invocations by different threads overwrite the temporary vectors.
+   */
+  mutable Threads::Mutex mutex;
 };
 
 
@@ -2829,13 +2850,15 @@ PreconditionRelaxation<MatrixType, PreconditionerType>::vmult(
   VectorType       &dst,
   const VectorType &src) const
 {
+  std::scoped_lock lock(mutex);
+
   Assert(this->A != nullptr, ExcNotInitialized());
   Assert(data.preconditioner != nullptr, ExcNotInitialized());
 
   if (eigenvalues_are_initialized == false)
     estimate_eigenvalues(src);
 
-  VectorType tmp1, tmp2;
+  auto &[tmp1, tmp2] = get_temporary_vectors<VectorType>();
 
   for (unsigned int i = 0; i < data.n_iterations; ++i)
     internal::PreconditionRelaxation::step_operations(*A,
@@ -2856,13 +2879,15 @@ PreconditionRelaxation<MatrixType, PreconditionerType>::Tvmult(
   VectorType       &dst,
   const VectorType &src) const
 {
+  std::scoped_lock lock(mutex);
+
   Assert(this->A != nullptr, ExcNotInitialized());
   Assert(data.preconditioner != nullptr, ExcNotInitialized());
 
   if (eigenvalues_are_initialized == false)
     estimate_eigenvalues(src);
 
-  VectorType tmp1, tmp2;
+  auto &[tmp1, tmp2] = get_temporary_vectors<VectorType>();
 
   for (unsigned int i = 0; i < data.n_iterations; ++i)
     internal::PreconditionRelaxation::step_operations(
@@ -2876,13 +2901,15 @@ PreconditionRelaxation<MatrixType, PreconditionerType>::step(
   VectorType       &dst,
   const VectorType &src) const
 {
+  std::scoped_lock lock(mutex);
+
   Assert(this->A != nullptr, ExcNotInitialized());
   Assert(data.preconditioner != nullptr, ExcNotInitialized());
 
   if (eigenvalues_are_initialized == false)
     estimate_eigenvalues(src);
 
-  VectorType tmp1, tmp2;
+  auto &[tmp1, tmp2] = get_temporary_vectors<VectorType>();
 
   for (unsigned int i = 1; i <= data.n_iterations; ++i)
     internal::PreconditionRelaxation::step_operations(*A,
@@ -2903,13 +2930,15 @@ PreconditionRelaxation<MatrixType, PreconditionerType>::Tstep(
   VectorType       &dst,
   const VectorType &src) const
 {
+  std::scoped_lock lock(mutex);
+
   Assert(this->A != nullptr, ExcNotInitialized());
   Assert(data.preconditioner != nullptr, ExcNotInitialized());
 
   if (eigenvalues_are_initialized == false)
     estimate_eigenvalues(src);
 
-  VectorType tmp1, tmp2;
+  auto &[tmp1, tmp2] = get_temporary_vectors<VectorType>();
 
   for (unsigned int i = 1; i <= data.n_iterations; ++i)
     internal::PreconditionRelaxation::step_operations(
@@ -2961,6 +2990,25 @@ double
 PreconditionRelaxation<MatrixType, PreconditionerType>::get_relaxation() const
 {
   return data.relaxation;
+}
+
+template <typename MatrixType, typename PreconditionerType>
+template <typename VectorType>
+std::pair<VectorType, VectorType> &
+PreconditionRelaxation<MatrixType, PreconditionerType>::get_temporary_vectors()
+  const
+{
+  using T = std::pair<VectorType, VectorType>;
+
+  if (!temporary_vectors.has_value())
+    temporary_vectors.emplace<T>();
+
+  Assert(
+    temporary_vectors.type() == typeid(T),
+    ExcMessage(
+      "PreconditionRelaxation can only be used with a single VectorType."));
+
+  return std::any_cast<T &>(temporary_vectors);
 }
 
 
