@@ -1,0 +1,7 @@
+Fixed: FEPointEvaluation::integrate() and FEPointEvaluation::test_and_sum()
+added their results to the wrong degrees of freedom for vector-valued FE_Q
+elements of degree 1. FEFacePointEvaluation used the wrong degrees of freedom
+for these elements both when evaluating and when integrating. This is now
+fixed.
+<br>
+(Bruno Blais, 2026/12/28)
