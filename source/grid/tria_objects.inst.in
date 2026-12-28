@@ -19,3 +19,26 @@ for (deal_II_dimension : DIMENSIONS)
                                const unsigned int);
 #endif
   }
+
+for (deal_II_struct_dimension : DIMENSIONS; deal_II_dimension : DIMENSIONS;
+     deal_II_space_dimension : SPACE_DIMENSIONS)
+  {
+#if deal_II_struct_dimension <= deal_II_dimension && \
+  deal_II_dimension <= deal_II_space_dimension
+    template dealii::TriaRawIterator<
+      dealii::TriaAccessor<deal_II_struct_dimension,
+                           deal_II_dimension,
+                           deal_II_space_dimension>>
+    TriaObjects::next_free_single_object(
+      const dealii::Triangulation<deal_II_dimension, deal_II_space_dimension>
+        &);
+
+    template dealii::TriaRawIterator<
+      dealii::TriaAccessor<deal_II_struct_dimension,
+                           deal_II_dimension,
+                           deal_II_space_dimension>>
+    TriaObjects::next_free_pair_object(
+      const dealii::Triangulation<deal_II_dimension, deal_II_space_dimension>
+        &);
+#endif
+  }

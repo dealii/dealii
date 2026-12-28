@@ -29,7 +29,7 @@
 #include <deal.II/grid/tria_iterator.h>
 #include <deal.II/grid/tria_iterator_base.h>
 #include <deal.II/grid/tria_iterator_selector.h>
-#include <deal.II/grid/tria_levels.h>
+#include <deal.II/grid/tria_objects.h>
 
 #include <boost/container/small_vector.hpp>
 
@@ -78,7 +78,6 @@ namespace internal
 {
   namespace TriangulationImplementation
   {
-    class TriaObjects;
     struct Implementation;
     struct ImplementationMixedMesh;
   } // namespace TriangulationImplementation
