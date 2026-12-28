@@ -9176,9 +9176,8 @@ namespace GridGenerator
 
     // Boundary-faces 2d:
     // Each face of the original simplex is defined by the following vertices:
-    static const ndarray<unsigned int, 4, 2, 2>
-      vertex_ids_for_boundary_faces_2d = {
-        {{{{{0, 1}}}}, {{{{1, 2}}}}, {{{{2, 0}}}}}};
+    static const ndarray<unsigned int, 4, 2> vertex_ids_for_boundary_faces_2d =
+      {{{{0, 1}}, {{1, 2}}, {{2, 0}}}};
 
     // Three tetrahedra connecting to barycenter with vertex index 4:
     static const ndarray<unsigned int, 4, 4> vertex_ids_for_cells_3d = {
@@ -9186,20 +9185,14 @@ namespace GridGenerator
 
     // Boundary-faces 3d:
     // Each face of the original simplex is defined by the following vertices:
-    static const ndarray<unsigned int, 4, 2, 3>
-      vertex_ids_for_boundary_faces_3d = {
-        {{{{{0, 1, 2}}}}, {{{{1, 0, 3}}}}, {{{{0, 2, 3}}}}, {{{{2, 1, 3}}}}}};
+    static const ndarray<unsigned int, 4, 3> vertex_ids_for_boundary_faces_3d =
+      {{{{0, 1, 2}}, {{1, 0, 3}}, {{0, 2, 3}}, {{2, 1, 3}}}};
 
     // Boundary-lines 3d:
     // Each line/edge of the original simplex is defined by the following
     // vertices:
-    static const ndarray<unsigned int, 6, 2, 2>
-      vertex_ids_for_boundary_lines_3d = {{{{{{0, 1}}}},
-                                           {{{{1, 2}}}},
-                                           {{{{2, 0}}}},
-                                           {{{{0, 3}}}},
-                                           {{{{1, 3}}}},
-                                           {{{{2, 3}}}}}};
+    static const ndarray<unsigned int, 6, 2> vertex_ids_for_boundary_lines_3d =
+      {{{{0, 1}}, {{1, 2}}, {{2, 0}}, {{0, 3}}, {{1, 3}}, {{2, 3}}}};
 
     std::vector<Point<spacedim>> vertices;
     std::vector<CellData<dim>>   cells;
@@ -9360,17 +9353,9 @@ namespace GridGenerator
 
             // process boundary-faces: set boundary and manifold ids
             if (dim == 2) // 2d boundary-faces
-              {
-                for (const auto &face_vertices :
-                     vertex_ids_for_boundary_faces_2d[f])
-                  add_cell(1, face_vertices, bid, mid);
-              }
+              add_cell(1, vertex_ids_for_boundary_faces_2d[f], bid, mid);
             else if (dim == 3)
-              {
-                for (const auto &face_vertices :
-                     vertex_ids_for_boundary_faces_3d[f])
-                  add_cell(2, face_vertices, bid, mid);
-              }
+              add_cell(2, vertex_ids_for_boundary_faces_3d[f], bid, mid);
             else
               DEAL_II_NOT_IMPLEMENTED();
           }
@@ -9383,9 +9368,7 @@ namespace GridGenerator
                 const auto bid = cell->line(l)->boundary_id();
                 const auto mid = cell->line(l)->manifold_id();
 
-                for (const auto &line_vertices :
-                     vertex_ids_for_boundary_lines_3d[l])
-                  add_cell(1, line_vertices, bid, mid);
+                add_cell(1, vertex_ids_for_boundary_lines_3d[l], bid, mid);
               }
           }
       }
