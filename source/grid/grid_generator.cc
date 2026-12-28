@@ -9248,48 +9248,41 @@ namespace GridGenerator
               cell_data.manifold_id = manifold_id;
               cells.emplace_back(std::move(cell_data));
             }
-          else if (dim == 2 && struct_dim == 1) // an edge of a simplex
+          else if (dim == struct_dim + 1) // faces
             {
-              Assert(index_vertices.size() == 2, ExcInternalError());
+              AssertDimension(index_vertices.size(), dim);
 
-              CellData<1> boundary_line(2);
-              boundary_line.boundary_id = material_or_boundary_id;
-              boundary_line.manifold_id = manifold_id;
-              for (unsigned int i = 0; i < boundary_line.vertices.size(); ++i)
+              // We instantiate this function in 1d so we need a workaround to
+              // prevent CellData<0>
+              constexpr int     facedim = std::max(dim - 1, 1);
+              CellData<facedim> boundary_object(dim);
+              boundary_object.boundary_id = material_or_boundary_id;
+              boundary_object.manifold_id = manifold_id;
+              for (unsigned int i = 0; i < dim; ++i)
                 {
                   AssertIndexRange(index_vertices[i],
                                    local_vertex_indices.size());
-                  boundary_line.vertices[i] =
+                  boundary_object.vertices[i] =
                     local_vertex_indices[index_vertices[i]];
                 }
-              subcell_data.boundary_lines.emplace_back(
-                std::move(boundary_line));
-            }
-          else if (dim == 3 && struct_dim == 2) // a face of a tetrahedron
-            {
-              Assert(index_vertices.size() == 3, ExcInternalError());
 
-              CellData<2> boundary_quad(3);
-              boundary_quad.boundary_id = material_or_boundary_id;
-              boundary_quad.manifold_id = manifold_id;
-              for (unsigned int i = 0; i < boundary_quad.vertices.size(); ++i)
-                {
-                  AssertIndexRange(index_vertices[i],
-                                   local_vertex_indices.size());
-                  boundary_quad.vertices[i] =
-                    local_vertex_indices[index_vertices[i]];
-                }
-              subcell_data.boundary_quads.emplace_back(
-                std::move(boundary_quad));
+              if constexpr (dim == 2)
+                subcell_data.boundary_lines.emplace_back(
+                  std::move(boundary_object));
+              else if constexpr (dim == 3)
+                subcell_data.boundary_quads.emplace_back(
+                  std::move(boundary_object));
+              else
+                DEAL_II_ASSERT_UNREACHABLE();
             }
           else if (dim == 3 && struct_dim == 1) // an edge of a tetrahedron
             {
-              Assert(index_vertices.size() == 2, ExcInternalError());
+              AssertDimension(index_vertices.size(), 2);
 
               CellData<1> boundary_line(2);
               boundary_line.boundary_id = material_or_boundary_id;
               boundary_line.manifold_id = manifold_id;
-              for (unsigned int i = 0; i < boundary_line.vertices.size(); ++i)
+              for (unsigned int i = 0; i < 2; ++i)
                 {
                   AssertIndexRange(index_vertices[i],
                                    local_vertex_indices.size());
