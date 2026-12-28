@@ -257,7 +257,7 @@ BlockIndices::reinit(const unsigned int nb, const size_type block_size)
 {
   n_blocks = nb;
   start_indices.resize(n_blocks + 1);
-  for (size_type i = 0; i <= n_blocks; ++i)
+  for (size_type i = 0; i < start_indices.size(); ++i)
     start_indices[i] = i * block_size;
 }
 
