@@ -1447,6 +1447,82 @@ namespace MatrixFreeTools
 
         constexpr int dofs_per_cell = decltype(fe_eval)::tensor_dofs_per_cell;
         constexpr int scalar_dofs_per_cell = dofs_per_cell / n_components;
+        const auto   &affine_rows = gpu_data->general_affine_constraints;
+        const unsigned int first  = affine_rows.begin(cell);
+        const unsigned int last   = affine_rows.end(cell);
+        if (first != last)
+          {
+            // For each nonzero C_ij, apply the operator to the entire
+            // column C_j and accumulate C_ij (A C_j)_i. This includes
+            // cross terms when several local DoFs share a master.
+            const auto &values = data->shared_data[m_dof_handler_index].values;
+            for (unsigned int k = 0; k < dofs_per_cell + (last - first); ++k)
+              {
+                const bool direct = k < dofs_per_cell;
+                const auto index =
+                  direct ?
+                    gpu_data->local_to_global(k, cell) :
+                    affine_rows.entries(first + k - dofs_per_cell).vector_index;
+                if (index == numbers::invalid_dof_index)
+                  continue;
+
+                Kokkos::parallel_for(
+                  Kokkos::TeamThreadRange(data->team_member, dofs_per_cell),
+                  [&](const unsigned int i) {
+                    values(i % scalar_dofs_per_cell, i / scalar_dofs_per_cell) =
+                      gpu_data->local_to_global(i, cell) == index ? 1 : 0;
+                  });
+                data->team_member.team_barrier();
+                Kokkos::single(Kokkos::PerTeam(data->team_member), [&] {
+                  for (unsigned int j = first; j < last; ++j)
+                    {
+                      const auto &entry = affine_rows.entries(j);
+                      if (entry.vector_index == index)
+                        values(entry.local_dof % scalar_dofs_per_cell,
+                               entry.local_dof / scalar_dofs_per_cell) +=
+                          entry.weight;
+                    }
+                });
+                data->team_member.team_barrier();
+
+                for (unsigned int c = 0; c < n_components; ++c)
+                  Portable::internal::
+                    resolve_hanging_nodes<dim, fe_degree, false, Number>(
+                      data->team_member,
+                      gpu_data->constraint_weights,
+                      gpu_data->constraint_mask(cell * n_components + c),
+                      Kokkos::subview(values, Kokkos::ALL, c));
+                fe_eval.evaluate(m_evaluation_flags);
+                data->for_each_quad_point([&](const int &q_point) {
+                  m_quad_operation(&fe_eval, q_point);
+                });
+                fe_eval.integrate(m_integration_flags);
+
+                const unsigned int i =
+                  direct ?
+                    k :
+                    affine_rows.entries(first + k - dofs_per_cell).local_dof;
+                const unsigned int c = i / scalar_dofs_per_cell;
+                Portable::internal::
+                  resolve_hanging_nodes<dim, fe_degree, true, Number>(
+                    data->team_member,
+                    gpu_data->constraint_weights,
+                    gpu_data->constraint_mask(cell * n_components + c),
+                    Kokkos::subview(values, Kokkos::ALL, c));
+                Kokkos::single(Kokkos::PerTeam(data->team_member), [&] {
+                  const Number weight =
+                    direct ?
+                      Number(1) :
+                      affine_rows.entries(first + k - dofs_per_cell).weight;
+                  Kokkos::atomic_add(&dst[index],
+                                     weight *
+                                       values(i % scalar_dofs_per_cell, c));
+                });
+                data->team_member.team_barrier();
+              }
+            return;
+          }
+
         typename decltype(fe_eval)::value_type diagonal[scalar_dofs_per_cell] =
           {};
         for (unsigned int i = 0; i < dofs_per_cell; ++i)

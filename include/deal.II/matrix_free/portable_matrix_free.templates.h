@@ -213,6 +213,7 @@ namespace Portable
         data->dof_handler_data[dof_handler_index];
 
       dof_data.local_to_global.resize(n_colors);
+      dof_data.general_affine_constraints.assign(n_colors, {});
       dof_data.constraint_mask.resize(n_colors);
     }
 
@@ -418,9 +419,11 @@ namespace Portable
 #endif
       const double first_q_weight = fe_values.get_quadrature().get_weights()[0];
 
-      auto worker = [&](const unsigned int cell_id,
-                        ScratchData       &scratch_data,
-                        int & /*copy_data*/) {
+      using Entry = typename MatrixFree<dim, Number>::ConstraintEntry;
+      std::vector<std::vector<Entry>> rows(n_cells);
+      auto                            worker = [&](const unsigned int cell_id,
+                                                   ScratchData       &scratch_data,
+                                                   int                            &/*copy_data*/) {
         std::vector<types::global_dof_index> &local_dof_indices =
           scratch_data.local_dof_indices;
         FEValues<dim> &fe_values = scratch_data.fe_values;
@@ -489,7 +492,15 @@ namespace Portable
                   partitioner->global_to_local((*entries)[0].first) :
                   (*entries)[0].first;
             else
-              local_to_global_host(i, cell_id) = index;
+              {
+                local_to_global_host(i, cell_id) = numbers::invalid_dof_index;
+                for (const auto &[master, weight] : *entries)
+                  rows[cell_id].push_back(
+                    {i,
+                     partitioner ? partitioner->global_to_local(master) :
+                                   master,
+                     weight});
+              }
           }
 
         fe_values.reinit(cell);
@@ -538,6 +549,31 @@ namespace Portable
                       std::function<void(const int)>(),
                       ScratchData(fe_values),
                       0);
+
+      // Pack the rows collected independently by the cell workers.
+      unsigned int count = 0;
+      for (const auto &row : rows)
+        count += row.size();
+      if (count > 0)
+        {
+          auto &affine_rows = dof_data.general_affine_constraints[color];
+          affine_rows.offsets =
+            decltype(affine_rows.offsets)("constraint_offsets", n_cells + 1);
+          affine_rows.entries =
+            decltype(affine_rows.entries)("constraint_entries", count);
+          auto offsets = Kokkos::create_mirror_view(affine_rows.offsets);
+          auto entries = Kokkos::create_mirror_view(affine_rows.entries);
+          offsets(0)   = 0;
+          for (unsigned int cell = 0; cell < n_cells; ++cell)
+            {
+              offsets(cell + 1) = offsets(cell) + rows[cell].size();
+              std::copy(rows[cell].begin(),
+                        rows[cell].end(),
+                        entries.data() + offsets(cell));
+            }
+          Kokkos::deep_copy(exec_space, affine_rows.offsets, offsets);
+          Kokkos::deep_copy(exec_space, affine_rows.entries, entries);
+        }
 
       // Copy the data to the device
       Kokkos::deep_copy(exec_space,
@@ -895,6 +931,8 @@ namespace Portable
         mapping_info[mapping_index].data_index_offsets[color];
     data_copy.q_weights = mapping_info[mapping_index].q_weights;
 
+    data_copy.general_affine_constraints =
+      data.general_affine_constraints[color];
     data_copy.local_to_global    = data.local_to_global[color];
     data_copy.constraint_mask    = data.constraint_mask[color];
     data_copy.shape_values       = data.shape_values;
@@ -1173,8 +1211,10 @@ namespace Portable
           bytes += pdhd.partitioner->memory_consumption();
 
         for (unsigned int color = 0; color < n_colors; ++color)
-          bytes +=
-            mem(pdhd.local_to_global[color]) + mem(pdhd.constraint_mask[color]);
+          bytes += mem(pdhd.general_affine_constraints[color].entries) +
+                   mem(pdhd.general_affine_constraints[color].offsets) +
+                   mem(pdhd.local_to_global[color]) +
+                   mem(pdhd.constraint_mask[color]);
       }
 
     return bytes;
@@ -1568,6 +1608,14 @@ namespace Portable
                 DoFTools::extract_locally_relevant_level_dofs(*data.dof_handler,
                                                               mg_level);
 
+            // A constraint can reference masters outside the ghost layer.
+            IndexSet masters(locally_relevant_dofs.size());
+            for (const auto &line : constraints_[c]->get_lines())
+              if (locally_relevant_dofs.is_element(line.index))
+                for (const auto &entry : line.entries)
+                  masters.add_index(entry.first);
+            locally_relevant_dofs.add_indices(masters);
+
             data.partitioner = std::make_shared<Utilities::MPI::Partitioner>(
               (mg_level == numbers::invalid_unsigned_int) ?
                 data.dof_handler->locally_owned_dofs() :
@@ -1603,43 +1651,16 @@ namespace Portable
 
         if (data.n_constrained_dofs > 0)
           {
-            std::vector<dealii::types::global_dof_index> constrained_dofs_host(
-              data.n_constrained_dofs);
-
-            if (data.partitioner)
-              {
-                const unsigned int n_local_dofs =
-                  locally_relevant_dofs.n_elements();
-                unsigned int i_constraint = 0;
-                for (unsigned int i = 0; i < n_local_dofs; ++i)
-                  {
-                    // is_constrained uses a global dof id but
-                    // constrained_dofs_host works on the local id
-                    if (constraints.is_constrained(
-                          data.partitioner->local_to_global(i)))
-                      {
-                        constrained_dofs_host[i_constraint] = i;
-                        ++i_constraint;
-                      }
-                  }
-              }
-            else
-              {
-                const unsigned int n_local_dofs =
-                  (mg_level == numbers::invalid_unsigned_int) ?
-                    data.dof_handler->n_dofs() :
-                    data.dof_handler->n_dofs(mg_level);
-
-                unsigned int i_constraint = 0;
-                for (unsigned int i = 0; i < n_local_dofs; ++i)
-                  {
-                    if (constraints.is_constrained(i))
-                      {
-                        constrained_dofs_host[i_constraint] = i;
-                        ++i_constraint;
-                      }
-                  }
-              }
+            std::vector<types::global_dof_index> constrained_dofs_host;
+            constrained_dofs_host.reserve(data.n_constrained_dofs);
+            for (const auto &line : constraints.get_lines())
+              if (!data.partitioner ||
+                  locally_relevant_dofs.is_element(line.index))
+                constrained_dofs_host.push_back(
+                  data.partitioner ?
+                    data.partitioner->global_to_local(line.index) :
+                    line.index);
+            data.n_constrained_dofs = constrained_dofs_host.size();
 
             data.constrained_dofs =
               Kokkos::View<types::global_dof_index *,
