@@ -17,7 +17,6 @@
 #include <deal.II/base/config.h>
 
 #include <deal.II/base/enable_observer_pointer.h>
-#include <deal.II/base/geometry_info.h>
 #include <deal.II/base/iterator_range.h>
 #include <deal.II/base/observer_pointer.h>
 #include <deal.II/base/partitioner.h>
@@ -37,12 +36,9 @@
 #include <boost/serialization/vector.hpp>
 #include <boost/signals2.hpp>
 
-#include <bitset>
-#include <functional>
 #include <list>
 #include <map>
 #include <memory>
-#include <numeric>
 #include <set>
 #include <vector>
 
