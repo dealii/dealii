@@ -35,6 +35,9 @@
 
 #include <deal.II/non_matching/mapping_info.h>
 
+#include <cstdint>
+#include <type_traits>
+
 
 DEAL_II_NAMESPACE_OPEN
 
@@ -285,7 +288,7 @@ namespace internal
     /**
      * Flag if the finite elements on the fine cells are continuous. If yes,
      * the multiplicity of DoF sharing a vertex/line as well as constraints have
-     * to be taken into account via weights.
+     * to be taken into account by masking out certain degrees of freedom.
      */
     bool fine_element_is_continuous;
 
@@ -602,6 +605,51 @@ private:
     ConstraintInfo<dim, VectorizedArrayType, types::global_dof_index>
       constraint_info_fine;
 
+  /**
+   * Unsigned integer type with (at least) one bit per SIMD lane of
+   * VectorizedArrayType, used for the lane masks in fine_dof_mask.
+   */
+  using LaneMaskType =
+    std::conditional_t<(VectorizedArrayType::size() <= 8),
+                       std::uint8_t,
+                       std::conditional_t<(VectorizedArrayType::size() <= 16),
+                                          std::uint16_t,
+                                          std::uint32_t>>;
+
+  static_assert(VectorizedArrayType::size() <= 8 * sizeof(LaneMaskType),
+                "The lane mask type must have one bit per SIMD lane.");
+
+  /**
+   * Mask for the degrees of freedom on the fine side, used only when the
+   * transfer is based on MatrixFree objects with their particular way of
+   * storage. There is one entry per cell batch, component and degree of
+   * freedom of the component, in the same layout as the values of the
+   * vectorized arrays, with bit @p v referring to SIMD lane @p v. If a bit is
+   * set, the cell is responsible for writing the degree of freedom in
+   * prolongation and reading it in restriction. If it is not set, the value
+   * is ignored in prolongation and set to zero in restriction. This mask also
+   * selects exactly one cell among all MPI processes for each unconstrained
+   * degree of freedom.
+   */
+  std::vector<LaneMaskType> fine_dof_mask;
+
+  /**
+   * Indices of degrees of freedom on the fine side (in the numbering of
+   * partitioner_fine_interpolation), with one entry per degree of freedom and
+   * cell in the order the cells are visited by the transfer. This complements
+   * the storage of constraint_info_fine, which only holds the entries a cell
+   * is responsible for in prolongation and restriction, for the interpolate()
+   * function.
+   */
+  std::vector<unsigned int> dof_indices_fine_interpolation;
+
+  /**
+   * Partitioner for the indices in dof_indices_fine_interpolation. It is set
+   * up whenever the separate indices are used.
+   */
+  std::shared_ptr<const Utilities::MPI::Partitioner>
+    partitioner_fine_interpolation;
+
   struct MatrixFreeRelatedData
   {
     /**
@@ -641,24 +689,6 @@ private:
    * fields of the class.
    */
   std::unique_ptr<MatrixFreeRelatedData> matrix_free_data;
-
-  /**
-   * CRS-like pointer to the start into the weights array, as that array can
-   * be compressed or in full format.
-   */
-  std::vector<unsigned int> weights_start;
-
-  /**
-   * Weights for continuous elements, either in full format or compressed into
-   * 3^dim doubles per cell if possible.
-   */
-  AlignedVector<VectorizedArrayType> weights;
-
-  /**
-   * Store whether the weights are in compressed format or not, in the
-   * ordering of the weights_start array.
-   */
-  std::vector<unsigned char> weights_are_compressed;
 
   /**
    * Number of components.

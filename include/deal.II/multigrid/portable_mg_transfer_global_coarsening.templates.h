@@ -364,87 +364,6 @@ namespace Portable
 
     class MGTwoLevelTransferImplementation
     {
-      /**
-       * Compute weights.
-       */
-      template <int dim, typename Number>
-      static void
-      setup_weights(
-        const dealii::AffineConstraints<Number> &constraints_fine,
-        MGTwoLevelTransfer<
-          dim,
-          LinearAlgebra::distributed::Vector<Number, MemorySpace::Default>>
-                  &transfer,
-        const bool is_feq)
-      {
-        if (transfer.fine_element_is_continuous == false)
-          return; // nothing to do
-
-        Assert(is_feq, ExcNotImplemented());
-
-        // compute weights globally
-        LinearAlgebra::distributed::Vector<Number> weight_vector;
-        weight_vector.reinit(transfer.transfer_cpu.partitioner_fine);
-
-        // ... compute valence of DoFs
-        for (const auto i :
-             transfer.transfer_cpu.constraint_info_fine.dof_indices)
-          weight_vector.local_element(i) += 1.0;
-        weight_vector.compress(VectorOperation::add);
-
-        // ... invert valence
-        for (unsigned int i = 0; i < weight_vector.locally_owned_size(); ++i)
-          if (weight_vector.local_element(i) > 0)
-            weight_vector.local_element(i) =
-              1.0 / weight_vector.local_element(i);
-
-        // ... clear constrained indices
-        for (const auto &constrained_dofs : constraints_fine.get_lines())
-          if (weight_vector.locally_owned_elements().is_element(
-                constrained_dofs.index))
-            weight_vector[constrained_dofs.index] = 0.0;
-
-        weight_vector.update_ghost_values();
-
-        unsigned int cell_counter = 0;
-        unsigned int scheme_index = 0;
-        for (auto &scheme : transfer.schemes)
-          {
-            scheme.weights =
-              Kokkos::View<Number **, MemorySpace::Default::kokkos_space>(
-                Kokkos::view_alloc("weights_h_transfer_scheme_" +
-                                     std::to_string(scheme_index),
-                                   Kokkos::WithoutInitializing),
-                scheme.n_dofs_per_cell_fine,
-                scheme.n_coarse_cells);
-
-            auto weights_view_host = Kokkos::create_mirror_view(scheme.weights);
-
-            const unsigned int first_cell = cell_counter;
-            for (unsigned int cell = 0; cell < scheme.n_coarse_cells; ++cell)
-              {
-                const unsigned int  coarse_cell_index = first_cell + cell;
-                const unsigned int *dof_indices_fine =
-                  transfer.transfer_cpu.constraint_info_fine.dof_indices
-                    .data() +
-                  transfer.transfer_cpu.constraint_info_fine
-                    .row_starts[coarse_cell_index]
-                    .first;
-
-                for (unsigned int i = 0; i < scheme.n_dofs_per_cell_fine;
-                     ++dof_indices_fine, ++i)
-                  {
-                    weights_view_host(i, cell) =
-                      weight_vector.local_element(*dof_indices_fine);
-                  }
-                ++cell_counter;
-              }
-
-            Kokkos::deep_copy(scheme.weights, weights_view_host);
-            Kokkos::fence();
-          }
-      }
-
     public:
       template <int dim, typename Number>
       static void
@@ -486,6 +405,7 @@ namespace Portable
                                 &fe_fine.base_element(0)) != nullptr));
 
         Assert(is_feq, ExcNotImplemented());
+        (void)is_feq;
 
         transfer.fine_element_is_continuous =
           transfer_cpu.fine_element_is_continuous;
@@ -795,16 +715,40 @@ namespace Portable
                       }
                   }
 
-                  // fill fine indices
+                  // fill fine indices: for continuous elements, the CPU
+                  // transfer stores entries a cell is not responsible for
+                  // (shared with other cells, other MPI processes, or
+                  // constrained) as empty constraints; mark them by an
+                  // invalid index to be skipped in the kernels
                   {
-                    const unsigned int *dof_indices_fine =
-                      transfer_cpu.constraint_info_fine.dof_indices.data() +
-                      transfer_cpu.constraint_info_fine
-                        .row_starts[coarse_cell_index]
-                        .first;
+                    const auto &constraint_info_fine =
+                      transfer_cpu.constraint_info_fine;
+                    const auto &row_start =
+                      constraint_info_fine.row_starts[coarse_cell_index];
+                    const auto &next_row_start =
+                      constraint_info_fine.row_starts[coarse_cell_index + 1];
+                    AssertDimension(next_row_start.first - row_start.first +
+                                      next_row_start.second - row_start.second,
+                                    scheme.n_dofs_per_cell_fine);
 
-                    for (unsigned int j = 0; j < scheme.n_dofs_per_cell_fine;
-                         ++dof_indices_fine, ++j)
+                    const unsigned int *dof_indices_fine =
+                      constraint_info_fine.dof_indices.data() + row_start.first;
+
+                    unsigned int j = 0;
+                    for (unsigned int ind = row_start.second;
+                         ind < next_row_start.second;
+                         ++ind)
+                      {
+                        const unsigned int n_unconstrained =
+                          constraint_info_fine.constraint_indicator[ind].first;
+                        for (unsigned int k = 0; k < n_unconstrained;
+                             ++k, ++j, ++dof_indices_fine)
+                          dof_indices_fine_host(j, cell) = *dof_indices_fine;
+                        dof_indices_fine_host(j++, cell) =
+                          numbers::invalid_unsigned_int;
+                      }
+                    for (; j < scheme.n_dofs_per_cell_fine;
+                         ++j, ++dof_indices_fine)
                       dof_indices_fine_host(j, cell) = *dof_indices_fine;
                   }
 
@@ -905,10 +849,6 @@ namespace Portable
 
           exec.fence();
         }
-
-        // ------------------- weights-------------------
-        if (transfer.fine_element_is_continuous)
-          setup_weights(constraints_fine, transfer, is_feq);
       }
 
       template <int dim, typename VectorType>
@@ -1006,9 +946,9 @@ namespace Portable
               scheme.coarse_constraint_indices;
             const auto coarse_constraint_weights =
               scheme.coarse_constraint_weights;
-            const auto         hanging_node_masks  = scheme.hanging_node_masks;
-            const auto         dof_indices_fine    = scheme.dof_indices_fine;
-            const auto         weights             = scheme.weights;
+            const auto         hanging_node_masks = scheme.hanging_node_masks;
+            const auto         dof_indices_fine   = scheme.dof_indices_fine;
+            const unsigned int invalid_index = numbers::invalid_unsigned_int;
             const auto         prolongation_matrix = scheme.prolongation_matrix;
             const unsigned int n_dofs_coarse = scheme.n_dofs_per_cell_coarse;
             const unsigned int n_dofs_fine   = scheme.n_dofs_per_cell_fine;
@@ -1150,7 +1090,8 @@ namespace Portable
                     team_member.team_barrier();
                   }
 
-                // apply weights and add fine values into results vector
+                // add fine values into results vector, skipping the entries
+                // this cell is not responsible for
                 Kokkos::parallel_for(
                   Kokkos::TeamThreadRange(team_member, n_dofs_fine),
                   [&](const int &thread_id) {
@@ -1162,10 +1103,8 @@ namespace Portable
                     const unsigned int global_dof =
                       dof_indices_fine(thread_id, coarse_cell_index);
 
-                    const Number weight = weights(thread_id, coarse_cell_index);
-
-                    Kokkos::atomic_add(&dst_device[global_dof],
-                                       weight *
+                    if (global_dof != invalid_index)
+                      Kokkos::atomic_add(&dst_device[global_dof],
                                          values_fine(local_dof, component));
                   });
                 team_member.team_barrier();
@@ -1271,9 +1210,9 @@ namespace Portable
               scheme.coarse_constraint_indices;
             const auto coarse_constraint_weights =
               scheme.coarse_constraint_weights;
-            const auto         hanging_node_masks  = scheme.hanging_node_masks;
-            const auto         dof_indices_fine    = scheme.dof_indices_fine;
-            const auto         weights             = scheme.weights;
+            const auto         hanging_node_masks = scheme.hanging_node_masks;
+            const auto         dof_indices_fine   = scheme.dof_indices_fine;
+            const unsigned int invalid_index = numbers::invalid_unsigned_int;
             const auto         prolongation_matrix = scheme.prolongation_matrix;
             const unsigned int n_dofs_coarse = scheme.n_dofs_per_cell_coarse;
             const unsigned int n_dofs_fine   = scheme.n_dofs_per_cell_fine;
@@ -1319,7 +1258,8 @@ namespace Portable
                     team_member.team_barrier();
                   }
 
-                // read fine dof values and apply weights
+                // read fine dof values, skipping the entries this cell is not
+                // responsible for
                 Kokkos::parallel_for(
                   Kokkos::TeamThreadRange(team_member, n_dofs_fine),
                   [&](const int &thread_id) {
@@ -1328,13 +1268,12 @@ namespace Portable
                     const int local_dof =
                       thread_id % n_scalar_dofs_per_cell_fine;
 
-                    const Number weight = weights(thread_id, coarse_cell_index);
-
                     const unsigned int global_dof =
                       dof_indices_fine(thread_id, coarse_cell_index);
 
                     values_fine(local_dof, component) =
-                      weight * src_device[global_dof];
+                      (global_dof != invalid_index) ? src_device[global_dof] :
+                                                      Number(0.);
                   });
                 team_member.team_barrier();
 

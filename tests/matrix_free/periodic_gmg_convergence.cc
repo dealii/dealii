@@ -261,9 +261,13 @@ do_test(const DoFHandler<dim> &dof)
   {
     ReductionControl control(100, 1e-20, 1e-7);
     SolverCG<LinearAlgebra::distributed::Vector<double>> solver(control);
-    solver.solve(fine_matrix, sol, in, preconditioner);
-    deallog << "converged in " << control.last_step() << " iterations"
-            << std::endl;
+    // the iteration count is sensitive to roundoff, so only check that it
+    // stays within a range
+    check_solver_within_range(
+      solver.solve(fine_matrix, sol, in, preconditioner),
+      control.last_step(),
+      24,
+      28);
   }
 }
 
