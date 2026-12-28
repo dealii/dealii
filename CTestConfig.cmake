@@ -36,20 +36,3 @@ set(CTEST_CUSTOM_MAXIMUM_NUMBER_OF_WARNINGS 300)
 set(CTEST_CUSTOM_ERROR_PRE_CONTEXT            5)
 # number of lines to submit after an error:
 set(CTEST_CUSTOM_ERROR_POST_CONTEXT          20)
-
-#
-# Coverage options:
-#
-
-set(CTEST_EXTRA_COVERAGE_GLOB
-  # These files should have executable lines and therefore coverage:
-  # source/**/*.cc
-  )
-
-set(CTEST_CUSTOM_COVERAGE_EXCLUDE
-  "/bundled"
-  "/cmake/scripts/"
-  "/contrib"
-  "/examples"
-  "/tests"
-  )

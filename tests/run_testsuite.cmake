@@ -61,7 +61,8 @@
 #
 #       "Regression Tests" - Reserved for "official" regression testers
 #
-#       "Continuous"       - Reserved for "official" regression testers
+#       "Performance Tests" - Reserved for "official" performance testers,
+#                             see run_performance_tests.cmake
 #
 #   CONFIG_FILE
 #     - A configuration file (see ../doc/users/config.sample)
@@ -69,14 +70,14 @@
 #       # cmake -C ${CONFIG_FILE}). This only has an effect if
 #       CTEST_BINARY_DIRECTORY is empty.
 #
-#   DESCRIPTION
-#     - A string that is appended to CTEST_BUILD_NAME
+#   CTEST_BUILD_NAME
+#     - The name of the submission
+#     - If unspecified, it is assembled from the compiler, the git branch,
+#       the name of CONFIG_FILE, and DESCRIPTION.
 #
-#   COVERAGE
-#     - If set to ON deal.II will be configured with
-#     DEAL_II_SETUP_COVERAGE=ON, CMAKE_BUILD_TYPE=Debug and the
-#     ctest_coverage() stage will be run. Test results must go into the
-#     "Experimental" section.
+#   DESCRIPTION
+#     - A string that is appended to CTEST_BUILD_NAME, unless that is
+#       specified
 #
 #   MAKEOPTS
 #     - Additional options that will be passed directly to make (or ninja).
@@ -91,9 +92,21 @@
 #
 # For details, consult the ./README file.
 #
+# If the environment variable DEALII_CDASH_TOKEN is set, its value is sent
+# along with the submission as an authentication token. This is used by the
+# "official" regression testers.
+#
 
 cmake_minimum_required(VERSION 3.15.0)
 message("-- This is CTest ${CMAKE_VERSION}")
+
+#
+# Grab the submission token and remove it from the environment so that it
+# is not visible to the configure, build, and test stages:
+#
+
+set(_token "$ENV{DEALII_CDASH_TOKEN}")
+unset(ENV{DEALII_CDASH_TOKEN})
 
 #
 # TRACK: Default to Experimental:
@@ -106,7 +119,7 @@ endif()
 if( NOT "${TRACK}" STREQUAL "Experimental"
     AND NOT "${TRACK}" STREQUAL "Build Tests"
     AND NOT "${TRACK}" STREQUAL "Regression Tests"
-    AND NOT "${TRACK}" STREQUAL "Continuous" )
+    AND NOT "${TRACK}" STREQUAL "Performance Tests" )
   message(FATAL_ERROR "
 Unknown TRACK \"${TRACK}\" - see the manual for valid values.
 "
@@ -278,14 +291,12 @@ foreach(_var ${_variables})
   endif()
 endforeach()
 
-if(COVERAGE)
-  list(APPEND _options "-DDEAL_II_SETUP_COVERAGE=TRUE")
-  list(APPEND _options "-DCMAKE_BUILD_TYPE=Debug")
-endif()
-
 #
 # CTEST_BUILD_NAME:
 #
+
+# A name that was specified takes precedence over the one assembled below:
+set(_build_name "${CTEST_BUILD_NAME}")
 
 # Append compiler information to CTEST_BUILD_NAME:
 if(NOT EXISTS ${CTEST_BINARY_DIRECTORY}/detailed.log)
@@ -381,6 +392,10 @@ if(NOT "${DESCRIPTION}" STREQUAL "")
   set(CTEST_BUILD_NAME "${CTEST_BUILD_NAME}-${DESCRIPTION}")
 endif()
 
+if(NOT "${_build_name}" STREQUAL "")
+  set(CTEST_BUILD_NAME "${_build_name}")
+endif()
+
 message("-- CTEST_BUILD_NAME:       ${CTEST_BUILD_NAME}")
 
 #
@@ -395,65 +410,16 @@ set(CTEST_NOTES_FILES
   )
 
 #
-# Setup coverage:
+# ctest_update() only records the names of locally modified files. Attach
+# the actual changes as an additional note:
 #
 
-if(COVERAGE)
-  if(NOT TRACK MATCHES "Experimental")
-    message(FATAL_ERROR "
-TRACK must be set to  \"Experimental\" if Coverage is enabled via
-COVERAGE=TRUE.
-"
-      )
-  endif()
-
-  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    find_program(GCOV_COMMAND NAMES llvm-cov)
-    set(GCOV_COMMAND "${GCOV_COMMAND} gcov")
-    if(GCOV_COMMAND MATCHES "-NOTFOUND")
-      message(FATAL_ERROR "Coverage enabled but could not find the
-                           llvm-cov executable, which is part of LLVM.")
-    endif()
-  else()
-    find_program(GCOV_COMMAND NAMES gcov)
-    if(GCOV_COMMAND MATCHES "-NOTFOUND")
-      message(FATAL_ERROR "Coverage enabled but could not find the
-                           gcov executable, which is part of the
-                           GNU Compiler Collection.")
-    endif()
-  endif()
-
-  set(CTEST_COVERAGE_COMMAND "${GCOV_COMMAND}")
-endif()
-
-message("-- COVERAGE:               ${COVERAGE}")
-
-
-macro(create_targetdirectories_txt)
-  #
-  # It gets tricky: Fake a TargetDirectories.txt containing _all_ target
-  # directories (of the main project and all subprojects) so that the
-  # ctest_coverage() actually picks everything up...
-  #
-  execute_process(COMMAND ${CMAKE_COMMAND} -E copy
-    ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt
-    ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt.bck
-    )
-  file(GLOB _subprojects ${CTEST_BINARY_DIRECTORY}/tests/*)
-  foreach(_subproject ${_subprojects})
-    if(EXISTS ${_subproject}/CMakeFiles/TargetDirectories.txt)
-      file(READ ${_subproject}/CMakeFiles/TargetDirectories.txt _var)
-      file(APPEND ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt ${_var})
-    endif()
-  endforeach()
-endmacro()
-
-macro(clear_targetdirectories_txt)
-  execute_process(COMMAND ${CMAKE_COMMAND} -E rename
-    ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt.bck
-    ${CTEST_BINARY_DIRECTORY}/CMakeFiles/TargetDirectories.txt
-    )
-endmacro()
+execute_process(
+  COMMAND ${GIT_EXECUTABLE} diff HEAD
+  WORKING_DIRECTORY ${CTEST_SOURCE_DIRECTORY}
+  OUTPUT_FILE ${CTEST_BINARY_DIRECTORY}/modified.diff
+  )
+list(APPEND CTEST_NOTES_FILES ${CTEST_BINARY_DIRECTORY}/modified.diff)
 
 message("-- CMake Options:          ${_options}")
 
@@ -537,20 +503,6 @@ if("${_res}" STREQUAL "0")
     message("-- Running ctest_tests()")
     ctest_test()
 
-    if(COVERAGE)
-      CREATE_TARGETDIRECTORIES_TXT()
-      message("-- Running ctest_coverage()")
-      ctest_coverage()
-      set (CODE_COV_BASH "${CMAKE_CURRENT_LIST_DIR}/../contrib/utilities/programs/codecov/codecov-bash.sh")
-      if (EXISTS ${CODE_COV_BASH})
-        message("-- Running codecov-bash")
-        execute_process(COMMAND bash "${CODE_COV_BASH}"
-                                     "-t ac85e7ce-5316-4bc1-a237-2fe724028c7b" "-x '${GCOV_COMMAND}'"
-                        OUTPUT_QUIET)
-      endif()
-      CLEAR_TARGETDIRECTORIES_TXT()
-    endif()
-
   else()
     # build unsuccessful
     set(_status "failure")
@@ -571,6 +523,13 @@ if(ENABLE_PERFORMANCE_TESTS)
     COMMAND bash "${CMAKE_CURRENT_LIST_DIR}/performance/collect_measurements" "${CTEST_SITE}"
     WORKING_DIRECTORY ${CTEST_BINARY_DIRECTORY}
     )
+
+  if("${_status}" STREQUAL "neutral")
+    list(APPEND CTEST_NOTES_FILES
+      ${CTEST_BINARY_DIRECTORY}/performance.csv
+      ${CTEST_BINARY_DIRECTORY}/performance.log
+      )
+  endif()
 endif()
 
 
@@ -580,7 +539,11 @@ endif()
 
 if(NOT SKIP_SUBMISSION)
   message("-- Running ctest_submit()")
-  ctest_submit(RETURN_VALUE _res BUILD_ID _build_id)
+  set(_auth "")
+  if(NOT "${_token}" STREQUAL "")
+    set(_auth HTTPHEADER "Authorization: Bearer ${_token}")
+  endif()
+  ctest_submit(${_auth} RETURN_VALUE _res BUILD_ID _build_id)
   if("${_res}" STREQUAL "0")
     message("-- Submission successful.")
     set(_cdash_url "https://cdash.dealii.org/build/${_build_id}")
