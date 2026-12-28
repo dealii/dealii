@@ -153,10 +153,10 @@ namespace
   // faces of cells.
   template <int dim>
   Point<dim>
-  child_vertex(const ReferenceCell<dim>  reference_cell,
-               const unsigned int        child_no,
-               const unsigned int        vertex_no,
-               const RefinementCase<dim> refinement_case)
+  child_vertex(const ReferenceCell<dim>            reference_cell,
+               [[maybe_unused]] const unsigned int child_no,
+               const unsigned int                  vertex_no,
+               const RefinementCase<dim>           refinement_case)
   {
     if constexpr (dim > 1)
       AssertIndexRange(child_no, reference_cell.n_children(refinement_case));
