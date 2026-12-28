@@ -201,34 +201,15 @@ namespace internal
        * We use this union to store boundary and material data. Because only
        * one out of these two is actually needed here, we use an union.
        */
-      struct BoundaryOrMaterialId
+      union BoundaryOrMaterialId
       {
-        union
-        {
-          types::boundary_id boundary_id;
-          types::material_id material_id;
-        };
-
-
         /**
          * Default constructor.
          */
         BoundaryOrMaterialId();
 
-        /**
-         * Return the size of objects of this kind.
-         */
-        static std::size_t
-        memory_consumption();
-
-        /**
-         * Read or write the data of this object to or from a stream for the
-         * purpose of serialization using the [BOOST serialization
-         * library](https://www.boost.org/doc/libs/1_74_0/libs/serialization/doc/index.html).
-         */
-        template <class Archive>
-        void
-        serialize(Archive &ar, const unsigned int version);
+        types::boundary_id boundary_id;
+        types::material_id material_id;
       };
 
       /**
@@ -483,38 +464,9 @@ namespace internal
 
 
     inline TriaObjects::BoundaryOrMaterialId::BoundaryOrMaterialId()
-    {
-      material_id = numbers::invalid_material_id;
-    }
+      : material_id(numbers::invalid_material_id)
+    {}
 
-
-
-    inline std::size_t
-    TriaObjects::BoundaryOrMaterialId::memory_consumption()
-    {
-      return sizeof(BoundaryOrMaterialId);
-    }
-
-
-
-    template <class Archive>
-    void
-    TriaObjects::BoundaryOrMaterialId::serialize(Archive &ar,
-                                                 const unsigned int /*version*/)
-    {
-      // serialize this
-      // structure by
-      // writing and
-      // reading the larger
-      // of the two values,
-      // in order to make
-      // sure we get all
-      // bits
-      if (sizeof(material_id) > sizeof(boundary_id))
-        ar & material_id;
-      else
-        ar & boundary_id;
-    }
 
 
     inline void *&
@@ -625,23 +577,31 @@ namespace internal
       ar & refinement_cases;
       ar & used;
       ar & user_flags;
-      ar & boundary_or_material_id;
       ar & manifold_id;
       ar & next_free_single & next_free_pair & reverse_order_next_free_single;
 
-      // It is much more efficient to serialize user_data as a vector of
-      // integers than to serialize each instance with a bespoke serialize()
-      // method
-      std::size_t size = user_data.size();
+      // It is much more efficient to serialize boundary_or_material_id and
+      // user_data as vectors of integers than to implement bespoke serialize()
+      // member functions for either union
+      AssertDimension(user_data.size(), boundary_or_material_id.size());
+      std::size_t size = boundary_or_material_id.size();
       ar & size;
+      boundary_or_material_id.resize(size);
       user_data.resize(size);
       if (size > 0)
-      {
-        static_assert(sizeof(user_data[0]) == sizeof(user_data[0].i));
-        boost::serialization::array_wrapper<std::uintptr_t> wrapper(
-          &user_data[0].i, size);
-        ar & wrapper;
-      }
+        {
+          static_assert(sizeof(boundary_or_material_id[0]) ==
+                        sizeof(boundary_or_material_id[0].boundary_id));
+          boost::serialization::array_wrapper<types::boundary_id>
+            boundary_or_material_id_wrapper(
+              &boundary_or_material_id[0].boundary_id, size);
+          ar & boundary_or_material_id_wrapper;
+
+          static_assert(sizeof(user_data[0]) == sizeof(user_data[0].i));
+          boost::serialization::array_wrapper<std::uintptr_t> user_data_wrapper(
+            &user_data[0].i, size);
+          ar & user_data_wrapper;
+        }
 
       ar & user_data_type;
     }
