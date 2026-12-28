@@ -31,6 +31,7 @@
 #include <deal.II/lac/trilinos_sparse_matrix.h>
 #include <deal.II/lac/trilinos_sparsity_pattern.h>
 
+DEAL_II_DISABLE_EXTRA_DIAGNOSTICS
 #include <NOX_Epetra_Group.H>
 #include <NOX_Epetra_Interface_Jacobian.H>
 #include <NOX_Epetra_Interface_Required.H>
@@ -41,6 +42,7 @@
 #include <NOX_StatusTest_MaxIters.H>
 #include <NOX_StatusTest_NormF.H>
 #include <NOX_StatusTest_RelativeNormF.H>
+DEAL_II_ENABLE_EXTRA_DIAGNOSTICS
 
 #include "../tests.h"
 

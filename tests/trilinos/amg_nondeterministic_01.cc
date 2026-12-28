@@ -13,6 +13,9 @@
 // Trilinos ML is non-deterministic up to Trilinos 12.4 and then only when the
 // random seed is initialized correctly. This test checks this.
 
+#include <deal.II/base/config.h>
+
+DEAL_II_DISABLE_EXTRA_DIAGNOSTICS
 #include <Epetra_CrsGraph.h>
 #include <Epetra_FECrsMatrix.h>
 #include <Epetra_FEVector.h>
@@ -23,6 +26,7 @@
 #include <Teuchos_ParameterList.hpp>
 #include <ml_MultiLevelPreconditioner.h>
 #include <ml_include.h>
+DEAL_II_ENABLE_EXTRA_DIAGNOSTICS
 
 #include "../tests.h"
 
