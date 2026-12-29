@@ -385,7 +385,7 @@ protected:
   /**
    * Access to the other objects of a Triangulation with same dimension.
    */
-  dealii::internal::TriangulationImplementation::TriaObjects &
+  internal::TriangulationImplementation::TriaObjects &
   objects() const;
 
 public:
@@ -4682,21 +4682,20 @@ TriaAccessorBase<structdim, dim, spacedim>::operator--()
 
 
 template <int structdim, int dim, int spacedim>
-inline dealii::internal::TriangulationImplementation::TriaObjects &
+inline internal::TriangulationImplementation::TriaObjects &
 TriaAccessorBase<structdim, dim, spacedim>::objects() const
 {
-  if (structdim == dim)
+  if constexpr (structdim == dim)
     return this->tria->levels[level()]->cells;
-
-  if (structdim == 1 && dim > 1)
+  else if constexpr (structdim == 1 && dim > 1)
     return this->tria->faces->lines;
-
-  if (structdim == 2 && dim > 2)
+  else if constexpr (structdim == 2 && dim > 2)
     return this->tria->faces->quads;
-
-  DEAL_II_ASSERT_UNREACHABLE();
-
-  return this->tria->levels[level()]->cells;
+  else
+    {
+      DEAL_II_ASSERT_UNREACHABLE();
+      return this->tria->levels[level()]->cells;
+    }
 }
 
 
