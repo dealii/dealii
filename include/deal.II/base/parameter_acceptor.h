@@ -343,10 +343,18 @@ namespace internal
  * end
  * @endcode
  *
- * As a final remark, in order to allow a proper management of all the
- * sections/subsections, the instantiation of objects and the call to
- * ParameterAcceptor::initialize() cannot be done on multiple, concurrently
- * running threads.
+ * Different threads may construct independent objects with distinct absolute
+ * section paths and register their parameters via add_parameter(). Relative
+ * paths depend on the previously constructed object, so construct objects
+ * that rely on this ordering sequentially. Use acquire_lock() for direct
+ * access to #prm during concurrent registration. Do not call clear() while
+ * registering parameters.
+ *
+ * Finish constructing all objects before calling initialize(),
+ * declare_all_parameters(), or parse_all_parameters(). These functions
+ * invoke callbacks on the registered objects. Keep the objects alive and
+ * do not register parameters, access #prm from another thread, or call
+ * clear() during these operations.
  *
  * If you pass an empty name, the boost::core::demangle() function is used to
  * fill the section name with a human readable version of the class name
@@ -527,7 +535,32 @@ public:
                   *Patterns::Tools::Convert<ParameterType>::to_pattern());
 
   /**
+   * Acquire the lock used by add_parameter() and the registry of acceptors.
+   * The returned guard releases the lock when it goes out of scope.
+   * The same thread may acquire the lock again, so the guard can also cover
+   * operations that call add_parameter(). See #prm for direct access.
+   */
+  [[nodiscard]] static std::scoped_lock<std::recursive_mutex>
+  acquire_lock();
+
+  /**
    * The global parameter handler.
+   *
+   * During concurrent parameter registration, use acquire_lock() before
+   * accessing this handler directly. Keep the guard alive for the entire
+   * operation, including any calls that enter and leave subsections.
+   * ParameterAcceptor::add_parameter() acquires the lock internally.
+   *
+   * For example, a constructor that registers an entry directly can use
+   * the following code.
+   * @code
+   * {
+   *   const auto lock = ParameterAcceptor::acquire_lock();
+   *   prm.enter_subsection("Error");
+   *   prm.declare_entry("Tolerance", "1e-8", Patterns::Double(0.0));
+   *   prm.leave_subsection();
+   * }
+   * @endcode
    */
   static ParameterHandler prm;
 
@@ -613,9 +646,10 @@ private:
   get_next_free_id();
 
   /**
-   * A mutex to prevent writing on the class_list set from multiple threads.
+   * Serialize changes to the registry and parameter registration, including
+   * the changes to the current subsection of the parameter handler.
    */
-  static std::mutex class_list_mutex;
+  static std::recursive_mutex registration_mutex;
 
   /**
    * A set containing the address of all constructed classes of type
@@ -729,6 +763,7 @@ ParameterAcceptor::add_parameter(const std::string           &entry,
                                  ParameterHandler            &prm,
                                  const Patterns::PatternBase &pattern)
 {
+  const auto lock = acquire_lock();
   enter_my_subsection(prm);
   prm.add_parameter(entry, parameter, documentation, pattern);
   leave_my_subsection(prm);

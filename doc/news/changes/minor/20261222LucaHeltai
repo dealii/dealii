@@ -1,0 +1,6 @@
+New: Independent ParameterAcceptor objects with distinct absolute section
+paths can now register parameters concurrently via
+ParameterAcceptor::add_parameter(). Use ParameterAcceptor::acquire_lock()
+to protect direct access to ParameterAcceptor::prm during registration.
+<br>
+(Luca Heltai, 2026/12/22)
