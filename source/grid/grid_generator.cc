@@ -9161,7 +9161,17 @@ namespace GridGenerator
   alfeld_split_of_simplex_mesh(const Triangulation<dim, spacedim> &in_tria,
                                Triangulation<dim, spacedim>       &out_tria)
   {
+    AssertThrow(in_tria.all_reference_cells_are_simplex(), ExcNotImplemented());
+    constexpr auto reference_cell = ReferenceCells::get_simplex<dim>();
     Triangulation<dim, spacedim> temp_tria;
+    if (dim == 1)
+      {
+        temp_tria.copy_triangulation(in_tria);
+        temp_tria.refine_global(1);
+        GridGenerator::flatten_triangulation(temp_tria, out_tria);
+        return;
+      }
+
     if (in_tria.n_global_levels() > 1)
       {
         AssertThrow(!in_tria.has_hanging_nodes(), ExcNotImplemented());
@@ -9169,37 +9179,6 @@ namespace GridGenerator
       }
     const Triangulation<dim, spacedim> &ref_tria =
       in_tria.n_global_levels() > 1 ? temp_tria : in_tria;
-
-    // Three triangles connecting to barycenter with vertex index 3:
-    static const ndarray<unsigned int, 3, 3> vertex_ids_for_cells_2d = {
-      {{{0, 1, 3}}, {{1, 2, 3}}, {{2, 0, 3}}}};
-
-    // Boundary-faces 2d:
-    // Each face of the original simplex is defined by the following vertices:
-    static const ndarray<unsigned int, 4, 2, 2>
-      vertex_ids_for_boundary_faces_2d = {
-        {{{{{0, 1}}}}, {{{{1, 2}}}}, {{{{2, 0}}}}}};
-
-    // Three tetrahedra connecting to barycenter with vertex index 4:
-    static const ndarray<unsigned int, 4, 4> vertex_ids_for_cells_3d = {
-      {{{0, 1, 2, 4}}, {{1, 0, 3, 4}}, {{0, 2, 3, 4}}, {{2, 1, 3, 4}}}};
-
-    // Boundary-faces 3d:
-    // Each face of the original simplex is defined by the following vertices:
-    static const ndarray<unsigned int, 4, 2, 3>
-      vertex_ids_for_boundary_faces_3d = {
-        {{{{{0, 1, 2}}}}, {{{{1, 0, 3}}}}, {{{{0, 2, 3}}}}, {{{{2, 1, 3}}}}}};
-
-    // Boundary-lines 3d:
-    // Each line/edge of the original simplex is defined by the following
-    // vertices:
-    static const ndarray<unsigned int, 6, 2, 2>
-      vertex_ids_for_boundary_lines_3d = {{{{{{0, 1}}}},
-                                           {{{{1, 2}}}},
-                                           {{{{2, 0}}}},
-                                           {{{{0, 3}}}},
-                                           {{{{1, 3}}}},
-                                           {{{{2, 3}}}}}};
 
     std::vector<Point<spacedim>> vertices;
     std::vector<CellData<dim>>   cells;
@@ -9214,20 +9193,14 @@ namespace GridGenerator
     // over all cells and on each cell (i) copy the existing vertex locations
     // (and record their new indices in the 'old_to_new_vertex_indices'
     // vector), (ii) create new barycenter vertex location
-    for (const auto &cell : ref_tria.cell_iterators())
+    for (const auto &cell : ref_tria.active_cell_iterators())
       {
-        AssertThrow(
-          cell->reference_cell().is_simplex(),
-          ExcMessage(
-            "Cell with invalid ReferenceCell encountered. GridGenerator::alfeld_split_of_simplex_mesh() "
-            "only supports simplex meshes as input."));
-
         // temporary array storing the global indices of each cell entity in
         // the sequence: vertices, edges/faces, cell
-        std::array<unsigned int, (dim == 3) ? 5 : 4> local_vertex_indices;
+        std::array<unsigned int, dim + 2> local_vertex_indices;
+        local_vertex_indices.fill(numbers::invalid_unsigned_int);
 
         // (i) copy the existing vertex locations
-        Point<spacedim> barycenter;
         for (const auto v : cell->vertex_indices())
           {
             const auto v_global = cell->vertex_index(v);
@@ -9241,13 +9214,11 @@ namespace GridGenerator
 
             AssertIndexRange(v, local_vertex_indices.size());
             local_vertex_indices[v] = old_to_new_vertex_indices[v_global];
-
-            barycenter += vertices[local_vertex_indices[v]] - Point<spacedim>();
           }
 
         // (ii) barycenter:
         local_vertex_indices[local_vertex_indices.size() - 1] = vertices.size();
-        vertices.push_back(barycenter / static_cast<double>(dim + 1));
+        vertices.push_back(cell->center());
 
         // helper function for creating cells and subcells
         const auto add_cell = [&](const unsigned int struct_dim,
@@ -9273,53 +9244,45 @@ namespace GridGenerator
                   cell_data.vertices[i] =
                     local_vertex_indices[index_vertices[i]];
                 }
-              cell_data.material_id =
-                material_or_boundary_id;           // inherit material id
-              cell_data.manifold_id = manifold_id; // inherit cell-manifold id
+              cell_data.material_id = material_or_boundary_id;
+              cell_data.manifold_id = manifold_id;
               cells.emplace_back(std::move(cell_data));
             }
-          else if (dim == 2 && struct_dim == 1) // an edge of a simplex
+          else if (dim == struct_dim + 1) // faces
             {
-              Assert(index_vertices.size() == 2, ExcInternalError());
+              AssertDimension(index_vertices.size(), dim);
 
-              CellData<1> boundary_line(2);
-              boundary_line.boundary_id = material_or_boundary_id;
-              boundary_line.manifold_id = manifold_id;
-              for (unsigned int i = 0; i < boundary_line.vertices.size(); ++i)
+              // We instantiate this function in 1d so we need a workaround to
+              // prevent CellData<0>
+              constexpr int     facedim = std::max(dim - 1, 1);
+              CellData<facedim> boundary_object(dim);
+              boundary_object.boundary_id = material_or_boundary_id;
+              boundary_object.manifold_id = manifold_id;
+              for (unsigned int i = 0; i < dim; ++i)
                 {
                   AssertIndexRange(index_vertices[i],
                                    local_vertex_indices.size());
-                  boundary_line.vertices[i] =
+                  boundary_object.vertices[i] =
                     local_vertex_indices[index_vertices[i]];
                 }
-              subcell_data.boundary_lines.emplace_back(
-                std::move(boundary_line));
-            }
-          else if (dim == 3 && struct_dim == 2) // a face of a tetrahedron
-            {
-              Assert(index_vertices.size() == 3, ExcInternalError());
 
-              CellData<2> boundary_quad(3);
-              boundary_quad.material_id = material_or_boundary_id;
-              boundary_quad.manifold_id = manifold_id;
-              for (unsigned int i = 0; i < boundary_quad.vertices.size(); ++i)
-                {
-                  AssertIndexRange(index_vertices[i],
-                                   local_vertex_indices.size());
-                  boundary_quad.vertices[i] =
-                    local_vertex_indices[index_vertices[i]];
-                }
-              subcell_data.boundary_quads.emplace_back(
-                std::move(boundary_quad));
+              if constexpr (dim == 2)
+                subcell_data.boundary_lines.emplace_back(
+                  std::move(boundary_object));
+              else if constexpr (dim == 3)
+                subcell_data.boundary_quads.emplace_back(
+                  std::move(boundary_object));
+              else
+                DEAL_II_ASSERT_UNREACHABLE();
             }
           else if (dim == 3 && struct_dim == 1) // an edge of a tetrahedron
             {
-              Assert(index_vertices.size() == 2, ExcInternalError());
+              AssertDimension(index_vertices.size(), 2);
 
               CellData<1> boundary_line(2);
               boundary_line.boundary_id = material_or_boundary_id;
               boundary_line.manifold_id = manifold_id;
-              for (unsigned int i = 0; i < boundary_line.vertices.size(); ++i)
+              for (unsigned int i = 0; i < 2; ++i)
                 {
                   AssertIndexRange(index_vertices[i],
                                    local_vertex_indices.size());
@@ -9339,53 +9302,48 @@ namespace GridGenerator
         const auto manifold_id_cell = cell->manifold_id();
 
         // create cells one by one
-        if (dim == 2)
+        for (const auto &face_no : reference_cell.face_indices())
           {
-            for (const auto &cell_vertices : vertex_ids_for_cells_2d)
-              add_cell(dim, cell_vertices, material_id_cell, manifold_id_cell);
+            std::array<unsigned int, dim + 1> cell_vertices;
+            for (unsigned int d = 0; d < dim; ++d)
+              cell_vertices[d] = reference_cell.face_to_cell_vertices(
+                face_no, d, numbers::default_geometric_orientation);
+            cell_vertices[dim] = dim + 1;
+            add_cell(dim, cell_vertices, material_id_cell, manifold_id_cell);
           }
-        else if (dim == 3)
-          {
-            for (const auto &cell_vertices : vertex_ids_for_cells_3d)
-              add_cell(dim, cell_vertices, material_id_cell, manifold_id_cell);
-          }
-        else
-          DEAL_II_NOT_IMPLEMENTED();
 
         // Set up sub-cell data.
-        for (const auto f : cell->face_indices())
+        for (const auto &face_no : cell->face_indices())
           {
-            const auto bid = cell->face(f)->boundary_id();
-            const auto mid = cell->face(f)->manifold_id();
+            const auto bid = cell->face(face_no)->boundary_id();
+            const auto mid = cell->face(face_no)->manifold_id();
 
-            // process boundary-faces: set boundary and manifold ids
-            if (dim == 2) // 2d boundary-faces
-              {
-                for (const auto &face_vertices :
-                     vertex_ids_for_boundary_faces_2d[f])
-                  add_cell(1, face_vertices, bid, mid);
-              }
-            else if (dim == 3)
-              {
-                for (const auto &face_vertices :
-                     vertex_ids_for_boundary_faces_3d[f])
-                  add_cell(2, face_vertices, bid, mid);
-              }
-            else
-              DEAL_II_NOT_IMPLEMENTED();
+            std::array<unsigned int, dim> face_vertices;
+            for (unsigned int d = 0; d < dim; ++d)
+              face_vertices[d] = reference_cell.face_to_cell_vertices(
+                face_no, d, numbers::default_geometric_orientation);
+            add_cell(dim - 1, face_vertices, bid, mid);
           }
 
         // In 3D we need to treat boundary lines separately.
-        if (dim == 3)
+        if constexpr (dim == 3)
           {
-            for (const auto l : cell->line_indices())
+            const auto line_indices =
+              dealii::internal::TriaAccessorImplementation::Implementation::
+                get_line_indices_of_cell(*cell);
+            for (const auto &line_no : cell->line_indices())
               {
-                const auto bid = cell->line(l)->boundary_id();
-                const auto mid = cell->line(l)->manifold_id();
+                const TriaAccessor<1, dim, spacedim> line(
+                  &cell->get_triangulation(), 0, line_indices[line_no]);
+                const auto bid = line.boundary_id();
+                const auto mid = line.manifold_id();
 
-                for (const auto &line_vertices :
-                     vertex_ids_for_boundary_lines_3d[l])
-                  add_cell(1, line_vertices, bid, mid);
+                const std::array<unsigned int, 2> line_vertices{{
+                  reference_cell.line_to_cell_vertices(line_no, 0),
+                  reference_cell.line_to_cell_vertices(line_no, 1),
+                }};
+
+                add_cell(1, line_vertices, bid, mid);
               }
           }
       }

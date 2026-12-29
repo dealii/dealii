@@ -2789,15 +2789,14 @@ namespace GridGenerator
    * barycenter, which is the only new vertex added for each input cell. In the
    * process, the simplex mesh is flattened (no hierarchy is kept).
    *
-   * @note Currently only implemented for @p dim = 2 and hanging nodes are not
-   * supported.
-   *
    * @image html alfeld-split.svg
    *
    * The meshes produced by this function can be used for Scott-Vogelius
    * elements for the Stokes equation: The $P_k - DGP_{k-1}$ element is
    * point-wise divergence free on barycentric refined meshes for $k\geq 2$
    * for @p dim = 2 and $k\geq 3$ for @p dim = 3, see @cite Farrell2021.
+   *
+   * @note Currently hanging nodes are not supported.
    *
    * Also see
    * @ref simplex "Simplex support".
