@@ -18,24 +18,28 @@ Settings to apply inside Jenkins:
   - discard: 5+ items
 */
 
-// load library https://github.com/tjhei/jenkins-stuff to provide
-// killold.killOldBuilds() function:
-@Library('tjhei') _
-
 pipeline
 {
   agent none
 
+  options
+  {
+    disableConcurrentBuilds(abortPrevious: true)
+    // Limit the number of builds and artifacts from each branch/PR:
+    buildDiscarder(logRotator(
+      numToKeepStr: '20',
+      artifactNumToKeepStr: '20'
+    ))
+  }
+
   stages
   {
-    stage("abort old")
+    stage("initialize")
     {
       agent none
       steps
       {
         githubNotify context: 'Jenkins: MPI', description: 'initializing...',  status: 'PENDING'
-        // kill older builds in this PR:
-        script { killold.killOldBuilds() }
       }
     }
 
