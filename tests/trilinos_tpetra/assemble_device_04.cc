@@ -150,7 +150,7 @@ test(const bool use_coloring)
     const auto  local   = tm.getLocalMatrixHost();
     const auto  row_map = tm.getRowMap();
     const auto  col_map = tm.getColMap();
-    for (unsigned int r = 0; r < local.numRows(); ++r)
+    for (int r = 0; r < local.numRows(); ++r)
       for (auto k = local.graph.row_map(r); k < local.graph.row_map(r + 1); ++k)
         result[{row_map->getGlobalElement(r),
                 col_map->getGlobalElement(local.graph.entries(k))}] =
