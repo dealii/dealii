@@ -375,44 +375,6 @@ namespace Threads
   }
 
 
-#  ifndef DOXYGEN
-  namespace internal
-  {
-    /*
-     * We have to make sure not to call "data.emplace(id, *exemplar)" if
-     * the corresponding element is not copy constructible. We use some
-     * SFINAE magic to work around the fact that C++14 does not have
-     * "if constexpr".
-     */
-    template <typename T>
-    std::enable_if_t<
-      std::is_copy_constructible_v<typename unpack_container<T>::type>,
-      T &>
-    construct_element(std::map<std::thread::id, T>   &data,
-                      const std::thread::id          &id,
-                      const std::shared_ptr<const T> &exemplar)
-    {
-      if (exemplar)
-        {
-          const auto it = data.emplace(id, *exemplar).first;
-          return it->second;
-        }
-      return data[id];
-    }
-
-    template <typename T>
-    std::enable_if_t<
-      !std::is_copy_constructible_v<typename unpack_container<T>::type>,
-      T &>
-    construct_element(std::map<std::thread::id, T> &data,
-                      const std::thread::id        &id,
-                      const std::shared_ptr<const T> &)
-    {
-      return data[id];
-    }
-  } // namespace internal
-#  endif
-
 
   template <typename T>
   inline T &
@@ -449,7 +411,14 @@ namespace Threads
       // lock ensures that no other thread does a lookup at the same time.
       std::unique_lock<decltype(insertion_mutex)> lock(insertion_mutex);
 
-      return internal::construct_element(data, my_id, exemplar);
+      if constexpr (std::is_copy_constructible_v<
+                      typename internal::unpack_container<T>::type>)
+        if (exemplar)
+          {
+            const auto it = data.emplace(my_id, *exemplar).first;
+            return it->second;
+          }
+      return data[my_id];
     }
   }
 
