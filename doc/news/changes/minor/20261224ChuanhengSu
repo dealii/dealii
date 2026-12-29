@@ -1,0 +1,5 @@
+Fixed: TrilinosWrappers::MPI::Vector::lp_norm() now reduces the local sum
+over all MPI processes, so that it returns the global norm as l1_norm() and
+l2_norm() do.
+<br>
+(Chuanheng Su, 2026/12/24)
