@@ -800,7 +800,8 @@ FEValuesBase<dim, spacedim>::get_function_values(
 {
   // Size of indices must be a multiple of dofs_per_cell such that an integer
   // number of function values is generated in each point.
-  Assert(indices.size() % dofs_per_cell == 0,
+  Assert(dofs_per_cell == 0 ? indices.size() == 0 :
+                              indices.size() % dofs_per_cell == 0,
          ExcNotMultiple(indices.size(), dofs_per_cell));
   Assert(this->update_flags & update_values,
          ExcAccessToUninitializedField("update_values"));
@@ -815,7 +816,7 @@ FEValuesBase<dim, spacedim>::get_function_values(
     this->finite_element_output.shape_function_to_row_table,
     make_array_view(values.begin(), values.end()),
     false,
-    indices.size() / dofs_per_cell);
+    dofs_per_cell == 0 ? 0 : indices.size() / dofs_per_cell);
 }
 
 
@@ -834,7 +835,8 @@ FEValuesBase<dim, spacedim>::get_function_values(
 
   // Size of indices must be a multiple of dofs_per_cell such that an integer
   // number of function values is generated in each point.
-  Assert(indices.size() % dofs_per_cell == 0,
+  Assert(dofs_per_cell == 0 ? indices.size() == 0 :
+                              indices.size() % dofs_per_cell == 0,
          ExcNotMultiple(indices.size(), dofs_per_cell));
 
   boost::container::small_vector<Number, 200> dof_values(dofs_per_cell);
@@ -847,7 +849,7 @@ FEValuesBase<dim, spacedim>::get_function_values(
     this->finite_element_output.shape_function_to_row_table,
     make_array_view(values.begin(), values.end()),
     quadrature_points_fastest,
-    indices.size() / dofs_per_cell);
+    dofs_per_cell == 0 ? 0 : indices.size() / dofs_per_cell);
 }
 
 
@@ -936,7 +938,8 @@ FEValuesBase<dim, spacedim>::get_function_gradients(
 {
   // Size of indices must be a multiple of dofs_per_cell such that an integer
   // number of function values is generated in each point.
-  Assert(indices.size() % dofs_per_cell == 0,
+  Assert(dofs_per_cell == 0 ? indices.size() == 0 :
+                              indices.size() % dofs_per_cell == 0,
          ExcNotMultiple(indices.size(), dofs_per_cell));
   Assert(this->update_flags & update_gradients,
          ExcAccessToUninitializedField("update_gradients"));
@@ -951,7 +954,7 @@ FEValuesBase<dim, spacedim>::get_function_gradients(
     this->finite_element_output.shape_function_to_row_table,
     make_array_view(gradients.begin(), gradients.end()),
     quadrature_points_fastest,
-    indices.size() / dofs_per_cell);
+    dofs_per_cell == 0 ? 0 : indices.size() / dofs_per_cell);
 }
 
 
@@ -1042,7 +1045,8 @@ FEValuesBase<dim, spacedim>::get_function_hessians(
 {
   Assert(this->update_flags & update_hessians,
          ExcAccessToUninitializedField("update_hessians"));
-  Assert(indices.size() % dofs_per_cell == 0,
+  Assert(dofs_per_cell == 0 ? indices.size() == 0 :
+                              indices.size() % dofs_per_cell == 0,
          ExcNotMultiple(indices.size(), dofs_per_cell));
 
   boost::container::small_vector<Number, 200> dof_values(indices.size());
@@ -1055,7 +1059,7 @@ FEValuesBase<dim, spacedim>::get_function_hessians(
     this->finite_element_output.shape_function_to_row_table,
     make_array_view(hessians.begin(), hessians.end()),
     quadrature_points_fastest,
-    indices.size() / dofs_per_cell);
+    dofs_per_cell == 0 ? 0 : indices.size() / dofs_per_cell);
 }
 
 
@@ -1143,7 +1147,8 @@ FEValuesBase<dim, spacedim>::get_function_laplacians(
 {
   // Size of indices must be a multiple of dofs_per_cell such that an integer
   // number of function values is generated in each point.
-  Assert(indices.size() % dofs_per_cell == 0,
+  Assert(dofs_per_cell == 0 ? indices.size() == 0 :
+                              indices.size() % dofs_per_cell == 0,
          ExcNotMultiple(indices.size(), dofs_per_cell));
   Assert(this->update_flags & update_hessians,
          ExcAccessToUninitializedField("update_hessians"));
@@ -1158,7 +1163,7 @@ FEValuesBase<dim, spacedim>::get_function_laplacians(
     this->finite_element_output.shape_function_to_row_table,
     laplacians,
     false,
-    indices.size() / dofs_per_cell);
+    dofs_per_cell == 0 ? 0 : indices.size() / dofs_per_cell);
 }
 
 
@@ -1172,7 +1177,8 @@ FEValuesBase<dim, spacedim>::get_function_laplacians(
   std::vector<std::vector<Number>>               &laplacians,
   const bool quadrature_points_fastest) const
 {
-  Assert(indices.size() % dofs_per_cell == 0,
+  Assert(dofs_per_cell == 0 ? indices.size() == 0 :
+                              indices.size() % dofs_per_cell == 0,
          ExcNotMultiple(indices.size(), dofs_per_cell));
   Assert(this->update_flags & update_hessians,
          ExcAccessToUninitializedField("update_hessians"));
@@ -1187,7 +1193,7 @@ FEValuesBase<dim, spacedim>::get_function_laplacians(
     this->finite_element_output.shape_function_to_row_table,
     laplacians,
     quadrature_points_fastest,
-    indices.size() / dofs_per_cell);
+    dofs_per_cell == 0 ? 0 : indices.size() / dofs_per_cell);
 }
 
 
@@ -1276,7 +1282,8 @@ FEValuesBase<dim, spacedim>::get_function_third_derivatives(
 {
   Assert(this->update_flags & update_3rd_derivatives,
          ExcAccessToUninitializedField("update_3rd_derivatives"));
-  Assert(indices.size() % dofs_per_cell == 0,
+  Assert(dofs_per_cell == 0 ? indices.size() == 0 :
+                              indices.size() % dofs_per_cell == 0,
          ExcNotMultiple(indices.size(), dofs_per_cell));
 
   boost::container::small_vector<Number, 200> dof_values(indices.size());
@@ -1289,7 +1296,7 @@ FEValuesBase<dim, spacedim>::get_function_third_derivatives(
     this->finite_element_output.shape_function_to_row_table,
     make_array_view(third_derivatives.begin(), third_derivatives.end()),
     quadrature_points_fastest,
-    indices.size() / dofs_per_cell);
+    dofs_per_cell == 0 ? 0 : indices.size() / dofs_per_cell);
 }
 
 
