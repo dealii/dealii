@@ -1474,8 +1474,10 @@ namespace Particles
                 scratch.real_locations,
                 scratch.reference_locations);
 
-              if (GeometryInfo<dim>::is_inside_unit_cell(
-                    scratch.reference_locations[0], tolerance_inside_cell))
+              if ((*candidate_cell)
+                    ->reference_cell()
+                    .contains_point(scratch.reference_locations[0],
+                                    tolerance_inside_cell))
                 {
                   copy.current_cell = *candidate_cell;
                   copy.found_cell   = true;
@@ -1527,7 +1529,7 @@ namespace Particles
                   mapping->transform_points_real_to_unit_cell(
                     cell, scratch.real_locations, scratch.reference_locations);
 
-                  if (GeometryInfo<dim>::is_inside_unit_cell(
+                  if (cell->reference_cell().contains_point(
                         scratch.reference_locations[0], tolerance_inside_cell))
                     {
                       copy.current_cell = cell;
@@ -1544,6 +1546,12 @@ namespace Particles
           // of the cells whose bounding box contains the particle.
           if (!copy.found_cell)
             {
+              // Build a box around the current point (properly scaled to have a
+              // size proportional to the cell size) for which we can then see
+              // which of the other cells' bounding boxes intersect. We use a
+              // small box rather than the point itself because the check below
+              // also accepts points that are outside of a cell by a small
+              // tolerance.
               BoundingBox<spacedim> search_box(
                 std::make_pair(scratch.real_locations[0],
                                scratch.real_locations[0]));
@@ -1570,7 +1578,7 @@ namespace Particles
                   mapping->transform_points_real_to_unit_cell(
                     cell, scratch.real_locations, scratch.reference_locations);
 
-                  if (GeometryInfo<dim>::is_inside_unit_cell(
+                  if (cell->reference_cell().contains_point(
                         scratch.reference_locations[0], tolerance_inside_cell))
                     {
                       copy.current_cell = cell;
