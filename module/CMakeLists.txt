@@ -286,6 +286,19 @@ if(DEAL_II_WITH_CXX20_MODULE)
   endif()
 
   #
+  # GCC 16 emits a false positive -Wuninitialized warning for the constructors
+  # of gko::solver::EnableSolverBase. We cannot silence it in the source file:
+  # #pragma directives are not allowed in the global module fragment, and have
+  # no effect on the Ginkgo headers when placed after the module declaration.
+  #
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+    set_property(SOURCE
+      "${CMAKE_CURRENT_BINARY_DIR}/implementation_module_partitions/lac/ginkgo_solver.cc"
+      APPEND PROPERTY COMPILE_OPTIONS "-Wno-uninitialized"
+      )
+  endif()
+
+  #
   # Generate two top-level targets for compiling the implementation module
   # partitions into a shared library:
   #
