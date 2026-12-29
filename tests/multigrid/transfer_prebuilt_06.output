@@ -1,0 +1,11 @@
+
+DEAL::FE_Nedelec<2>(0): correct on 1 of 1 meshes
+DEAL::FE_Nedelec<2>(1): correct on 1 of 1 meshes
+DEAL::FE_RaviartThomas<2>(0): correct on 1 of 1 meshes
+DEAL::FE_RaviartThomas<2>(1): correct on 1 of 1 meshes
+DEAL::FESystem<2>[FE_RaviartThomas<2>(1)-FE_Q<2>(1)]: correct on 1 of 1 meshes
+DEAL::FE_Nedelec<3>(0): correct on 16 of 16 meshes
+DEAL::FE_Nedelec<3>(1): correct on 16 of 16 meshes
+DEAL::FE_RaviartThomas<3>(0): correct on 16 of 16 meshes
+DEAL::FE_RaviartThomas<3>(1): correct on 16 of 16 meshes
+DEAL::FESystem<3>[FE_Nedelec<3>(1)-FE_Q<3>(1)]: correct on 16 of 16 meshes
