@@ -5032,51 +5032,75 @@ ReferenceCell<dim>::get_combined_orientation(
                     "the number of vertices of the cell "
                     "referenced by this object."));
 
-  auto compute_orientation = [&](const auto        &table,
-                                 const unsigned int n_vertices) {
-    for (types::geometric_orientation o = 0; o < table.size(); ++o)
-      {
-        bool match = true;
-        for (unsigned int j = 0; j < n_vertices; ++j)
-          {
-            match &= (vertices_0[j] == vertices_1[table[o][j]]);
-            if (match == false)
-              break;
-          }
-
-        if (match == true)
-          return o;
-      }
-
-    // Do not use `this` in Assert because nvcc when using C++20 assumes that
-    // `this` is an integer and we get the following error: invalid type
-    // argument of unary '*' (have 'int')
-    [[maybe_unused]] const auto &ref_cell = *this;
-    Assert(false,
-           (internal::NoPermutation<dim, T>(ref_cell, vertices_0, vertices_1)));
-    return std::numeric_limits<types::geometric_orientation>::max();
-  };
-
+  // Do not use `this` in Assert because nvcc when using C++20 assumes that
+  // `this` is an integer and we get the following error: invalid type
+  // argument of unary '*' (have 'int')
+  [[maybe_unused]] const auto &ref_cell = *this;
   if constexpr (dim == 0)
-    return compute_orientation(vertex_vertex_permutations, 1);
+    {
+      return numbers::default_geometric_orientation;
+    }
   else if constexpr (dim == 1)
-    return compute_orientation(line_vertex_permutations, 2);
+    {
+      const auto &v0_0 = vertices_0[0], &v0_1 = vertices_0[1],
+                 &v1_0 = vertices_1[0], &v1_1 = vertices_1[1];
+      if (v0_0 == v1_0)
+        {
+          Assert(v0_1 == v1_1,
+                 (internal::NoPermutation<dim, T>(ref_cell,
+                                                  vertices_0,
+                                                  vertices_1)));
+          return numbers::default_geometric_orientation;
+        }
+      else
+        {
+          Assert(v0_0 == v1_1 && v0_1 == v1_0,
+                 (internal::NoPermutation<dim, T>(ref_cell,
+                                                  vertices_0,
+                                                  vertices_1)));
+          return numbers::reverse_line_orientation;
+        }
+    }
   else if constexpr (dim == 2)
     {
+      auto compute_orientation = [&](const auto        &table,
+                                     const unsigned int n_vertices) {
+        for (types::geometric_orientation o = 0; o < table.size(); ++o)
+          {
+            bool match = true;
+            for (unsigned int j = 0; j < n_vertices; ++j)
+              {
+                match &= (vertices_0[j] == vertices_1[table[o][j]]);
+                if (match == false)
+                  break;
+              }
+
+            if (match == true)
+              return o;
+          }
+
+        Assert(
+          false,
+          (internal::NoPermutation<dim, T>(ref_cell, vertices_0, vertices_1)));
+        return std::numeric_limits<types::geometric_orientation>::max();
+      };
+
       switch (this->kind)
         {
           case ReferenceCells::Triangle:
             return compute_orientation(triangle_vertex_permutations, 3);
           case ReferenceCells::Quadrilateral:
             return compute_orientation(quadrilateral_vertex_permutations, 4);
+          default:
+            DEAL_II_ASSERT_UNREACHABLE();
+            return numbers::invalid_geometric_orientation;
         }
     }
-  else if constexpr (dim == 3)
-    DEAL_II_NOT_IMPLEMENTED();
-
-  Assert(false,
-         (internal::NoPermutation<dim, T>(*this, vertices_0, vertices_1)));
-  return std::numeric_limits<types::geometric_orientation>::max();
+  else
+    {
+      DEAL_II_NOT_IMPLEMENTED();
+      return numbers::invalid_geometric_orientation;
+    }
 }
 
 
