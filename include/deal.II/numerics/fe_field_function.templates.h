@@ -580,7 +580,7 @@ namespace Functions
     try
       {
         Point<dim> qp = mapping.transform_real_to_unit_cell(cell, point);
-        if (GeometryInfo<dim>::is_inside_unit_cell(qp))
+        if (cell->reference_cell().contains_point(qp))
           return qp;
         else
           return std::optional<Point<dim>>();
