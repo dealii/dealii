@@ -1,0 +1,3 @@
+Improved: Only allocate temporary vectors in PreconditionRelaxation once.
+<br>
+(Peter Munch, 2026/12/29)
