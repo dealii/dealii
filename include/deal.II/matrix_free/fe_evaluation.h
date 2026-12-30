@@ -41,6 +41,7 @@
 #include <deal.II/matrix_free/type_traits.h>
 #include <deal.II/matrix_free/vector_access_internal.h>
 
+#include <bitset>
 #include <type_traits>
 
 

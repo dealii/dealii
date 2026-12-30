@@ -17,7 +17,6 @@
 #include <deal.II/base/config.h>
 
 #include <deal.II/base/enable_observer_pointer.h>
-#include <deal.II/base/geometry_info.h>
 #include <deal.II/base/iterator_range.h>
 #include <deal.II/base/observer_pointer.h>
 #include <deal.II/base/partitioner.h>
@@ -37,12 +36,9 @@
 #include <boost/serialization/vector.hpp>
 #include <boost/signals2.hpp>
 
-#include <bitset>
-#include <functional>
 #include <list>
 #include <map>
 #include <memory>
-#include <numeric>
 #include <set>
 #include <vector>
 
@@ -800,38 +796,26 @@ namespace internal
  * list. To see how this works, you can take a look at the GridIn<dim>::read_*
  * functions. The appropriate function to be called is create_triangulation().
  *
- * Creating the hierarchical information needed for this library from cells
- * storing only vertex information can be quite a complex task.  For example
- * in 2d, we have to create lines between vertices (but only once, though
- * there are two cells which link these two vertices) and we have to create
- * neighborhood information. Grids being read in should therefore not be too
- * large, reading refined grids would be inefficient (although there is
- * technically no problem in reading grids with several 10.000 or 100.000
- * cells; the library can handle this without much problems). Apart from the
- * performance aspect, refined grids do not lend too well to multigrid
- * algorithms, since solving on the coarsest level is expensive. It is wiser
- * in any case to read in a grid as coarse as possible and then do the needed
- * refinement steps.
+ * Most of the information stored by a Triangulation is hierarchical, such as
+ * the identities of subcell components (like faces and lines) and indices of
+ * neighboring cells. The algorithms which extract this information from the
+ * cells are fairly efficient: for example, creating a Triangulation with 2.4
+ * million tetrahedra from an ExodusII file takes about 3.5 seconds on a laptop.
+ * However, it is typically faster to load the coarsest possible Triangulation
+ * which describes a geometry (and, if applicable, use Manifold objects to
+ * describe curved geometries) and then refine it to the required resolution.
+ * Apart from the performance aspect, Triangulations with very large coarse
+ * levels do not lend themselves too well to multigrid algorithms, since solving
+ * on the coarsest level is expensive.
  *
- * It is your duty to guarantee that cells have the correct orientation. To
- * guarantee this, in the input vector keeping the cell list, the vertex
- * indices for each cell have to be in a defined order, see the documentation
- * of GeometryInfo<dim>. In one dimension, the first vertex index must refer
- * to that vertex with the lower coordinate value. In 2d and 3d, the
- * corresponding conditions are not easy to verify and no full attempt to do
- * so is made. If you violate this condition, you may end up with matrix
- * entries having the wrong sign (clockwise vertex numbering, which results in
- * a negative area element) of with wrong matrix elements (twisted
- * quadrilaterals, i.e. two vertices interchanged; this results in a wrong
- * area element).
- *
- * There are more subtle conditions which must be imposed upon the vertex
- * numbering within cells. They do not only hold for the data read from an UCD
- * or any other input file, but also for the data passed to
- * create_triangulation(). See the documentation for the GridIn class for more
- * details on this, and above all to the GridTools::consistently_order_cells()
- * function that explains many of the problems and an algorithm to reorder cells
- * such that they satisfy the conditions outlined above.
+ * It is your duty to guarantee that vertices defining each cell are in the
+ * correct order (i.e., they are not twisted or result in non-positive
+ * Jacobians). The correct orders are defined by ReferenceCell.
+ * GridTools::invert_all_negative_measure_cells() can fix some, but not all,
+ * ordering issues. If you violate this condition, you may end up with matrix
+ * entries having the wrong sign (clockwise vertex numbering, which results in a
+ * negative area element) of with wrong matrix elements (twisted quadrilaterals,
+ * i.e. two vertices interchanged; this results in a wrong area element).
  *
  * <li> Copying a triangulation: when computing on time dependent meshes or
  * when using adaptive refinement, you will often want to create a new
@@ -1088,19 +1072,20 @@ namespace internal
  *                                           {+1.0,+1.0},
  *                                           {-1.0,+1.0},
  *                                           {+1.0,+1.0}};
- *   const std::vector<std::array<int,GeometryInfo<2>::vertices_per_cell>>
+ *   constexpr auto reference_cell = ReferenceCells::Quadrilateral;
+ *   const std::vector<std::array<unsigned int, reference_cell.n_vertices()>>
  *     cell_vertices = {{0, 1, 2, 3},
  *                      {0, 2, 6, 4},
  *                      {2, 3, 4, 5},
  *                      {1, 7, 3, 5},
  *                      {6, 4, 7, 5}};
  *
- *   std::vector<CellData<2>> cells(cell_vertices.size(), CellData<2>());
- *   for (unsigned int i=0; i<cell_vertices.size(); ++i)
- *     for (unsigned int j=0; j<GeometryInfo<2>::vertices_per_cell; ++j)
+ *   std::vector<CellData<2>> cells(cell_vertices.size());
+ *   for (unsigned int i = 0; i < cell_vertices.size(); ++i)
+ *     for (unsigned int j = 0; j < reference_cell.n_vertices(); ++j)
  *       cells[i].vertices[j] = cell_vertices[i][j];
  *
- *   triangulation.create_triangulation (vertices, cells, SubCellData());
+ *   triangulation.create_triangulation(vertices, cells, SubCellData());
  *   triangulation.set_all_manifold_ids_on_boundary(42);
  *
  *   // set_manifold stores a copy of its second argument,
@@ -1799,8 +1784,7 @@ public:
    *
    * A cell is called <i>deformed</i> if the determinant of the Jacobian of
    * the mapping from reference cell to real cell is negative at least at one
-   * vertex. This computation is done using the
-   * GeometryInfo::jacobian_determinants_at_vertices function.
+   * vertex.
    */
   struct DistortedCellList : public dealii::ExceptionBase
   {
@@ -2120,8 +2104,7 @@ public:
    * @ref GlossDistorted "distorted cells"
    * in the glossary), where we call a cell deformed if the determinant of the
    * Jacobian of the mapping from reference cell to real cell is negative at
-   * least at one of the vertices (this computation is done using the
-   * GeometryInfo::jacobian_determinants_at_vertices function). If there are
+   * least at one of the vertices. If there are
    * deformed cells, this function throws an exception of kind
    * DistortedCellList. Since this happens after all data structures have been
    * set up, you can catch and ignore this exception if you know what you do
