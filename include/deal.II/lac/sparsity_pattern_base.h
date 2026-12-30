@@ -121,6 +121,12 @@ public:
   virtual void
   add_entries(const ArrayView<const std::pair<size_type, size_type>> &entries);
 
+  /**
+   * Exception used when data is not sorted and unique-ified.
+   */
+  DeclExceptionMsg(ExcUnsortedIndices,
+                   "The provided indices are not both sorted and unique.");
+
 protected:
   /**
    * Internal function for updating the stored size of the sparsity pattern.

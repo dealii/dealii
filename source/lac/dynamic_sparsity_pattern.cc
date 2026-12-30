@@ -107,17 +107,8 @@ DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
   reserve_next_size(entries.size() + n_elements, n_elements, entries);
   if (indices_are_sorted == true && n_elements > 3)
     {
-      // in debug mode, check whether the
-      // indices really are sorted.
-      if constexpr (running_in_debug_mode())
-        {
-          {
-            ForwardIterator test = begin, test1 = begin;
-            ++test1;
-            for (; test1 != end; ++test, ++test1)
-              Assert(*test1 > *test, ExcInternalError());
-          }
-        }
+      Assert(std::is_sorted(begin, end), ExcUnsortedIndices());
+      Assert(std::adjacent_find(begin, end) == end, ExcUnsortedIndices());
 
       if (entries.empty() || entries.back() < *begin)
         {
@@ -274,65 +265,11 @@ DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
       // then this was a duplicate and we can
       // just continue.
     }
-}
 
-
-
-#if 0
-template <typename ForwardIterator>
-void
-DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
-                                          ForwardIterator end,
-                                          const bool      indices_are_sorted)
-{
-  const auto n_elements = end - begin;
-  if (n_elements <= 0)
-    return;
-
-  reserve_next_size(n_elements + entries.size(), n_elements, entries);
-  const auto old_capacity = entries.capacity();
-  if (indices_are_sorted)
-  {
-    auto lower = entries.begin();
-    auto upper = entries.end();
-    for (auto new_it = begin; new_it < end; ++new_it)
-    {
-      const auto it = Utilities::lower_bound(lower, upper, *new_it);
-      if (it == upper)
-      {
-        const auto old_size = entries.size();
-        entries.resize(entries.size() + std::distance(new_it, end));
-        std::copy(new_it, end, entries.begin() + old_size);
-        break;
-      }
-      lower = it + 1;
-      if (*it != *new_it)
-        entries.insert(it, *new_it);
-      upper = entries.end();
-    }
-  }
-  else
-    {
-      auto lower = entries.begin();
-      auto upper = entries.end();
-      for (auto new_it = begin; new_it < end; ++new_it)
-        {
-          auto it = Utilities::lower_bound(lower, upper, *new_it);
-          if (it == upper || *it != *new_it)
-            {
-              entries.insert(it, *new_it);
-              lower = entries.begin();
-              upper = entries.end();
-            }
-        }
-    }
-
-  Assert(old_capacity == entries.capacity(), ExcInternalError());
   Assert(std::is_sorted(entries.begin(), entries.end()), ExcInternalError());
   Assert(std::adjacent_find(entries.begin(), entries.end()) == entries.end(),
          ExcInternalError());
 }
-#endif
 
 
 
@@ -349,8 +286,8 @@ DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
 
   if (indices_are_sorted)
     {
-      Assert(std::is_sorted(begin, end), ExcInternalError());
-      Assert(std::adjacent_find(begin, end) == end, ExcInternalError());
+      Assert(std::is_sorted(begin, end), ExcUnsortedIndices());
+      Assert(std::adjacent_find(begin, end) == end, ExcUnsortedIndices());
 
       std::vector<size_type> &scratch_indices = scratch_data.indices;
       reserve_next_size(n_elements + entries.size(),
