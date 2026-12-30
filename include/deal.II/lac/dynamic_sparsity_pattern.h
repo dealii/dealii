@@ -729,6 +729,9 @@ private:
      *            the existing indices and the new indices. This is typically
      *            the thread-local one stored by DynamicSparsityPattern: this
      *            function will reallocate said buffers as needed.
+     *
+     * @note This overload is intended for use when the iterator range is
+     * smaller than the number of stored entries.
      */
     template <typename ForwardIterator>
     void
@@ -738,10 +741,36 @@ private:
                 ScratchData    &scratch_data);
 
     /**
+     * Add the columns specified by the iterator range to this line.
+     *
+     * @param[in] begin Iterator to the beginning of the range.
+     *
+     * @param[in] end Iterator to the end of the range.
+     *
+     * @param[in] indices_are_sorted Whether or not the indices are both sorted
+     *            and unique.
+     *
+     * @note This overload is intended for use when there are relatively few
+     * stored entries compared to the size of the provided iterator range.
+     */
+    template <typename ForwardIterator>
+    void
+    add_entries(ForwardIterator begin,
+                ForwardIterator end,
+                const bool      indices_are_sorted);
+
+    /**
      * estimates memory consumption.
      */
     size_type
     memory_consumption() const;
+
+    /**
+     * Maximum number of entries for which the overload of add_entries() which
+     * does not use a ScratchData should be used. This number is empirically
+     * derived: see also tests/sparsity/dynamic_sparsity_pattern_benchmark.cc.
+     */
+    static constexpr unsigned int max_inline_entries = 32;
   };
 
   /**
@@ -1062,10 +1091,17 @@ DynamicSparsityPattern::add_entries(const size_type row,
 
   const size_type rowindex =
     rowset.size() == 0 ? row : rowset.index_within_set(row);
-  lines[rowindex].add_entries(begin,
-                              end,
-                              indices_are_sorted,
-                              scratch_data.get());
+
+  // If we are adding relatively few entries or have not added any then don't
+  // use scratch data
+  //
+  // TODO where do these cutoffs come from? I should do some more experiments
+  // (or make Claude do more experiments) and be very systematic.
+  auto &line = lines[rowindex];
+  if (line.entries.size() <= Line::max_inline_entries)
+    line.add_entries(begin, end, indices_are_sorted);
+  else
+    line.add_entries(begin, end, indices_are_sorted, scratch_data.get());
 }
 
 

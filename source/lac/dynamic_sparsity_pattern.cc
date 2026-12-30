@@ -24,22 +24,13 @@
 
 DEAL_II_NAMESPACE_OPEN
 
-
-
-template <typename ForwardIterator>
-void
-DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
-                                          ForwardIterator end,
-                                          const bool      indices_are_sorted,
-                                          ScratchData    &scratch_data)
+namespace
 {
-  const auto n_elements = end - begin;
-  if (n_elements <= 0)
-    return;
-
   // Given some current size, find the next power of 2 (or number of the form
   // 2^{k + 1} + 2^k) not less than size.
-  auto compute_next_size = [](const std::size_t size) {
+  std::size_t
+  compute_next_size(const std::size_t size)
+  {
     std::size_t current_size = 1;
     while (current_size < size)
       {
@@ -52,10 +43,15 @@ DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
           current_size *= 2;
       }
     return current_size;
-  };
+  }
 
-  auto reserve_next_size = [&](const std::size_t       size,
-                               std::vector<size_type> &vec) {
+
+
+  void
+  reserve_next_size(const std::size_t                               size,
+                    const std::size_t                               n_elements,
+                    std::vector<DynamicSparsityPattern::size_type> &vec)
+  {
     if (vec.capacity() >= size)
       return;
 
@@ -72,7 +68,7 @@ DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
     // * n_elements if someone wants to fill a row of a constrained matrix with
     // all 1s).
     std::size_t next_size = 0u;
-    if (entries.size() == 0)
+    if (vec.size() == 0)
       switch (n_elements)
         {
           case 1:
@@ -85,11 +81,271 @@ DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
             next_size = n_elements < 256 ? compute_next_size(2 * n_elements) :
                                            compute_next_size(n_elements);
         }
-    else
-      next_size = compute_next_size(size);
+
+    // In some circumstances we are allocating an empty scratch array - in that
+    // case just use the next size anyway
+    next_size = std::max(next_size, compute_next_size(size));
     Assert(next_size >= size, ExcInternalError());
     vec.reserve(next_size);
-  };
+  }
+} // namespace
+
+
+
+template <typename ForwardIterator>
+void
+DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
+                                          ForwardIterator end,
+                                          const bool      indices_are_sorted)
+{
+  const auto n_elements = end - begin;
+  if (n_elements <= 0)
+    return;
+
+  const size_type stop_size = entries.size() + n_elements;
+
+  reserve_next_size(entries.size() + n_elements, n_elements, entries);
+  if (indices_are_sorted == true && n_elements > 3)
+    {
+      // in debug mode, check whether the
+      // indices really are sorted.
+      if constexpr (running_in_debug_mode())
+        {
+          {
+            ForwardIterator test = begin, test1 = begin;
+            ++test1;
+            for (; test1 != end; ++test, ++test1)
+              Assert(*test1 > *test, ExcInternalError());
+          }
+        }
+
+      if (entries.empty() || entries.back() < *begin)
+        {
+          entries.insert(entries.end(), begin, end);
+          return;
+        }
+
+      // find a possible insertion point for
+      // the first entry. check whether the
+      // first entry is a duplicate before
+      // actually doing something.
+      ForwardIterator                  my_it = begin;
+      size_type                        col   = *my_it;
+      std::vector<size_type>::iterator it =
+        Utilities::lower_bound(entries.begin(), entries.end(), col);
+      while (*it == col)
+        {
+          ++my_it;
+          if (my_it == end)
+            break;
+          col = *my_it;
+          // check the very next entry in the
+          // current array
+          ++it;
+          if (it == entries.end())
+            break;
+          if (*it > col)
+            break;
+          if (*it == col)
+            continue;
+          // ok, it wasn't the very next one, do a
+          // binary search to find the insert point
+          it = Utilities::lower_bound(it, entries.end(), col);
+          if (it == entries.end())
+            break;
+        }
+      // all input entries were duplicates.
+      if (my_it == end)
+        return;
+
+      // resize vector by just inserting the
+      // list
+      const size_type pos1 = it - entries.begin();
+      Assert(pos1 <= entries.size(), ExcInternalError());
+      entries.insert(it, my_it, end);
+      it = entries.begin() + pos1;
+      Assert(entries.size() >= static_cast<size_type>(it - entries.begin()),
+             ExcInternalError());
+
+      // now merge the two lists.
+      std::vector<size_type>::iterator it2 = it + (end - my_it);
+
+      // as long as there are indices both in
+      // the end of the entries list and in the
+      // input list
+      while (my_it != end && it2 != entries.end())
+        {
+          if (*my_it < *it2)
+            *it++ = *my_it++;
+          else if (*my_it == *it2)
+            {
+              *it++ = *it2++;
+              ++my_it;
+            }
+          else
+            *it++ = *it2++;
+        }
+      // in case there are indices left in the
+      // input list
+      while (my_it != end)
+        *it++ = *my_it++;
+
+      // in case there are indices left in the
+      // end of entries
+      while (it2 != entries.end())
+        *it++ = *it2++;
+
+      // resize and return
+      const size_type new_size = it - entries.begin();
+      Assert(new_size <= stop_size, ExcInternalError());
+      entries.resize(new_size);
+      return;
+    }
+
+  // unsorted case or case with too few
+  // elements
+  ForwardIterator my_it = begin;
+
+  // If necessary, increase the size of the
+  // array.
+  if (stop_size > entries.capacity())
+    entries.reserve(stop_size);
+
+  size_type                        col = *my_it;
+  std::vector<size_type>::iterator it, it2;
+  // insert the first element as for one
+  // entry only first check the last
+  // element (or if line is still empty)
+  if ((entries.empty()) || (entries.back() < col))
+    {
+      entries.push_back(col);
+      it = entries.end() - 1;
+    }
+  else
+    {
+      // do a binary search to find the place
+      // where to insert:
+      it2 = Utilities::lower_bound(entries.begin(), entries.end(), col);
+
+      // If this entry is a duplicate, continue
+      // immediately Insert at the right place
+      // in the vector. Vector grows
+      // automatically to fit elements. Always
+      // doubles its size.
+      if (*it2 != col)
+        it = entries.insert(it2, col);
+      else
+        it = it2;
+    }
+
+  ++my_it;
+  // Now try to be smart and insert with
+  // bias in the direction we are
+  // walking. This has the advantage that
+  // for sorted lists, we always search in
+  // the right direction, what should
+  // decrease the work needed in here.
+  for (; my_it != end; ++my_it)
+    {
+      col = *my_it;
+      // need a special insertion command when
+      // we're at the end of the list
+      if (col > entries.back())
+        {
+          entries.push_back(col);
+          it = entries.end() - 1;
+        }
+      // search to the right (preferred search
+      // direction)
+      else if (col > *it)
+        {
+          it2 = Utilities::lower_bound(it++, entries.end(), col);
+          if (*it2 != col)
+            it = entries.insert(it2, col);
+        }
+      // search to the left
+      else if (col < *it)
+        {
+          it2 = Utilities::lower_bound(entries.begin(), it, col);
+          if (*it2 != col)
+            it = entries.insert(it2, col);
+        }
+      // if we're neither larger nor smaller,
+      // then this was a duplicate and we can
+      // just continue.
+    }
+}
+
+
+
+#if 0
+template <typename ForwardIterator>
+void
+DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
+                                          ForwardIterator end,
+                                          const bool      indices_are_sorted)
+{
+  const auto n_elements = end - begin;
+  if (n_elements <= 0)
+    return;
+
+  reserve_next_size(n_elements + entries.size(), n_elements, entries);
+  const auto old_capacity = entries.capacity();
+  if (indices_are_sorted)
+  {
+    auto lower = entries.begin();
+    auto upper = entries.end();
+    for (auto new_it = begin; new_it < end; ++new_it)
+    {
+      const auto it = Utilities::lower_bound(lower, upper, *new_it);
+      if (it == upper)
+      {
+        const auto old_size = entries.size();
+        entries.resize(entries.size() + std::distance(new_it, end));
+        std::copy(new_it, end, entries.begin() + old_size);
+        break;
+      }
+      lower = it + 1;
+      if (*it != *new_it)
+        entries.insert(it, *new_it);
+      upper = entries.end();
+    }
+  }
+  else
+    {
+      auto lower = entries.begin();
+      auto upper = entries.end();
+      for (auto new_it = begin; new_it < end; ++new_it)
+        {
+          auto it = Utilities::lower_bound(lower, upper, *new_it);
+          if (it == upper || *it != *new_it)
+            {
+              entries.insert(it, *new_it);
+              lower = entries.begin();
+              upper = entries.end();
+            }
+        }
+    }
+
+  Assert(old_capacity == entries.capacity(), ExcInternalError());
+  Assert(std::is_sorted(entries.begin(), entries.end()), ExcInternalError());
+  Assert(std::adjacent_find(entries.begin(), entries.end()) == entries.end(),
+         ExcInternalError());
+}
+#endif
+
+
+
+template <typename ForwardIterator>
+void
+DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
+                                          ForwardIterator end,
+                                          const bool      indices_are_sorted,
+                                          ScratchData    &scratch_data)
+{
+  const auto n_elements = end - begin;
+  if (n_elements <= 0)
+    return;
 
   if (indices_are_sorted)
     {
@@ -97,7 +353,9 @@ DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
       Assert(std::adjacent_find(begin, end) == end, ExcInternalError());
 
       std::vector<size_type> &scratch_indices = scratch_data.indices;
-      reserve_next_size(n_elements + entries.size(), scratch_indices);
+      reserve_next_size(n_elements + entries.size(),
+                        n_elements,
+                        scratch_indices);
       scratch_indices.resize(n_elements + entries.size());
       scratch_indices.erase(std::set_union(begin,
                                            end,
@@ -109,7 +367,7 @@ DynamicSparsityPattern::Line::add_entries(ForwardIterator begin,
     }
   else
     {
-      reserve_next_size(n_elements + entries.size(), entries);
+      reserve_next_size(n_elements + entries.size(), n_elements, entries);
 
       auto lower = entries.begin();
       auto upper = entries.end();
@@ -595,19 +853,37 @@ DynamicSparsityPattern::column_index(
 }
 
 
-
+#ifndef DOXYGEN
 // explicit instantiations
+template void
+DynamicSparsityPattern::Line::add_entries(size_type *, size_type *, const bool);
 template void
 DynamicSparsityPattern::Line::add_entries(size_type *,
                                           size_type *,
                                           const bool,
                                           ScratchData &);
+
+template void
+DynamicSparsityPattern::Line::add_entries(const size_type *,
+                                          const size_type *,
+                                          const bool);
 template void
 DynamicSparsityPattern::Line::add_entries(const size_type *,
                                           const size_type *,
                                           const bool,
                                           ScratchData &);
-#ifndef DEAL_II_VECTOR_ITERATOR_IS_POINTER
+
+#  ifndef DEAL_II_VECTOR_ITERATOR_IS_POINTER
+template void
+DynamicSparsityPattern::Line::add_entries(std::vector<size_type>::iterator,
+                                          std::vector<size_type>::iterator,
+                                          const bool);
+template void
+DynamicSparsityPattern::Line::add_entries(
+  std::vector<size_type>::const_iterator,
+  std::vector<size_type>::const_iterator,
+  const bool);
+
 template void
 DynamicSparsityPattern::Line::add_entries(std::vector<size_type>::iterator,
                                           std::vector<size_type>::iterator,
@@ -619,32 +895,33 @@ DynamicSparsityPattern::Line::add_entries(
   std::vector<size_type>::const_iterator,
   const bool,
   ScratchData &);
+#  endif
+
+template void
+DynamicSparsityPattern::compute_mmult_pattern(const DynamicSparsityPattern &,
+                                              const DynamicSparsityPattern &);
+template void
+DynamicSparsityPattern::compute_mmult_pattern(const DynamicSparsityPattern &,
+                                              const SparsityPattern &);
+template void
+DynamicSparsityPattern::compute_mmult_pattern(const SparsityPattern &,
+                                              const DynamicSparsityPattern &);
+template void
+DynamicSparsityPattern::compute_mmult_pattern(const SparsityPattern &,
+                                              const SparsityPattern &);
+
+template void
+DynamicSparsityPattern::compute_Tmmult_pattern(const SparsityPattern &,
+                                               const SparsityPattern &);
+template void
+DynamicSparsityPattern::compute_Tmmult_pattern(const DynamicSparsityPattern &,
+                                               const SparsityPattern &);
+template void
+DynamicSparsityPattern::compute_Tmmult_pattern(const SparsityPattern &,
+                                               const DynamicSparsityPattern &);
+template void
+DynamicSparsityPattern::compute_Tmmult_pattern(const DynamicSparsityPattern &,
+                                               const DynamicSparsityPattern &);
+
 #endif
-
-template void
-DynamicSparsityPattern::compute_mmult_pattern(const DynamicSparsityPattern &,
-                                              const DynamicSparsityPattern &);
-template void
-DynamicSparsityPattern::compute_mmult_pattern(const DynamicSparsityPattern &,
-                                              const SparsityPattern &);
-template void
-DynamicSparsityPattern::compute_mmult_pattern(const SparsityPattern &,
-                                              const DynamicSparsityPattern &);
-template void
-DynamicSparsityPattern::compute_mmult_pattern(const SparsityPattern &,
-                                              const SparsityPattern &);
-
-template void
-DynamicSparsityPattern::compute_Tmmult_pattern(const SparsityPattern &,
-                                               const SparsityPattern &);
-template void
-DynamicSparsityPattern::compute_Tmmult_pattern(const DynamicSparsityPattern &,
-                                               const SparsityPattern &);
-template void
-DynamicSparsityPattern::compute_Tmmult_pattern(const SparsityPattern &,
-                                               const DynamicSparsityPattern &);
-template void
-DynamicSparsityPattern::compute_Tmmult_pattern(const DynamicSparsityPattern &,
-                                               const DynamicSparsityPattern &);
-
 DEAL_II_NAMESPACE_CLOSE
