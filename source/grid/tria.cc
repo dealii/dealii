@@ -4037,30 +4037,86 @@ namespace internal
       process_subcelldata(
         const ArrayOfArrays                    &crs,
         TriaObjects                            &obj,
-        const std::vector<CellData<structdim>> &boundary_objects_in,
+        const std::vector<CellData<structdim>> &boundary_objects,
         const std::vector<Point<spacedim>>     &vertex_locations)
       {
         AssertDimension(obj.structdim, structdim);
 
-        if (boundary_objects_in.empty())
+        if (boundary_objects.empty())
           return; // empty subcelldata -> nothing to do
 
-        // pre-sort subcelldata
-        auto boundary_objects = boundary_objects_in;
+        // Use another bucket sort. We could generalize bucket_sort() but it is
+        // a bit simpler to just inline the variant we need here (and we can
+        // re-use bucket information later when we read the CRS)
+        std::vector<unsigned int> bucket_starts(vertex_locations.size() + 1,
+                                                0u);
+        for (const auto &boundary_object : boundary_objects)
+          {
+            const auto &vertices = boundary_object.vertices;
+            Assert(vertices.size() > 0, ExcInternalError());
+            const auto first_vertex =
+              *std::min_element(vertices.begin(), vertices.end());
+            AssertIndexRange(first_vertex, vertex_locations.size());
+            ++bucket_starts[first_vertex + 1];
+          }
+        std::partial_sum(bucket_starts.begin(),
+                         bucket_starts.end(),
+                         bucket_starts.begin());
 
-        // ... sort vertices
-        for (auto &boundary_object : boundary_objects)
-          std::sort(boundary_object.vertices.begin(),
-                    boundary_object.vertices.end());
+        std::vector<CellData<structdim>> sorted_boundary_objects(
+          boundary_objects.size());
+        {
+          std::vector<unsigned int> next_position(bucket_starts.begin(),
+                                                  bucket_starts.end() - 1);
+          for (const auto &boundary_object : boundary_objects)
+            {
+              auto copy = boundary_object;
+              std::sort(copy.vertices.begin(), copy.vertices.end());
+              Assert(std::adjacent_find(copy.vertices.begin(),
+                                        copy.vertices.end()) ==
+                       copy.vertices.end(),
+                     ExcMessage("The provided subcell data contains an object "
+                                "with repeated vertices, e.g., a line with two "
+                                "identical vertices. A subcell object must not "
+                                "have repeated vertices."));
+              sorted_boundary_objects[next_position[copy.vertices[0]]++] =
+                std::move(copy);
+            }
+        }
 
-        // ... sort cells
-        std::sort(boundary_objects.begin(),
-                  boundary_objects.end(),
-                  [](const auto &a, const auto &b) {
-                    return a.vertices < b.vertices;
-                  });
+        for (unsigned int b = 0; b < bucket_starts.size() - 1; ++b)
+          if (bucket_starts[b + 1] - bucket_starts[b] > 1)
+            {
+              auto begin_bucket =
+                sorted_boundary_objects.begin() + bucket_starts[b];
+              auto end_bucket =
+                sorted_boundary_objects.begin() + bucket_starts[b + 1];
+              Assert(begin_bucket <= sorted_boundary_objects.end(),
+                     ExcInternalError());
+              Assert(end_bucket <= sorted_boundary_objects.end(),
+                     ExcInternalError());
+              std::sort(begin_bucket,
+                        end_bucket,
+                        [](const auto &a, const auto &b) {
+                          return a.vertices < b.vertices;
+                        });
+            }
 
-        [[maybe_unused]] unsigned int counter = 0;
+        if constexpr (running_in_debug_mode())
+          {
+            const auto it =
+              std::adjacent_find(sorted_boundary_objects.begin(),
+                                 sorted_boundary_objects.end(),
+                                 [](const auto &a, const auto &b) {
+                                   return a.vertices == b.vertices;
+                                 });
+            if (it != sorted_boundary_objects.end())
+              Assert(it->boundary_id == (it + 1)->boundary_id &&
+                       it->manifold_id == (it + 1)->manifold_id,
+                     ExcMessage("The provided subcell data contains at least "
+                                "two objects which have the same vertices but "
+                                "different boundary or manifold ids."));
+          }
 
         std_cxx26::inplace_vector<unsigned int,
                                   ReferenceCells::max_n_vertices<structdim>()>
@@ -4092,20 +4148,21 @@ namespace internal
                           std::next(it));
 
             // is subcelldata provided? -> binary search
+            const auto begin_bucket =
+              sorted_boundary_objects.begin() + bucket_starts[key[0]];
+            const auto end_bucket =
+              sorted_boundary_objects.begin() + bucket_starts[key[0] + 1];
             const auto subcell_object =
-              std::lower_bound(boundary_objects.begin(),
-                               boundary_objects.end(),
+              std::lower_bound(begin_bucket,
+                               end_bucket,
                                key,
                                [&](const auto &cell, const auto &key) {
                                  return cell.vertices < key;
                                });
 
             // no subcelldata provided for this object
-            if (subcell_object == boundary_objects.end() ||
-                subcell_object->vertices != key)
+            if (subcell_object == end_bucket || subcell_object->vertices != key)
               continue;
-
-            ++counter;
 
             // set manifold id
             manifold_id = subcell_object->manifold_id;
@@ -4144,10 +4201,6 @@ namespace internal
                 boundary_id = subcell_object->boundary_id;
               }
           }
-
-        // make sure that all subcelldata entries have been processed
-        // TODO: this is not guaranteed, why?
-        // AssertDimension(counter, boundary_objects_in.size());
       }
 
 
