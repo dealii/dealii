@@ -1,0 +1,8 @@
+Fixed: Particles::ParticleHandler::sort_particles_into_subdomains_and_cells()
+could delete particles that were still inside the domain in meshes with
+strongly sheared or distorted cells, because the vertex closest to a particle
+does not necessarily belong to the cell the particle is in. The function now
+also checks all cells whose bounding box contains the particle before
+declaring it lost.
+<br>
+(Bruno Blais, 2026/12/27)
