@@ -1,0 +1,15 @@
+
+DEAL::not flagged:
+DEAL::  refine_flag_set() = 0, refine_choice() = 0, future_refinement_choice() = None
+DEAL::set_refine_flag():
+DEAL::  refine_flag_set() = 7, refine_choice() = 1, future_refinement_choice() = Cut68
+DEAL::  after refinement: refinement_case() = 1, refinement_choice() = Cut68, n_children() = 8
+DEAL::set_refine_choice(1):
+DEAL::  refine_flag_set() = 7, refine_choice() = 1, future_refinement_choice() = Cut68
+DEAL::  after refinement: refinement_case() = 1, refinement_choice() = Cut68, n_children() = 8
+DEAL::set_refine_choice(2):
+DEAL::  refine_flag_set() = 7, refine_choice() = 2, future_refinement_choice() = Cut57
+DEAL::  after refinement: refinement_case() = 2, refinement_choice() = Cut57, n_children() = 8
+DEAL::set_refine_choice(3):
+DEAL::  refine_flag_set() = 7, refine_choice() = 3, future_refinement_choice() = Cut49
+DEAL::  after refinement: refinement_case() = 3, refinement_choice() = Cut49, n_children() = 8
