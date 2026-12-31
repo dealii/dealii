@@ -2462,7 +2462,7 @@
  *     translated into an appropriate code understandable by the underlying
  *     library. It is worthwhile pointing out that a user callback throwing
  *     a "recoverable" exception does not actually guarantee that the
- *     underlying library can actually recover: For example, KINSOL will
+ *     underlying library can in fact recover: For example, KINSOL will
  *     eventually give up if for several shorter and shorter step lengths
  *     the residual computation throws a "recoverable" exception, and
  *     the nonlinear solver will then return to user space with an error
