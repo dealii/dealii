@@ -6043,7 +6043,9 @@ TriaAccessor<structdim, dim, spacedim>::set_user_index(
   const unsigned int p) const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
-  this->objects().user_index(this->present_index) = p;
+  auto &index = this->objects().user_index(this->present_index);
+  index       = p;
+  AssertIntegerConversion(index, p);
 }
 
 
@@ -6063,7 +6065,9 @@ inline unsigned int
 TriaAccessor<structdim, dim, spacedim>::user_index() const
 {
   Assert(this->used(), TriaAccessorExceptions::ExcCellNotUsed());
-  return this->objects().user_index(this->present_index);
+  const auto index = this->objects().user_index(this->present_index);
+  AssertIntegerConversion(index, static_cast<unsigned int>(index));
+  return static_cast<unsigned int>(index);
 }
 
 

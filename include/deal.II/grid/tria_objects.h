@@ -19,6 +19,9 @@
 #include <deal.II/base/exceptions.h>
 #include <deal.II/base/geometry_info.h>
 
+#include <boost/serialization/array_wrapper.hpp>
+
+#include <cstdint>
 #include <vector>
 
 DEAL_II_NAMESPACE_OPEN
@@ -198,34 +201,15 @@ namespace internal
        * We use this union to store boundary and material data. Because only
        * one out of these two is actually needed here, we use an union.
        */
-      struct BoundaryOrMaterialId
+      union BoundaryOrMaterialId
       {
-        union
-        {
-          types::boundary_id boundary_id;
-          types::material_id material_id;
-        };
-
-
         /**
          * Default constructor.
          */
         BoundaryOrMaterialId();
 
-        /**
-         * Return the size of objects of this kind.
-         */
-        static std::size_t
-        memory_consumption();
-
-        /**
-         * Read or write the data of this object to or from a stream for the
-         * purpose of serialization using the [BOOST serialization
-         * library](https://www.boost.org/doc/libs/1_74_0/libs/serialization/doc/index.html).
-         */
-        template <class Archive>
-        void
-        serialize(Archive &ar, const unsigned int version);
+        types::boundary_id boundary_id;
+        types::material_id material_id;
       };
 
       /**
@@ -304,13 +288,13 @@ namespace internal
       /**
        * Access to user indices.
        */
-      unsigned int &
+      std::uintptr_t &
       user_index(const unsigned int i);
 
       /**
        * Read-only access to user pointers.
        */
-      unsigned int
+      std::uintptr_t
       user_index(const unsigned int i) const;
 
       /**
@@ -375,34 +359,14 @@ namespace internal
       /**
        * The data type storing user pointers or user indices.
        */
-      struct UserData
+      union UserData
       {
-        union
-        {
-          /// The entry used as user
-          /// pointer.
-          void *p;
-          /// The entry used as user
-          /// index.
-          unsigned int i;
-        };
-
-        /**
-         * Default constructor.
-         */
-        UserData()
-        {
-          p = nullptr;
-        }
-
-        /**
-         * Write the data of this object to a stream for the purpose of
-         * serialization using the [BOOST serialization
-         * library](https://www.boost.org/doc/libs/1_74_0/libs/serialization/doc/index.html).
-         */
-        template <class Archive>
-        void
-        serialize(Archive &ar, const unsigned int version);
+        /// The entry used as user
+        /// pointer.
+        void *p;
+        /// The entry used as user
+        /// index.
+        std::uintptr_t i;
       };
 
       /**
@@ -500,38 +464,9 @@ namespace internal
 
 
     inline TriaObjects::BoundaryOrMaterialId::BoundaryOrMaterialId()
-    {
-      material_id = numbers::invalid_material_id;
-    }
+      : material_id(numbers::invalid_material_id)
+    {}
 
-
-
-    inline std::size_t
-    TriaObjects::BoundaryOrMaterialId::memory_consumption()
-    {
-      return sizeof(BoundaryOrMaterialId);
-    }
-
-
-
-    template <class Archive>
-    void
-    TriaObjects::BoundaryOrMaterialId::serialize(Archive &ar,
-                                                 const unsigned int /*version*/)
-    {
-      // serialize this
-      // structure by
-      // writing and
-      // reading the larger
-      // of the two values,
-      // in order to make
-      // sure we get all
-      // bits
-      if (sizeof(material_id) > sizeof(boundary_id))
-        ar & material_id;
-      else
-        ar & boundary_id;
-    }
 
 
     inline void *&
@@ -558,7 +493,7 @@ namespace internal
     }
 
 
-    inline unsigned int &
+    inline std::uintptr_t &
     TriaObjects::user_index(const unsigned int i)
     {
       Assert(user_data_type == data_unknown || user_data_type == data_index,
@@ -574,7 +509,7 @@ namespace internal
     TriaObjects::clear_user_data(const unsigned int i)
     {
       AssertIndexRange(i, user_data.size());
-      user_data[i].i = 0;
+      user_data[i] = UserData{};
     }
 
 
@@ -602,7 +537,7 @@ namespace internal
     {}
 
 
-    inline unsigned int
+    inline std::uintptr_t
     TriaObjects::user_index(const unsigned int i) const
     {
       Assert(user_data_type == data_unknown || user_data_type == data_index,
@@ -619,7 +554,7 @@ namespace internal
     {
       user_data_type = data_unknown;
       for (auto &data : user_data)
-        data.p = nullptr;
+        data = UserData{};
     }
 
 
@@ -627,15 +562,6 @@ namespace internal
     TriaObjects::clear_user_flags()
     {
       user_flags.assign(user_flags.size(), false);
-    }
-
-
-    template <class Archive>
-    void
-    TriaObjects::UserData::serialize(Archive &ar, const unsigned int)
-    {
-      // serialize this as an integer
-      ar & i;
     }
 
 
@@ -651,10 +577,33 @@ namespace internal
       ar & refinement_cases;
       ar & used;
       ar & user_flags;
-      ar & boundary_or_material_id;
       ar & manifold_id;
       ar & next_free_single & next_free_pair & reverse_order_next_free_single;
-      ar & user_data & user_data_type;
+
+      // It is much more efficient to serialize boundary_or_material_id and
+      // user_data as vectors of integers than to implement bespoke serialize()
+      // member functions for either union
+      AssertDimension(user_data.size(), boundary_or_material_id.size());
+      std::size_t size = boundary_or_material_id.size();
+      ar & size;
+      boundary_or_material_id.resize(size);
+      user_data.resize(size);
+      if (size > 0)
+        {
+          static_assert(sizeof(boundary_or_material_id[0]) ==
+                        sizeof(boundary_or_material_id[0].boundary_id));
+          boost::serialization::array_wrapper<types::boundary_id>
+            boundary_or_material_id_wrapper(
+              &boundary_or_material_id[0].boundary_id, size);
+          ar & boundary_or_material_id_wrapper;
+
+          static_assert(sizeof(user_data[0]) == sizeof(user_data[0].i));
+          boost::serialization::array_wrapper<std::uintptr_t> user_data_wrapper(
+            &user_data[0].i, size);
+          ar & user_data_wrapper;
+        }
+
+      ar & user_data_type;
     }
 
 
