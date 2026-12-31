@@ -16,7 +16,6 @@
 
 #include <deal.II/base/config.h>
 
-#include <deal.II/base/geometry_info.h>
 #include <deal.II/base/point.h>
 #include <deal.II/base/polynomial.h>
 #include <deal.II/base/polynomial_space.h>
@@ -43,9 +42,8 @@ DEAL_II_NAMESPACE_OPEN
  *
  * The $BR_1$ bubble functions are defined to have magnitude 1 at the center
  * of face $e_i$ and direction $\mathbf{n}_i$ normal to face $e_i$, and
- * magnitude 0 on all other vertices and faces. Ordering is consistent with
- * the face numbering in GeometryInfo. The vector $\mathbf{n}_i$ points in
- * the positive axis direction and not necessarily normal to the element for
+ * magnitude 0 on all other vertices and faces. The vector $\mathbf{n}_i$ points
+ * in the positive axis direction and not necessarily normal to the element for
  * consistent orientation across edges.
  *<dl>
  *   <dt> 2d bubble functions (in order)

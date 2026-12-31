@@ -17,7 +17,6 @@
 
 #include <deal.II/base/array_view.h>
 #include <deal.II/base/exceptions.h>
-#include <deal.II/base/geometry_info.h>
 
 #include <boost/serialization/array_wrapper.hpp>
 

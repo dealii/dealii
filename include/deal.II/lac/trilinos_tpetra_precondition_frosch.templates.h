@@ -483,7 +483,7 @@ namespace LinearAlgebra
                 this->parameter_list.get("Dimension", 2);
               AssertThrow(
                 dof_handler.get_fe().n_dofs_per_cell() ==
-                  (GeometryInfo<dim>::vertices_per_cell *
+                  (dof_handler.get_fe().reference_cell().n_vertices() *
                    dof_handler.get_fe().n_dofs_per_vertex()),
                 ExcMessage(
                   "Currently, the deal.II - FROSch interface for two-level "

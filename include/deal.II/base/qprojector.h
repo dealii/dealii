@@ -176,7 +176,7 @@ public:
    *
    * As integration using this quadrature formula now only extends over a
    * fraction of the cell, the weights of the resulting object are divided by
-   * GeometryInfo<dim>::children_per_cell.
+   * the number of isotropic children per cell.
    *
    * @warning This function is only implemented for hypercube elements.
    */

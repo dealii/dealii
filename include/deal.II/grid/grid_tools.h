@@ -3104,11 +3104,11 @@ namespace GridTools
   double
   cell_measure(
     const std::vector<Point<dim>> &all_vertices,
-    const unsigned int (&indices)[GeometryInfo<dim>::vertices_per_cell])
+    const unsigned int (&indices)[ReferenceCells::max_n_vertices<dim>()])
   {
     // We forward call to the ArrayView version:
     const ArrayView<const unsigned int> view(
-      indices, GeometryInfo<dim>::vertices_per_cell);
+      indices, ReferenceCells::max_n_vertices<dim>());
     return cell_measure(all_vertices, view);
   }
 

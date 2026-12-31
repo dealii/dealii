@@ -15,7 +15,7 @@
 
 #include <deal.II/base/config.h>
 
-#include <deal.II/base/geometry_info.h>
+#include <deal.II/grid/reference_cell.h>
 
 #ifdef DEAL_II_WITH_P4EST
 
@@ -588,7 +588,7 @@ namespace internal
     init_quadrant_children(
       const typename types<dim>::quadrant &p4est_cell,
       typename types<dim>::quadrant (
-        &p4est_children)[dealii::GeometryInfo<dim>::max_children_per_cell]);
+        &p4est_children)[ReferenceCells::get_hypercube<dim>().n_vertices()]);
 
 
 

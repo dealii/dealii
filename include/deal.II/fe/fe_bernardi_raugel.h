@@ -15,7 +15,6 @@
 
 #include <deal.II/base/config.h>
 
-#include <deal.II/base/geometry_info.h>
 #include <deal.II/base/polynomial.h>
 #include <deal.II/base/polynomials_bernardi_raugel.h>
 #include <deal.II/base/tensor_product_polynomials.h>
@@ -49,9 +48,9 @@ DEAL_II_NAMESPACE_OPEN
  *
  * The BR1 element has <i>dim</i> degrees of freedom on each vertex and 1 on
  * each face. The shape functions are ordered by the $(Q_1)^d$ shape functions
- * supported on each vertex, increasing according to vertex ordering on the
- * element in GeometryInfo, then the bubble functions follow in the ordering
- * given in PolynomialsBernardiRaugel.
+ * supported on each vertex, increasing according to ReferenceCell vertex
+ * ordering, then the bubble functions follow in the ordering given in
+ * PolynomialsBernardiRaugel.
  *
  * This element only has 1 degree (degree $p=1$) because it yields an LBB stable
  * pair BR1-P0 for Stokes problems which is lower degree than the Taylor-Hood

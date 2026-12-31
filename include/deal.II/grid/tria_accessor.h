@@ -807,7 +807,7 @@ public:
   /**
    * Return the global index of i-th vertex of the current object. The
    * convention regarding the numbering of vertices is laid down in the
-   * documentation of the GeometryInfo class.
+   * documentation of ReferenceCell.
    *
    * Note that the returned value is only the index of the geometrical vertex.
    * It has nothing to do with possible degrees of freedom associated with it.
@@ -916,10 +916,8 @@ public:
   /**
    * Return whether the face with index @p face has its normal pointing in the
    * standard direction (@p true) or whether it is the opposite (@p false).
-   * Which is the standard direction is documented with the GeometryInfo
-   * class. In 1d and 2d, this is always @p true, but in 3d it may be
-   * different, see the respective discussion in the documentation of the
-   * GeometryInfo class.
+   * For more information see
+   * @ref reordering "the documentation on orientation".
    *
    * This function is really only for internal use in the library unless you
    * absolutely know what this is all about.
@@ -929,9 +927,8 @@ public:
 
   /**
    * Return whether the face with index @p face is rotated by 180 degrees (@p
-   * true) or not (@p false). In 1d and 2d, this is always @p false, but in
-   * 3d it may be different, see the respective discussion in the
-   * documentation of the GeometryInfo class.
+   * true) or not (@p false). For more information see
+   * @ref reordering "the documentation on orientation".
    *
    * This function is really only for internal use in the library unless you
    * absolutely know what this is all about.
@@ -941,9 +938,8 @@ public:
 
   /**
    * Return whether the face with index @p face is rotated by 90 degrees (@p
-   * true) or not (@p false). In 1d and 2d, this is always @p false, but in
-   * 3d it may be different, see the respective discussion in the
-   * documentation of the GeometryInfo class.
+   * true) or not (@p false). For more information see
+   * @ref reordering "the documentation on orientation".
    *
    * This function is really only for internal use in the library unless you
    * absolutely know what this is all about.
@@ -1507,7 +1503,7 @@ public:
 
   /**
    * Length of an object in the direction of the given axis, specified in the
-   * local coordinate system. See the documentation of GeometryInfo for the
+   * local coordinate system. See the documentation of ReferenceCell for the
    * meaning and enumeration of the local axes.
    *
    * Note that the "length" of an object can be interpreted in a variety of
@@ -2061,7 +2057,7 @@ public:
 
   /**
    * Length of an object in the direction of the given axis, specified in the
-   * local coordinate system. See the documentation of GeometryInfo for the
+   * local coordinate system. See the documentation of ReferenceCell for the
    * meaning and enumeration of the local axes.
    *
    * This function always returns zero.
