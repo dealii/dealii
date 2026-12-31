@@ -76,7 +76,7 @@ DoFToolsEx::transfer(const DoFHandler<dim> &source_dof,
     {
       if (cell->level() == source2target[cell]->level())
         {
-          // cell has not been coarsend, but possibly been refined
+          // cell has not been coarsened, but possibly been refined
           cell->get_dof_values(source_vector, local_dofs);
           source2target[cell]->set_dof_values_by_interpolation(local_dofs,
                                                                target_vector);
