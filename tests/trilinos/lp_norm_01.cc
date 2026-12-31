@@ -29,11 +29,10 @@
 void
 test()
 {
-  const unsigned int n           = 100;
+  const unsigned int n = 100;
   const unsigned int n_processes =
     Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
-  const unsigned int rank =
-    Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
+  const unsigned int rank = Utilities::MPI::this_mpi_process(MPI_COMM_WORLD);
 
   IndexSet locally_owned(n);
   for (unsigned int i = rank; i < n; i += n_processes)
