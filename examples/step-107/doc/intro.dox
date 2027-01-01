@@ -1,0 +1,337 @@
+<i> This program was contributed by Oreste Marquis (Polytechnique Montréal),
+Bruno Blais (Polytechnique Montréal), and Matthias Maier (Texas A&M).
+It is based on the article "A discontinuous Petrov-Galerkin finite-element
+framework for the simulation of microwave-heated flows" by O. Marquis, M. Maier
+and B. Blais, Computer Methods in Applied Mechanics and Engineering 465 (2027)
+119693 @cite marquis2027.
+Bruno Blais acknowledges funding from the Natural Sciences and Engineering
+Research Council of Canada (NSERC) through Discovery Grant RGPIN-2020-04510,
+the Canada Research Chair (Level 2) in Computer-Assisted Design and Scale-Up
+of Alternative Energy Vectors for Sustainable Chemical Processes
+(CRC-2022-00340) under the Multiphysics Multiphase Intensification
+Automatization Workbench (MMIAOW), as well as computational resources
+provided by the Digital Alliance of Canada.</i>
+
+<a name="step_107-Intro"></a>
+<h1>Introduction</h1>
+
+As a follow up to step-100, where we solved the indefinite Helmholtz equation in
+2D with the Discontinuous Petrov-Galerkin (DPG) method, here we will consider its
+natural big sister: the time-harmonic Maxwell equations in 3D. These equations
+describe how electromagnetic waves propagate, reflect and get absorbed, and they are
+used to design antennas, optical devices and, closer to this tutorial, microwave
+ovens. The formulation and the test case that we present are the ones of the article
+by O. Marquis, M. Maier and B. Blais @cite marquis2027, in which the DPG method is
+used to simulate microwave-heated flows. The implementation is a simplified version
+of the solver described in that article, which is part of the open-source software
+Lethe @cite alphonius2026.
+
+From a numerical perspective, the time-harmonic Maxwell equations come with the same
+difficulties as the Helmholtz equation: the solution oscillates and the operator is
+indefinite, which is a bad combination for iterative solvers. The remedy is also the
+same. Since the DPG method minimizes a residual, it always yields a Hermitian
+positive definite system that we can solve with the conjugate gradient (CG) method.
+However, going from 2D to 3D brings a new challenge, which is the size of the
+problem. To deal with it, this tutorial adds two ingredients to the recipe of
+step-100. The first one is adaptive mesh refinement. At the end of step-100, we
+mentioned that the residual $\Psi^r$ could be reconstructed to build an error
+estimator, and this is exactly what we will do here. The second one is parallelism,
+for which we will rely on the distributed meshes and linear algebra presented in
+step-40.
+
+In what follows, we assume that the reader is familiar with step-100, in which we
+explain the key elements of the DPG method, and we will focus on what changes for the
+Maxwell equations. For readers who want to learn more about the mathematics and the
+history of the method, the review by L. Demkowicz and J. Gopalakrishnan
+@cite demkowicz2025 is an excellent starting point.
+
+
+<h3>The time-harmonic Maxwell equations</h3>
+
+We consider electric and magnetic fields that are time-harmonic with angular
+frequency $\omega$, i.e., that take the form $\mathbf{E}(\mathbf{x})e^{-i\omega t}$
+and $\mathbf{H}(\mathbf{x})e^{-i\omega t}$. Just like we did for the linear acoustic
+equations in step-100, we can substitute this ansatz into the time-dependent
+equations and divide out the common factor $e^{-i\omega t}$. In dimensionless form,
+we obtain the following frequency-domain system of equations:
+@f{align*}{
+  \nabla \times \mathbf{E} - i\omega\mu_r \mathbf{H} &= 0,
+  \quad \text{in } \Omega \qquad \text{(Faraday's law)}, \\
+  \nabla \times \mathbf{H} + i\omega\varepsilon_r \mathbf{E} &= \mathbf{J},
+  \quad \text{in } \Omega \qquad \text{(Ampère's law)}.
+@f}
+Here, $\mu_r$ and $\varepsilon_r$ denote the relative magnetic permeability and
+electric permittivity of the material, and $\mathbf{J}$ is an imposed current
+density. Note that all the lengths are scaled by a reference length $L$, so that the
+dimensionless frequency reads $\omega = \omega_\text{phys} L/c$, where $c$ is the
+speed of light in vacuum. Also note that both material properties can be complex
+numbers. In particular, the imaginary part of $\varepsilon_r$ represents the energy
+that is absorbed by the material, which is what heats your food in a microwave oven.
+
+Similarly to what we observed for the Helmholtz equation, this first-order system
+does not look indefinite at first glance. However, by isolating $\mathbf{H}$ from
+Faraday's law and substituting it into Ampère's law, we recover the classical
+second-order form:
+@f{align*}{
+  \nabla \times \left( \mu_r^{-1} \nabla \times \mathbf{E} \right)
+  - \omega^2 \varepsilon_r \mathbf{E} = i\omega \mathbf{J},
+@f}
+where we recognize the "bad sign" in front of the zeroth-order term.
+
+Regarding the boundary conditions, we will only consider the case where the
+tangential part of the electric field is known:
+@f{align*}{
+  \mathbf{n} \times \mathbf{E} = \mathbf{n} \times \mathbf{E}_D,
+  \quad \text{on } \partial\Omega.
+@f}
+Choosing $\mathbf{E}_D = 0$ represents a perfectly conducting wall, such as the
+metallic walls of an oven, while a nonzero value represents a port through which a
+wave enters the domain.
+
+
+<h3>The DPG method for the Maxwell equations</h3>
+
+<h4>Ultraweak formulation</h4>
+
+As in step-100, we use the ultraweak formulation, which is obtained by relaxing both
+equations of the first-order system independently. To do so, we multiply Ampère's law
+by a test function $\mathbf{F}$, Faraday's law by a test function $\mathbf{I}$, and we
+integrate by parts on each cell $K$ of the mesh. Because the test functions are broken
+between the cells, this leaves interface terms that do not cancel, and we thus need to
+introduce the interface unknowns $\hat{\mathbf{E}}$ and $\hat{\mathbf{H}}$ that live on
+the mesh skeleton $\partial\Omega_h$. The resulting problem reads:
+@f{align*}{
+  \text{Find } & \mathbf{E}, \mathbf{H} \in (L^2(\Omega_h))^3 \text{ and }
+  \mathbf{n}\times\hat{\mathbf{E}}, \mathbf{n}\times\hat{\mathbf{H}} \in
+  H^{-1/2}(\text{div}, \partial\Omega_h) \text{ so that} \\
+  & (\nabla \times \mathbf{F}, \mathbf{H})_{\Omega_h}
+  + (\mathbf{F}, i\omega\varepsilon_r \mathbf{E})_{\Omega_h}
+  + \langle \mathbf{F}, \mathbf{n} \times \hat{\mathbf{H}}
+    \rangle_{\partial\Omega_h}
+  = (\mathbf{F}, \mathbf{J})_{\Omega_h},
+  \quad \forall \mathbf{F} \in H(\text{curl}, K), \\
+  & (\nabla \times \mathbf{I}, \mathbf{E})_{\Omega_h}
+  - (\mathbf{I}, i\omega\mu_r \mathbf{H})_{\Omega_h}
+  + \langle \mathbf{I}, \mathbf{n} \times \hat{\mathbf{E}}
+    \rangle_{\partial\Omega_h}
+  = 0,
+  \quad \forall \mathbf{I} \in H(\text{curl}, K).
+@f}
+We recall that our inner products are sesquilinear and that the conjugate is applied
+to the first argument, i.e., $(a,b) = \int \overline{a} b$. Notice how symmetric this
+formulation is compared to the one of the Helmholtz equation. Here, both test
+functions live in the same space $H(\text{curl}, K)$, both interior unknowns live in
+$(L^2)^3$, and both skeleton unknowns are tangential traces. We will take advantage of
+this in the implementation. For the proof that breaking the test space leads to a
+well-posed problem, and for a rigorous definition of the trace spaces in the Maxwell
+case, we refer to the work of C. Carstensen, L. Demkowicz and J. Gopalakrishnan
+@cite carstensen2016.
+
+<h4>Polynomial spaces</h4>
+
+To discretize this problem, we pick the elements from the exact sequence presented in
+step-100. The interior unknowns $\mathbf{E}$ and $\mathbf{H}$ use three copies of the
+FE_DGQ element of degree $p$, while the test functions $\mathbf{F}$ and $\mathbf{I}$
+use the FE_Nedelec element of degree $p + \Delta p$.
+
+The choice is less obvious for the skeleton unknowns. In step-100, we were able to use
+FE_FaceQ and FE_TraceQ, two elements that only have degrees of freedom on the faces of
+the cells. Unfortunately, deal.II does not have such an element for the tangential
+trace of $H(\text{curl})$. We will therefore use the standard FE_Nedelec element of
+degree $p$ and simply ignore its degrees of freedom that are located inside the cells.
+Indeed, the corresponding shape functions have no tangential trace on the faces, so
+they do not contribute to any term of the formulation. In practice, this means that we
+leave them out of the local matrices and that we constrain them to zero in the global
+system. The nice thing about this trick is that we can use everything that FE_Nedelec
+already provides, including the hanging-node constraints that we need for adaptive
+refinement.
+
+<h4>Test norm and Gram matrix</h4>
+
+We can also directly define the adjoint graph norm that will be used to build the Gram
+matrix and control the residual. By grouping the terms of the ultraweak formulation
+that multiply $\mathbf{E}$ and the ones that multiply $\mathbf{H}$, we get:
+@f{align*}{
+  \|(\mathbf{F}, \mathbf{I})\|_V^2 :=
+  \| \nabla \times \mathbf{I} + \overline{i\omega\varepsilon_r}\,
+     \mathbf{F} \|^2
+  + \| \nabla \times \mathbf{F} - \overline{i\omega\mu_r}\,
+     \mathbf{I} \|^2
+  + \|\mathbf{F}\|^2 + \|\mathbf{I}\|^2,
+@f}
+where, as in step-100, we set the scaling parameter $\beta$ of the last two terms to
+one. Expanding the corresponding inner product gives us the four blocks of
+the Gram matrix $G$:
+@f{align*}{
+  G_{\mathbf{F}\mathbf{F}} &=
+    (1 + |i\omega\varepsilon_r|^2)\, (\mathbf{F}, \mathbf{F})_{\Omega_h}
+    + (\nabla\times\mathbf{F}, \nabla\times\mathbf{F})_{\Omega_h}, \\
+  G_{\mathbf{F}\mathbf{I}} &=
+    i\omega\varepsilon_r\, (\mathbf{F}, \nabla\times\mathbf{I})_{\Omega_h}
+    - \overline{i\omega\mu_r}\,
+      (\nabla\times\mathbf{F}, \mathbf{I})_{\Omega_h}, \\
+  G_{\mathbf{I}\mathbf{F}} &=
+    \overline{i\omega\varepsilon_r}\,
+      (\nabla\times\mathbf{I}, \mathbf{F})_{\Omega_h}
+    - i\omega\mu_r\, (\mathbf{I}, \nabla\times\mathbf{F})_{\Omega_h}, \\
+  G_{\mathbf{I}\mathbf{I}} &=
+    (1 + |i\omega\mu_r|^2)\, (\mathbf{I}, \mathbf{I})_{\Omega_h}
+    + (\nabla\times\mathbf{I}, \nabla\times\mathbf{I})_{\Omega_h}.
+@f}
+
+<h4>Linear system</h4>
+
+We are now ready to build the DPG system for our problem. Since we do not consider any
+Robin boundary condition, it has the simplest form that we presented in step-100:
+@f{equation*}{
+  \begin{pmatrix}
+    G & B & \hat{B} \\
+    B^\textsf{H} & 0 & 0 \\
+    \hat{B}^\textsf{H} & 0 & 0
+  \end{pmatrix}
+  \begin{pmatrix} \Psi^r \\ u_h \\ \hat{u}_h \end{pmatrix}
+  =
+  \begin{pmatrix} l \\ 0 \\ 0 \end{pmatrix},
+@f}
+where $u_h = \{\mathbf{E}, \mathbf{H}\}$, $\hat{u}_h = \{\hat{\mathbf{E}},
+\hat{\mathbf{H}}\}$ and
+@f{equation*}{
+  B = \begin{pmatrix}
+    i\omega\varepsilon_r\, (\mathbf{F}, \mathbf{E})_{\Omega_h} &
+    (\nabla\times\mathbf{F}, \mathbf{H})_{\Omega_h} \\
+    (\nabla\times\mathbf{I}, \mathbf{E})_{\Omega_h} &
+    -i\omega\mu_r\, (\mathbf{I}, \mathbf{H})_{\Omega_h}
+  \end{pmatrix},
+  \quad
+  \hat{B} = \begin{pmatrix}
+    0 & \langle \mathbf{F}, \mathbf{n}\times\hat{\mathbf{H}}
+        \rangle_{\partial\Omega_h} \\
+    \langle \mathbf{I}, \mathbf{n}\times\hat{\mathbf{E}}
+        \rangle_{\partial\Omega_h} & 0
+  \end{pmatrix},
+  \quad
+  l = \begin{pmatrix}
+    (\mathbf{F}, \mathbf{J})_{\Omega_h} \\ 0
+  \end{pmatrix}.
+@f}
+
+As before, neither the residual $\Psi^r$ nor the interior unknowns $u_h$ are coupled
+between the cells. We can therefore condense them locally @cite petrides2017, and the
+only global system that we need to solve is the one of the skeleton unknowns:
+@f{equation*}{
+  (M_3 - M_2^\textsf{H} M_1^{-1} M_2)\, \hat{u}_h =
+  M_5 l - M_2^\textsf{H} M_1^{-1} M_4 l,
+@f}
+where we use the same definitions as in step-100:
+@f{align*}{
+  & M_1 = B^\textsf{H} G^{-1} B, & M_2 = B^\textsf{H} G^{-1} \hat{B}, &&
+  M_3 = \hat{B}^\textsf{H} G^{-1} \hat{B}, && M_4 = B^\textsf{H} G^{-1}, &&
+  M_5 = \hat{B}^\textsf{H} G^{-1}.
+@f}
+Once we have the solution on the faces, we can recover the solution in the interior of
+the cells with a second loop over the cells:
+@f{equation*}{
+  u_h = M_1^{-1} (M_4 l - M_2 \hat{u}_h).
+@f}
+
+
+<h4>The built-in error estimator</h4>
+
+One of the most attractive features of the DPG method is that it comes with its own
+error estimator. Indeed, the method minimizes the residual of the equations in the norm
+of the test space, and $\Psi^r$ is precisely the representation of this residual. Its
+norm is thus a natural measure of the error, and we can compute it without knowing
+anything about the exact solution. This idea was used to drive mesh adaptation early in
+the development of the method @cite demkowicz2012. Furthermore, because the test space
+is broken, the norm is a sum of independent contributions from each cell:
+@f{align*}{
+  \eta = \left( \sum_{K \in \Omega_h} \eta_K^2 \right)^{1/2},
+  \quad \text{with} \quad
+  \eta_K^2 = \|\Psi^r\|_{V(K)}^2
+  = r_K^\textsf{H} G_K^{-1} r_K
+  \quad \text{and} \quad
+  r_K = l_K - B_K u_h - \hat{B}_K \hat{u}_h.
+@f}
+The values of $\eta_K$ tell us which cells should be refined. What is more, they come
+almost for free, because all the matrices that appear in the expression above are
+already available when we recover the solution in the interior of the cells.
+
+
+<h3>Some comments on the implementation</h3>
+
+<h4>Real and complex numbers</h4>
+
+As in step-100, we avoid the use of complex arithmetic in the global system by treating
+the real and imaginary parts of each field as separate unknowns. However, we will do
+the separation in a slightly different way. All the terms of our formulation have the
+form $z\,(\mathbf{a}, \mathbf{b})$, where $z$ is a complex coefficient and where the
+base functions $\mathbf{a}$ and $\mathbf{b}$ are real. Multiplying by $z$ a complex
+number that is written as a pair of real numbers is the same as multiplying this pair
+by a $2 \times 2$ matrix. It follows that each of these terms can be added to the real
+system as the block:
+@f{equation*}{
+  \begin{pmatrix} \Re(z) & -\Im(z) \\ \Im(z) & \Re(z) \end{pmatrix}
+  (\mathbf{a}, \mathbf{b}).
+@f}
+The conjugate transpose $^\textsf{H}$ of the complex matrices then simply becomes the
+transpose of the real ones.
+
+<h4>The cost of the local problems</h4>
+
+In 2D, we did not have to worry about the cost of the local matrices. In 3D, this is
+another story. With $p=2$ and $\Delta p=1$, each cell has 1200 test functions, 324
+interior unknowns and 432 skeleton unknowns, and the Gram matrix alone contains more
+than a million entries. To keep the computational time reasonable, the program relies
+on a few optimizations, most of which come from the solver of @cite marquis2027.
+
+The most important one comes from the symmetry of the formulation that we noticed
+above. The fields $\mathbf{E}$ and $\mathbf{H}$, as well as their real and imaginary
+parts, all use the same base functions. We can therefore compute an integral such as
+$(\boldsymbol\phi_i, \nabla\times\boldsymbol\phi_j)_K$ only once and use it to fill all
+the blocks of $G$, $B$ and $\hat{B}$ in which it appears. In addition, we write the
+integrals over the cells as matrix-matrix products and, on the faces, we only visit the
+shape functions that have a tangential trace on the face that is considered. Finally,
+we never compute the inverses of $G$ and $M_1$, nor the matrices $M_4$ and $M_5$. Since
+$G$ and $M_1$ are symmetric and positive definite, we use their Cholesky factorizations
+to solve linear systems instead, and we only compute the vectors $M_4 l$ and $M_5 l$
+that we really need.
+
+With this approach, nearly all the work is delegated to the BLAS and LAPACK libraries.
+As we will see in the results section, this makes the choice of an optimized version of
+these libraries quite important.
+
+
+<h3>The Fichera oven</h3>
+
+The problem that we solve is known as the "Fichera oven" and was proposed in
+@cite carstensen2016. The recipe for its geometry is simple: take the cube $(0,2)^3$,
+remove the unit cube located at one of its corners, and put it on top of the opposite
+corner. What we obtain is a domain made of eight unit cubes, which we use as the cells
+of our initial mesh:
+
+<img src="https://www.dealii.org/images/steps/developer/step-107-geometry.png"
+style="width:45%" alt="Geometry of the Fichera oven and initial mesh">
+
+The oven is empty, which means that $\varepsilon_r = \mu_r = 1$ and $\mathbf{J} = 0$,
+and the angular frequency is $\omega = 5$. The wave enters the oven through the top
+face at $z=3$, where we impose:
+@f{align*}{
+  \mathbf{E}_D = \left( \sin(\pi y), 0, 0 \right)^T,
+@f}
+and all the other faces are perfectly conducting walls.
+
+There is no known analytical solution for this problem, so why is it interesting? The
+answer lies in its re-entrant edges and corner, i.e., the ones that point towards the
+inside of the oven. The electric field is singular there, and this slows down the
+convergence considerably if the mesh is refined uniformly. This makes the Fichera oven an
+ideal test for our error estimator, which should find these regions by itself. Besides,
+S. Petrides and L. Demkowicz @cite petrides2021 published results for the same problem,
+which gives us something to compare our solution with.
+
+Finally, note that this problem has a property that is useful to verify the program.
+Because $\omega$, $\varepsilon_r$, $\mu_r$ and $\mathbf{E}_D$ are all real and there is
+no current, the equations are satisfied by an electric field that is purely real and a
+magnetic field that is purely imaginary. We should thus obtain $\Im(\mathbf{E}) =
+\Re(\mathbf{H}) = 0$. One could argue that we are wasting half of our unknowns, and for
+this specific case that would be right. However, this is no longer true as soon as the
+material absorbs energy, and an oven is not of much use without something to heat in it.

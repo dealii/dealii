@@ -1,0 +1,64 @@
+# Plot the error estimate computed by step-107 as a function of the number of
+# unconstrained degrees of freedom of the skeleton, and compare it with other
+# DPG codes. Run
+#   gnuplot /path/to/step-107/plot_error_estimate.gpl
+# in the directory that contains the file error_estimate.dat.
+
+# Results of Petrides and Demkowicz, Computers & Mathematics with Applications
+# 87 (2021) 12-26, digitized from Figure 5.3 (A).
+$petrides2021 << EOD
+2028     0.29296
+8942     0.26155
+37802    0.20643
+88782    0.17630
+183840   0.14192
+321810   0.10874
+469604   0.083324
+612680   0.070464
+1072494  0.055614
+2348662  0.040966
+3332700  0.034303
+4471528  0.029296
+4931841  0.027342
+5916114  0.024774
+9003416  0.020340
+EOD
+
+# Results of the Lethe software with the same mesh adaptation strategy. The
+# degrees of freedom are counted in the same way as in step-107.
+$lethe << EOD
+1524     0.29575
+3750     0.27884
+8292     0.25125
+19152    0.20749
+41154    0.18136
+89430    0.14673
+169188   0.11313
+288858   0.08445
+EOD
+
+set encoding utf8
+set terminal svg size 900,680 font "sans-serif,24" background "#ffffff"
+set output "error_estimate.svg"
+
+set logscale xy
+set xrange [1e3:2e7]
+set yrange [0.015:0.4]
+# Superscript characters are rendered more reliably than the "10^{%L}" format.
+set xtics ("10³" 1e3, "10⁴" 1e4, "10⁵" 1e5, "10⁶" 1e6, "10⁷" 1e7)
+set ytics (0.02, 0.05, 0.1, 0.2, 0.4)
+set xlabel "Number of degrees of freedom" offset 0,0.2
+set ylabel "Error estimate η" offset 0.5,0
+set border 3 linecolor "#444444" linewidth 1.5
+set tics nomirror textcolor "#222222"
+set grid linetype 1 linecolor "#dddddd" linewidth 1
+set key bottom left Left reverse samplen 2 spacing 1.3 width -9
+set lmargin 8.5
+set bmargin 3.5
+
+plot $petrides2021 using 1:2 with linespoints title "Petrides and Demkowicz (2021)" \
+       linewidth 2 pointtype 5 pointsize 0.5 linecolor "#f47230", \
+     $lethe using 1:2 with points title "Lethe" \
+       linewidth 2 pointtype 6 pointsize 1.1 linecolor "#00b894", \
+     "error_estimate.dat" using 4:6 with linespoints title "step-107" \
+       linewidth 2 pointtype 7 pointsize 0.5 linecolor "#257de0"

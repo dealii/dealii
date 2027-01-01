@@ -1,0 +1,200 @@
+<h1>Results</h1>
+
+With the default parameters, i.e., a degree $p=2$ for the trial space, a difference of
+$\Delta p=1$ degree between the test and trial spaces and an angular frequency
+$\omega=5$, the program performs seven cycles on the Fichera oven. This takes a few
+minutes on a workstation when the program is compiled in release mode and run in
+parallel, for instance with:
+@code
+mpirun -np 12 ./step-107
+@endcode
+For each cycle, the program writes the solution in .vtu files, and it finishes by
+printing a table similar to the following one. The last row was obtained by increasing
+the number of cycles to 8, and it takes more time than all the other ones together:
+
+<table align="center" class="doxtable">
+  <tr>
+    <th>Cycle</th><th>Cells</th><th>DoFs<br/>interior</th>
+    <th>DoFs<br/>skeleton</th><th>Iterations</th><th>$\eta$</th>
+  </tr>
+  <tr>
+    <td align="center">0</td><td align="center">8</td><td align="center">2592</td>
+    <td align="center">1524</td><td align="center">431</td><td align="center">0.2958</td>
+  </tr>
+  <tr>
+    <td align="center">1</td><td align="center">22</td><td align="center">7128</td>
+    <td align="center">3750</td><td align="center">577</td><td align="center">0.2788</td>
+  </tr>
+  <tr>
+    <td align="center">2</td><td align="center">50</td><td align="center">16200</td>
+    <td align="center">8292</td><td align="center">757</td><td align="center">0.2513</td>
+  </tr>
+  <tr>
+    <td align="center">3</td><td align="center">120</td><td align="center">38880</td>
+    <td align="center">19152</td><td align="center">1010</td><td align="center">0.2075</td>
+  </tr>
+  <tr>
+    <td align="center">4</td><td align="center">246</td><td align="center">79704</td>
+    <td align="center">41154</td><td align="center">1241</td><td align="center">0.1814</td>
+  </tr>
+  <tr>
+    <td align="center">5</td><td align="center">540</td><td align="center">174960</td>
+    <td align="center">89430</td><td align="center">2232</td><td align="center">0.1467</td>
+  </tr>
+  <tr>
+    <td align="center">6</td><td align="center">1058</td><td align="center">342792</td>
+    <td align="center">169188</td><td align="center">4221</td><td align="center">0.1131</td>
+  </tr>
+  <tr>
+    <td align="center">7</td><td align="center">1856</td><td align="center">601344</td>
+    <td align="center">288858</td><td align="center">8091</td><td align="center">0.0844</td>
+  </tr>
+</table>
+
+Note that the skeleton column only counts the unconstrained degrees of freedom, which
+are the ones that the linear solver has to find. Also, do not worry if you get a
+slightly different number of cells in the later cycles. When the cells are marked for
+refinement, there is always one cell that sits right at the threshold, and whether it is
+refined or not can be decided by round-off errors.
+
+The next figure shows the $x$ component of the real part of the electric field on the
+surface of the oven at the end of cycle 7:
+
+<img src="https://www.dealii.org/images/steps/developer/step-107-ex.png"
+style="width:60%" alt="Real part of the x component of the electric field">
+
+We can recognize the sine profile that we imposed on the port, and we can see that the
+field vanishes on all the walls to which the $x$ direction is tangential, as it should
+on a perfect conductor. The largest values are found along the re-entrant edges, where
+the field is singular. If you look at the other components in the output files, you will
+also find that $\Im(\mathbf{E})$ and $\Re(\mathbf{H})$ are exactly zero, as we predicted
+in the introduction.
+
+
+<h3>Adaptive mesh refinement</h3>
+
+We claimed that the error estimator should be able to find the singularities by itself,
+so let's see if this is the case. Here are the error indicators $\eta_K$ of the same
+cycle, together with the mesh:
+
+<img src="https://www.dealii.org/images/steps/developer/step-107-indicators.png"
+style="width:60%" alt="Error indicators and adapted mesh">
+
+The smallest cells are indeed located along the re-entrant edges of the oven, even
+though nothing in the program tells where these edges are. On the other hand, the cells
+stay large in the regions where the solution is smooth.
+
+To measure what we gain from this, we can replace the content of the function
+<code>refine_grid()</code> by a call to <code>triangulation.refine_global()</code> and
+look at what happens with a uniform refinement:
+
+<table align="center" class="doxtable">
+  <tr>
+    <th>Cycle</th><th>Cells</th><th>DoFs<br/>interior</th>
+    <th>DoFs<br/>skeleton</th><th>Iterations</th><th>$\eta$</th>
+  </tr>
+  <tr>
+    <td align="center">0</td><td align="center">8</td><td align="center">2592</td>
+    <td align="center">1524</td><td align="center">431</td><td align="center">0.2958</td>
+  </tr>
+  <tr>
+    <td align="center">1</td><td align="center">64</td><td align="center">20736</td>
+    <td align="center">11688</td><td align="center">827</td><td align="center">0.2015</td>
+  </tr>
+  <tr>
+    <td align="center">2</td><td align="center">512</td><td align="center">165888</td>
+    <td align="center">92496</td><td align="center">1450</td><td align="center">0.1587</td>
+  </tr>
+  <tr>
+    <td align="center">3</td><td align="center">4096</td><td align="center">1327104</td>
+    <td align="center">737952</td><td align="center">3345</td><td align="center">0.1216</td>
+  </tr>
+</table>
+
+On the coarse meshes, the uniform refinement is actually slightly better. This is not so
+surprising, since a mesh has to resolve the wave everywhere before it makes sense to
+worry about the singularities. However, its convergence then slows down, and the
+adaptive refinement takes the lead: with about 90,000 degrees of freedom, the error
+estimate is 0.147 with the adaptive refinement and 0.159 with the uniform one. The gap
+only gets wider afterwards. The last uniform mesh needs 737,952 degrees of freedom to
+reach an estimate of 0.122, whereas the adaptive refinement reaches 0.113 with 169,188
+of them.
+
+
+<h3>Comparison with other DPG codes</h3>
+
+Since we do not have an analytical solution, we need another way to convince ourselves
+that the program is correct. The program writes the error estimate of each cycle to the
+file <code>error_estimate.dat</code>, and the Gnuplot script
+<code>plot_error_estimate.gpl</code> that comes with this tutorial uses it to reproduce
+the convergence plot of @cite marquis2027. All we have to do is to run the following
+command in the directory that contains the file:
+@code
+gnuplot /path/to/step-107/plot_error_estimate.gpl
+@endcode
+It shows the error estimate as a function of the number of degrees of freedom for our
+program, for Lethe @cite alphonius2026, and for the original results of S. Petrides and
+L. Demkowicz @cite petrides2021 :
+
+<img src="https://www.dealii.org/images/steps/developer/step-107-error-estimate.svg"
+style="width:80%" alt="Error estimate as a function of the number of degrees of freedom">
+
+Let's start with the comparison with Lethe, which is the most demanding one. Our
+function <code>refine_grid()</code> uses the same procedure to select the cells as the
+validation case of Lethe, so the two codes should go through the same sequence of
+meshes. This is indeed what happens, and the error estimates agree to all the digits
+that the programs print for the first seven cycles. This is a good sign, because the two
+programs do not assemble their local matrices in the same way.
+
+The comparison with the results of S. Petrides and L. Demkowicz is more qualitative,
+because their article does not specify how the cells are selected for refinement. The
+degrees of freedom are probably not counted in the same way either: for the initial mesh
+of eight cells, their curve starts at 2028 degrees of freedom, whereas we count 1524 of
+them. Nevertheless, the error estimates on this first mesh are almost the same (0.293
+and 0.296), and the two curves then decrease in a similar manner.
+
+
+<h3>Computational cost</h3>
+
+As we have seen in step-100, the number of iterations of the CG method increases when we
+refine the mesh, and the table above shows that the Maxwell equations are no exception.
+What makes things worse here is that adaptive refinement quickly creates very small
+cells, and the number of iterations depends on the size of the smallest ones. In the
+last cycles, it nearly doubles each time we adapt the mesh. As a result, the solution of
+the linear system takes most of the time in the last cycles, as you can see in the
+timings printed by the program. It also takes most of the memory, because each row of
+the matrix has several hundred nonzero entries.
+
+In the first cycles, on the other hand, most of the time is spent on the local matrices.
+This is where the choice of the BLAS and LAPACK libraries matters. With the reference
+implementation of these libraries, which is the one that some Linux distributions
+install by default, the assembly of the mesh with 120 cells took 31 seconds with eight
+processes on our computer. With OpenBLAS, it took 3.3 seconds. If the assembly seems
+slow on your computer, it is a good idea to check which version of these libraries
+deal.II is using. Also, make sure that the library does not start several threads per
+MPI process, for example by setting the environment variable
+<code>OMP_NUM_THREADS</code> to 1.
+
+
+<h3>Possibilities for extension</h3>
+
+An empty oven is not very useful, so a natural first extension is to put something in
+it. This can be done by using a complex permittivity $\varepsilon_r$ with a positive
+imaginary part in some of the cells, as explained in the comments of the function
+<code>assemble_local_system()</code>. In this case, $\Im(\mathbf{E})$ and
+$\Re(\mathbf{H})$ are not zero anymore, and one can compute the power absorbed by the
+material.
+
+Another interesting extension would be to implement a Robin boundary condition. This is
+what we need to let the waves leave the domain, or to define a waveguide port that does
+not reflect the waves that come back to it. We have shown in step-100 how to do it for
+the Helmholtz equation, and the case of the Maxwell equations is presented in
+@cite marquis2027.
+
+On the performance side, all the cells of our mesh are cubes, and the cells that have
+the same size and the same material share the same matrices $G$, $B$ and $\hat{B}$. One
+could therefore compute the local matrices once per refinement level instead of once per
+cell. Finally, the most rewarding improvement would be to add a preconditioner to reduce
+the number of iterations of the CG method. The multigrid preconditioner of S. Petrides
+and L. Demkowicz @cite petrides2021 was designed specifically for DPG systems, and would
+be a good place to start.

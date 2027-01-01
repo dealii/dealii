@@ -1,0 +1,6 @@
+New: The new tutorial step-107 solves the time-harmonic Maxwell equations in 3d
+with the Discontinuous Petrov-Galerkin (DPG) method. It extends step-100 to
+parallel computations and uses the built-in error estimator of the DPG method for
+adaptive mesh refinement.
+<br>
+(Oreste Marquis, Matthias Maier, Bruno Blais, 2027/01/01)
