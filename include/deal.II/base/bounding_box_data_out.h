@@ -16,7 +16,6 @@
 #include <deal.II/base/config.h>
 
 #include <deal.II/base/data_out_base.h>
-#include <deal.II/base/geometry_info.h>
 #include <deal.II/base/iterator_range.h>
 #include <deal.II/base/point.h>
 
@@ -128,18 +127,19 @@ BoundingBoxDataOut<dim>::build_patches(
   dataset_names.clear();
   patches.resize(N);
 
-  unsigned int i = 0;
+  unsigned int   i              = 0;
+  constexpr auto reference_cell = ReferenceCells::get_hypercube<dim>();
   for (const auto &value :
        IteratorRange<ConvertibleToBoundingBoxIterator>(begin, end))
     {
       BoundingBox<dim> box;
       boost::geometry::convert(getter(*value), box);
-      for (unsigned int v = 0; v < GeometryInfo<dim>::vertices_per_cell; ++v)
+      for (unsigned int v = 0; v < reference_cell.n_vertices(); ++v)
         {
-          patches[i].vertices[v]    = box.vertex(v);
-          patches[i].patch_index    = i;
-          patches[i].n_subdivisions = 1;
-          patches[i].reference_cell = ReferenceCells::get_hypercube<dim>();
+          patches[i].vertices[v]          = box.vertex(v);
+          patches[i].patch_index          = i;
+          patches[i].n_subdivisions       = 1;
+          patches[i].reference_cell       = reference_cell;
           patches[i].points_are_available = false;
         }
       ++i;

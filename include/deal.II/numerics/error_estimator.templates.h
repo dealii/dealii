@@ -15,7 +15,6 @@
 
 #include <deal.II/base/config.h>
 
-#include <deal.II/base/geometry_info.h>
 #include <deal.II/base/numbers.h>
 #include <deal.II/base/quadrature.h>
 #include <deal.II/base/quadrature_lib.h>
@@ -725,8 +724,6 @@ namespace internal
         // neighboring cell
         const unsigned int neighbor_neighbor =
           cell->neighbor_of_neighbor(face_no);
-        Assert(neighbor_neighbor < GeometryInfo<dim>::faces_per_cell,
-               ExcInternalError());
 
         // get restriction of finite element function of @p{neighbor} to the
         // common face. in the hp-case, use the quadrature formula that
@@ -807,8 +804,6 @@ namespace internal
     // store which number @p{cell} has in the list of neighbors of
     // @p{neighbor}
     const unsigned int neighbor_neighbor = cell->neighbor_of_neighbor(face_no);
-    Assert(neighbor_neighbor < GeometryInfo<dim>::faces_per_cell,
-           ExcInternalError());
 
     // loop over all subfaces.
     Assert(&local_face_integrals != &parallel_data.subface_integrals,

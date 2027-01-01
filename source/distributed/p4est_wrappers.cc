@@ -498,7 +498,7 @@ namespace internal
     init_quadrant_children(
       const typename types<dim>::quadrant &p4est_cell,
       typename types<dim>::quadrant (
-        &p4est_children)[dealii::GeometryInfo<dim>::max_children_per_cell])
+        &p4est_children)[ReferenceCells::get_hypercube<dim>().n_vertices()])
     {
       for (unsigned int c = 0;
            c < dealii::GeometryInfo<dim>::max_children_per_cell;
@@ -636,7 +636,7 @@ namespace internal
     init_quadrant_children<1>(
       const typename types<1>::quadrant &q,
       typename types<1>::quadrant (
-        &p4est_children)[dealii::GeometryInfo<1>::max_children_per_cell])
+        &p4est_children)[ReferenceCells::get_hypercube<1>().n_vertices()])
     {
       // determine the current level of quadrant
       const int level_parent = (q << types<1>::max_n_child_indices_bits) >>

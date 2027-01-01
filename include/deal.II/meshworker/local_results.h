@@ -16,8 +16,6 @@
 
 #include <deal.II/base/config.h>
 
-#include <deal.II/base/geometry_info.h>
-
 #include <deal.II/lac/block_vector.h>
 #include <deal.II/lac/matrix_block.h>
 

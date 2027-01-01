@@ -16,7 +16,6 @@
 
 #include <deal.II/base/config.h>
 
-#include <deal.II/base/geometry_info.h>
 #include <deal.II/base/mpi_stub.h>
 #include <deal.II/base/numbers.h>
 #include <deal.II/base/point.h>
@@ -291,11 +290,10 @@ namespace DataOutBase
      * triangulation.
      *
      * @note This array is sized to accommodate the maximal number of vertices
-     *   one might encounter in a cell, namely those for a hypercube cell.
-     *   For other kinds of cells (triangles, tetrahedra, etc.), only the
-     *   first few elements of this array will be used.
+     * one might encounter in a cell. For some ReferenceCell kinds (e.g.,
+     * tetrahedra) only the first few elements of this array will be used.
      */
-    std::array<Point<spacedim>, GeometryInfo<dim>::vertices_per_cell> vertices;
+    std::array<Point<spacedim>, ReferenceCells::max_n_vertices<dim>()> vertices;
 
     /**
      * Patch indices of neighbors of the current patch. This is made available
@@ -303,11 +301,10 @@ namespace DataOutBase
      * information for advanced output.
      *
      * @note This array is sized to accommodate the maximal number of faces
-     *   one might encounter in a cell, namely those for a hypercube cell.
-     *   For other kinds of cells (triangles, tetrahedra, etc.), only the
-     *   first few elements of this array will be used.
+     * one might encounter in a cell. For some ReferenceCell kinds (e.g.,
+     * tetrahedra) only the first few elements of this array will be used.
      */
-    std::array<unsigned int, GeometryInfo<dim>::faces_per_cell> neighbors;
+    std::array<unsigned int, ReferenceCells::max_n_faces<dim>()> neighbors;
 
     /**
      * Number of this patch. Since we are not sure patches are always

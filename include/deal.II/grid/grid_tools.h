@@ -3102,13 +3102,13 @@ namespace GridTools
 {
   template <int dim>
   double
-  cell_measure(
-    const std::vector<Point<dim>> &all_vertices,
-    const unsigned int (&indices)[GeometryInfo<dim>::vertices_per_cell])
+  cell_measure(const std::vector<Point<dim>> &all_vertices,
+               const unsigned int (
+                 &indices)[ReferenceCells::get_hypercube<dim>().n_vertices()])
   {
     // We forward call to the ArrayView version:
     const ArrayView<const unsigned int> view(
-      indices, GeometryInfo<dim>::vertices_per_cell);
+      indices, ReferenceCells::get_hypercube<dim>().n_vertices());
     return cell_measure(all_vertices, view);
   }
 
@@ -3172,12 +3172,12 @@ namespace GridTools
           cell = triangulation.begin_active(),
           endc = triangulation.end();
         for (; cell != endc; ++cell)
-          for (const unsigned int face : cell->face_indices())
-            if (cell->face(face)->has_children() &&
-                !cell->face(face)->at_boundary())
+          for (const unsigned int face_no : cell->face_indices())
+            if (cell->face(face_no)->has_children() &&
+                !cell->face(face_no)->at_boundary())
               {
                 if (static_cast<std::uint8_t>(
-                      cell->face(face)->refinement_case()) ==
+                      cell->face(face_no)->refinement_case()) ==
                     RefinementCase<dim - 1>::isotropic_refinement)
                   {
                     Assert(cell->reference_cell() ==
@@ -3185,41 +3185,40 @@ namespace GridTools
                            ExcNotImplemented());
 
                     // this face has hanging nodes
-                    cell->face(face)->child(0)->vertex(1) =
-                      (cell->face(face)->vertex(0) +
-                       cell->face(face)->vertex(1)) /
+                    cell->face(face_no)->child(0)->vertex(1) =
+                      (cell->face(face_no)->vertex(0) +
+                       cell->face(face_no)->vertex(1)) /
                       2.0;
-                    cell->face(face)->child(0)->vertex(2) =
-                      (cell->face(face)->vertex(0) +
-                       cell->face(face)->vertex(2)) /
+                    cell->face(face_no)->child(0)->vertex(2) =
+                      (cell->face(face_no)->vertex(0) +
+                       cell->face(face_no)->vertex(2)) /
                       2.0;
-                    cell->face(face)->child(1)->vertex(3) =
-                      (cell->face(face)->vertex(1) +
-                       cell->face(face)->vertex(3)) /
+                    cell->face(face_no)->child(1)->vertex(3) =
+                      (cell->face(face_no)->vertex(1) +
+                       cell->face(face_no)->vertex(3)) /
                       2.0;
-                    cell->face(face)->child(2)->vertex(3) =
-                      (cell->face(face)->vertex(2) +
-                       cell->face(face)->vertex(3)) /
+                    cell->face(face_no)->child(2)->vertex(3) =
+                      (cell->face(face_no)->vertex(2) +
+                       cell->face(face_no)->vertex(3)) /
                       2.0;
 
                     // center of the face
-                    cell->face(face)->child(0)->vertex(3) =
-                      (cell->face(face)->vertex(0) +
-                       cell->face(face)->vertex(1) +
-                       cell->face(face)->vertex(2) +
-                       cell->face(face)->vertex(3)) /
+                    cell->face(face_no)->child(0)->vertex(3) =
+                      (cell->face(face_no)->vertex(0) +
+                       cell->face(face_no)->vertex(1) +
+                       cell->face(face_no)->vertex(2) +
+                       cell->face(face_no)->vertex(3)) /
                       4.0;
                   }
                 else
                   {
                     // Special case for anisotropic refinement
-                    for (unsigned int line = 0;
-                         line < GeometryInfo<dim - 1>::faces_per_cell;
-                         line++)
-                      if (cell->face(face)->line(line)->has_children())
-                        cell->face(face)->line(line)->child(0)->vertex(1) =
-                          (cell->face(face)->line(line)->vertex(0) +
-                           cell->face(face)->line(line)->vertex(1)) /
+                    const auto face = cell->face(face_no);
+                    for (const auto &line_no : face->line_indices())
+                      if (face->line(line_no)->has_children())
+                        face->line(line_no)->child(0)->vertex(1) =
+                          (face->line(line_no)->vertex(0) +
+                           face->line(line_no)->vertex(1)) /
                           2.0;
                   }
               }
