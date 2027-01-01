@@ -1,0 +1,7 @@
+Fixed: TpetraWrappers::Vector used a not thread-safe internal
+cache that could lead to crashes in multi-threaded applications.
+This is fixed now. The vector class now offers the
+same multi-threaded behavior as TrilinosWrappers::Vector, which is
+now also documented in the class documentation.
+<br>
+(Rene Gassmoeller, 2026/12/10)

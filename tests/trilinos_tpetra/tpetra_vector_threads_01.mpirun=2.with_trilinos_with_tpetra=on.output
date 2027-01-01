@@ -1,0 +1,9 @@
+
+DEAL:0::locally owned: OK
+DEAL:0::nonlocal buffer: OK
+DEAL:0::nonlocal cache: OK
+
+DEAL:1::locally owned: OK
+DEAL:1::nonlocal buffer: OK
+DEAL:1::nonlocal cache: OK
+
