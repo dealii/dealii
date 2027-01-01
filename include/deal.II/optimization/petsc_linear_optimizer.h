@@ -61,7 +61,11 @@ namespace PETScWrappers
    * corresponding PETSc object. This includes VectorBase and MatrixBase, as
    * well as PETScWrappers::MPI::Vector, PETScWrappers::MPI::SparseMatrix,
    * PETScWrappers::MPI::BlockVector, and
-   * PETScWrappers::MPI::BlockSparseMatrix.
+   * PETScWrappers::MPI::BlockSparseMatrix. However, it does not support
+   * MatShell and derived classes (specifically, PETScWrappers::MatrixFree)
+   * because these do not provide element access to the matrix; if that is
+   * the direction you want to go into, then you may want to take a look at
+   * the dealii::LinearOptimizer class.
    *
    * VectorType and MatrixType must satisfy the same requirements as the
    * template arguments of NonlinearOptimizer.

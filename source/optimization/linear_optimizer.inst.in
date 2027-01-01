@@ -1,0 +1,32 @@
+// -----------------------------------------------------------------------------
+//
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception OR LGPL-2.1-or-later
+// Copyright (C) 2026 by the deal.II authors
+//
+// This file is part of the deal.II library.
+//
+// Detailed license information governing the source code and contributions
+// can be found in LICENSE.md and CONTRIBUTING.md at the top level directory.
+//
+// -----------------------------------------------------------------------------
+
+for (VECTOR : VECTOR_TYPES)
+  {
+    template class GrowingVectorMemory<
+      internal::LinearOptimizer::VectorPair<VECTOR>>;
+  }
+
+for (SCALAR : REAL_SCALARS)
+  {
+    template class GrowingVectorMemory<internal::LinearOptimizer::VectorPair<
+      LinearAlgebra::distributed::BlockVector<SCALAR, MemorySpace::Default>>>;
+    template class GrowingVectorMemory<internal::LinearOptimizer::VectorPair<
+      LinearAlgebra::distributed::Vector<SCALAR, MemorySpace::Default>>>;
+  }
+
+// PSCToolkit
+for (V : PSCTOOLKIT_VECTORS)
+  {
+    template class GrowingVectorMemory<
+      internal::LinearOptimizer::VectorPair<V>>;
+  }
