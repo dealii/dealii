@@ -34,6 +34,65 @@ namespace internal
   namespace MatrixFreeFunctions
   {
     /**
+     * Given a quadrature, return the reference cell of the same volume
+     */
+    template <int dim>
+    ReferenceCell<dim>
+    get_ref_cell_by_volume(const Quadrature<dim> &quad)
+    {
+      if constexpr (dim == 0)
+        return ReferenceCells::Vertex;
+      if constexpr (dim == 1)
+        return ReferenceCells::Line;
+
+      ReferenceCell<dim> ref_cell;
+
+      const auto volume =
+        std::reduce(quad.get_weights().begin(), quad.get_weights().end());
+
+      if constexpr (dim == 2)
+        {
+          if (std::abs(volume - ReferenceCells::Triangle.volume()) < 1e-12)
+            {
+              ref_cell = ReferenceCells::Triangle;
+            }
+          else if (std::abs(volume - ReferenceCells::Quadrilateral.volume()) <
+                   1e-12)
+            {
+              ref_cell = ReferenceCells::Quadrilateral;
+            }
+          else
+            DEAL_II_ASSERT_UNREACHABLE();
+        }
+      else if constexpr (dim == 3)
+        {
+          if (std::abs(volume - ReferenceCells::Tetrahedron.volume()) < 1e-12)
+            {
+              ref_cell = ReferenceCells::Tetrahedron;
+            }
+          else if (std::abs(volume - ReferenceCells::Pyramid.volume()) < 1e-12)
+            {
+              ref_cell = ReferenceCells::Pyramid;
+            }
+          else if (std::abs(volume - ReferenceCells::Wedge.volume()) < 1e-12)
+            {
+              ref_cell = ReferenceCells::Wedge;
+            }
+          else if (std::abs(volume - ReferenceCells::Hexahedron.volume()) <
+                   1e-12)
+            {
+              ref_cell = ReferenceCells::Hexahedron;
+            }
+          else
+            DEAL_II_ASSERT_UNREACHABLE();
+        }
+
+      return ref_cell;
+    }
+
+
+
+    /**
      * Given a quadrature rule @p quad defined on a cell, return the type of
      * the cell and a collection of lower-dimensional quadrature rules that
      * are defined on each face.
@@ -43,57 +102,68 @@ namespace internal
     get_face_quadrature_collection(const Quadrature<dim> &quad,
                                    const bool             do_assert = true)
     {
-      if (dim == 2 || dim == 3)
-        {
-          for (unsigned int i = 1; i <= 4; ++i)
-            if (quad == QGaussSimplex<dim>(i))
-              return {ReferenceCells::get_simplex<dim>(),
-                      dealii::hp::QCollection<dim - 1>(
-                        QGaussSimplex<dim - 1>(i))};
+      const ReferenceCell<dim> ref_cell = get_ref_cell_by_volume(quad);
 
-          for (unsigned int i = 1; i <= 5; ++i)
-            if (quad == QWitherdenVincentSimplex<dim>(i))
-              return {ReferenceCells::get_simplex<dim>(),
-                      dealii::hp::QCollection<dim - 1>(
-                        QWitherdenVincentSimplex<dim - 1>(i))};
-
-          for (unsigned int i = 1; i <= 3; ++i)
-            {
-              const FE_SimplexP<dim> fe(i);
-              if (quad == Quadrature<dim>(fe.get_unit_support_points()))
+      if (ref_cell.is_simplex())
+        if constexpr (dim == 2 || dim == 3)
+          {
+            for (unsigned int i = 1; i <= quad.size(); ++i)
+              if (quad == QGaussSimplex<dim>(i))
                 return {ReferenceCells::get_simplex<dim>(),
-                        dealii::hp::QCollection<dim - 1>(Quadrature<dim - 1>(
-                          fe.get_unit_face_support_points()))};
-            }
-        }
+                        dealii::hp::QCollection<dim - 1>(
+                          QGaussSimplex<dim - 1>(i))};
 
-      if constexpr (dim == 3)
-        for (unsigned int i = 1; i <= 3; ++i)
-          if (quad == QGaussWedge<dim>(i))
-            {
-              QGauss<dim - 1>        quad(i);
-              QGaussSimplex<dim - 1> tri(i);
+            for (unsigned int i = 1; i <= 5; ++i)
+              if (quad == QWitherdenVincentSimplex<dim>(i))
+                return {ReferenceCells::get_simplex<dim>(),
+                        dealii::hp::QCollection<dim - 1>(
+                          QWitherdenVincentSimplex<dim - 1>(i))};
 
-              return {
-                ReferenceCells::Wedge,
-                dealii::hp::QCollection<dim - 1>(tri, tri, quad, quad, quad)};
-            }
+            for (unsigned int i = 1; i <= quad.size(); ++i)
+              if (quad == QStroudSimplex<dim>(i))
+                return {ReferenceCells::get_simplex<dim>(),
+                        dealii::hp::QCollection<dim - 1>(
+                          QStroudSimplex<dim - 1>(i))};
 
-      if constexpr (dim == 3)
-        for (unsigned int i = 1; i <= 2; ++i)
-          if (quad == QGaussPyramid<dim>(i))
-            {
-              QGauss<dim - 1>        quad(i);
-              QGaussSimplex<dim - 1> tri(i);
+            for (unsigned int i = 1; i <= 3; ++i)
+              {
+                const FE_SimplexP<dim> fe(i);
+                if (quad == Quadrature<dim>(fe.get_unit_support_points()))
+                  return {ReferenceCells::get_simplex<dim>(),
+                          dealii::hp::QCollection<dim - 1>(Quadrature<dim - 1>(
+                            fe.get_unit_face_support_points()))};
+              }
+          }
 
-              return {
-                ReferenceCells::Pyramid,
-                dealii::hp::QCollection<dim - 1>(quad, tri, tri, tri, tri)};
-            }
+      if (ref_cell == ReferenceCells::Wedge)
+        if constexpr (dim == 3)
+          for (unsigned int i = 1; i <= quad.size(); ++i)
+            if (quad == QGaussWedge<dim>(i))
+              {
+                QGauss<dim - 1>        quad(i);
+                QGaussSimplex<dim - 1> tri(i);
+
+                return {
+                  ReferenceCells::Wedge,
+                  dealii::hp::QCollection<dim - 1>(tri, tri, quad, quad, quad)};
+              }
+
+      if (ref_cell == ReferenceCells::Pyramid)
+        if constexpr (dim == 3)
+          for (unsigned int i = 1; i <= quad.size(); ++i)
+            if (quad == QGaussPyramid<dim>(i))
+              {
+                QGauss<dim - 1>        quad(i);
+                QGaussSimplex<dim - 1> tri(i);
+
+                return {
+                  ReferenceCells::Pyramid,
+                  dealii::hp::QCollection<dim - 1>(quad, tri, tri, tri, tri)};
+              }
 
       // note: handle hypercubes last since normally this function is not
       // called for hypercubes
-      for (unsigned int i = 1; i <= 5; ++i)
+      for (unsigned int i = 1; i <= quad.size(); ++i)
         if (quad == QGauss<dim>(i))
           return {ReferenceCells::get_hypercube<dim>(),
                   dealii::hp::QCollection<dim - 1>(QGauss<dim - 1>(i))};
@@ -125,59 +195,74 @@ namespace internal
           "object when using a quadrature formula with zero "
           "quadrature points!"));
 
-      if (dim == 2 || dim == 3)
-        {
-          for (unsigned int i = 1; i <= 4; ++i)
-            if (quad == QGaussSimplex<dim>(i))
-              {
-                if (dim == 2)
-                  return {QGaussSimplex<dim - 1>(i), // line!
-                          Quadrature<dim - 1>()};
-                else
-                  return {Quadrature<dim - 1>(), QGaussSimplex<dim - 1>(i)};
-              }
+      const ReferenceCell<dim> ref_cell = get_ref_cell_by_volume(quad);
 
-          for (unsigned int i = 1; i <= 5; ++i)
-            if (quad == QWitherdenVincentSimplex<dim>(i))
-              {
-                if (dim == 2)
-                  return {QWitherdenVincentSimplex<dim - 1>(i), // line!
-                          Quadrature<dim - 1>()};
-                else
-                  return {Quadrature<dim - 1>(),
-                          QWitherdenVincentSimplex<dim - 1>(i)};
-              }
-
-          for (unsigned int i = 1; i <= 3; ++i)
-            {
-              const FE_SimplexP<dim> fe(i);
-              if (quad == Quadrature<dim>(fe.get_unit_support_points()))
+      if (ref_cell.is_simplex())
+        if constexpr (dim == 2 || dim == 3)
+          {
+            for (unsigned int i = 1; i <= quad.size(); ++i)
+              if (quad == QGaussSimplex<dim>(i))
                 {
                   if (dim == 2)
-                    return {Quadrature<dim - 1>(
-                              fe.get_unit_face_support_points()), // line!
+                    return {QGaussSimplex<dim - 1>(i), // line!
+                            Quadrature<dim - 1>()};
+                  else
+                    return {Quadrature<dim - 1>(), QGaussSimplex<dim - 1>(i)};
+                }
+
+            for (unsigned int i = 1; i <= 5; ++i)
+              if (quad == QWitherdenVincentSimplex<dim>(i))
+                {
+                  if (dim == 2)
+                    return {QWitherdenVincentSimplex<dim - 1>(i), // line!
                             Quadrature<dim - 1>()};
                   else
                     return {Quadrature<dim - 1>(),
-                            Quadrature<dim - 1>(
-                              fe.get_unit_face_support_points())};
+                            QWitherdenVincentSimplex<dim - 1>(i)};
                 }
-            }
-        }
 
-      if (dim == 3)
-        for (unsigned int i = 1; i <= 3; ++i)
-          if (quad == QGaussWedge<dim>(i))
-            return {QGauss<dim - 1>(i), QGaussSimplex<dim - 1>(i)};
+            for (unsigned int i = 1; i <= quad.size(); ++i)
+              if (quad == QStroudSimplex<dim>(i))
+                {
+                  if (dim == 2)
+                    return {QStroudSimplex<dim - 1>(i), // line!
+                            Quadrature<dim - 1>()};
+                  else
+                    return {Quadrature<dim - 1>(), QStroudSimplex<dim - 1>(i)};
+                }
 
-      if (dim == 3)
-        for (unsigned int i = 1; i <= 2; ++i)
-          if (quad == QGaussPyramid<dim>(i))
-            return {QGauss<dim - 1>(i), QGaussSimplex<dim - 1>(i)};
+            for (unsigned int i = 1; i <= quad.size(); ++i)
+              {
+                const FE_SimplexP<dim> fe(i);
+                if (quad == Quadrature<dim>(fe.get_unit_support_points()))
+                  {
+                    if (dim == 2)
+                      return {Quadrature<dim - 1>(
+                                fe.get_unit_face_support_points()), // line!
+                              Quadrature<dim - 1>()};
+                    else
+                      return {Quadrature<dim - 1>(),
+                              Quadrature<dim - 1>(
+                                fe.get_unit_face_support_points())};
+                  }
+              }
+          }
+
+      if constexpr (dim == 3)
+        if (ref_cell == ReferenceCells::Wedge)
+          for (unsigned int i = 1; i <= quad.size(); ++i)
+            if (quad == QGaussWedge<dim>(i))
+              return {QGauss<dim - 1>(i), QGaussSimplex<dim - 1>(i)};
+
+      if constexpr (dim == 3)
+        if (ref_cell == ReferenceCells::Pyramid)
+          for (unsigned int i = 1; i <= quad.size(); ++i)
+            if (quad == QGaussPyramid<dim>(i))
+              return {QGauss<dim - 1>(i), QGaussSimplex<dim - 1>(i)};
 
       // note: handle hypercubes last since normally this function is not
       // called for hypercubes
-      for (unsigned int i = 1; i <= 5; ++i)
+      for (unsigned int i = 1; i <= quad.size(); ++i)
         if (quad == QGauss<dim>(i))
           return {QGauss<dim - 1>(i), Quadrature<dim - 1>()};
 
