@@ -149,21 +149,17 @@ namespace Portable
     get_matrix_free_data();
 
     /**
-     * For the vector @p src, read out the values on the degrees of freedom of
-     * the current cell, and store them internally. Similar functionality as
-     * the function DoFAccessor::get_interpolated_dof_values when no
-     * constraints are present, but it also includes constraints from hanging
-     * nodes, so one can see it as a similar function to
-     * AffineConstraints::read_dof_values() as well.
+     * Read the DoF values of the current cell from @p src, applying the
+     * homogeneous part of general affine constraints, including hanging-node
+     * and no-normal-flux constraints. Inhomogeneities are ignored.
      */
     DEAL_II_HOST_DEVICE void
     read_dof_values(const DeviceVector<Number> &src);
 
     /**
-     * Take the value stored internally on dof values of the current cell and
-     * sum them into the vector @p dst. The function also applies constraints
-     * during the write operation. The functionality is hence similar to the
-     * function AffineConstraints::distribute_local_to_global.
+     * Add the local DoF values to @p dst, applying the transpose of the
+     * constraint transformation used by read_dof_values(). Each constrained
+     * DoF contributes to its masters according to its constraint coefficients.
      */
     DEAL_II_HOST_DEVICE void
     distribute_local_to_global(DeviceVector<Number> &dst) const;
@@ -432,6 +428,24 @@ namespace Portable
       });
     data->team_member.team_barrier();
 
+    const auto &affine_rows = precomputed_data->general_affine_constraints;
+    if (affine_rows.begin(cell_id) != affine_rows.end(cell_id))
+      {
+        Kokkos::single(Kokkos::PerTeam(data->team_member), [&] {
+          for (unsigned int j = affine_rows.begin(cell_id);
+               j < affine_rows.end(cell_id);
+               ++j)
+            {
+              const auto &entry = affine_rows.entries(j);
+              shared_data->values(entry.local_dof % tensor_dofs_per_component,
+                                  entry.local_dof /
+                                    tensor_dofs_per_component) +=
+                entry.weight * src[entry.vector_index];
+            }
+        });
+        data->team_member.team_barrier();
+      }
+
     for (unsigned int c = 0; c < n_components_; ++c)
       {
         if (precomputed_data->constraint_mask(cell_id * n_components + c) !=
@@ -466,6 +480,25 @@ namespace Portable
             precomputed_data->constraint_weights,
             precomputed_data->constraint_mask(cell_id * n_components + c),
             Kokkos::subview(shared_data->values, Kokkos::ALL, c));
+      }
+
+    const auto &affine_rows = precomputed_data->general_affine_constraints;
+    if (affine_rows.begin(cell_id) != affine_rows.end(cell_id))
+      {
+        Kokkos::single(Kokkos::PerTeam(data->team_member), [&] {
+          for (unsigned int j = affine_rows.begin(cell_id);
+               j < affine_rows.end(cell_id);
+               ++j)
+            {
+              const auto &entry = affine_rows.entries(j);
+              Kokkos::atomic_add(
+                &dst[entry.vector_index],
+                entry.weight * shared_data->values(
+                                 entry.local_dof % tensor_dofs_per_component,
+                                 entry.local_dof / tensor_dofs_per_component));
+            }
+        });
+        data->team_member.team_barrier();
       }
 
     if (precomputed_data->use_coloring)

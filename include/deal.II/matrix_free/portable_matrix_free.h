@@ -269,6 +269,41 @@ namespace Portable
 
 
     /**
+     * One entry of a general affine constraint, after hanging-node
+     * substitutions.
+     */
+    struct ConstraintEntry
+    {
+      unsigned int            local_dof;
+      types::global_dof_index vector_index;
+      Number                  weight;
+    };
+
+    /**
+     * General affine constraint entries grouped by cell. Both views are empty
+     * if all constraints can be handled by the index map and hanging-node
+     * masks.
+     */
+    struct GeneralAffineConstraints
+    {
+      Kokkos::View<unsigned int *, MemorySpace::Default::kokkos_space> offsets;
+      Kokkos::View<ConstraintEntry *, MemorySpace::Default::kokkos_space>
+        entries;
+
+      DEAL_II_HOST_DEVICE unsigned int
+      begin(const unsigned int cell) const
+      {
+        return offsets.size() == 0 ? 0 : offsets(cell);
+      }
+
+      DEAL_II_HOST_DEVICE unsigned int
+      end(const unsigned int cell) const
+      {
+        return offsets.size() == 0 ? 0 : offsets(cell + 1);
+      }
+    };
+
+    /**
      * Structure which is passed to the kernel for a single DoFHandler. It is
      * used to pass all the necessary information from the CPU to the GPU and is
      * precomputed on the CPU. This data is read-only once we run on the GPU.
@@ -288,6 +323,9 @@ namespace Portable
       Kokkos::View<types::global_dof_index **,
                    MemorySpace::Default::kokkos_space>
         local_to_global;
+
+      /** General affine constraint rows omitted from local_to_global. */
+      GeneralAffineConstraints general_affine_constraints;
 
       /**
        * Kokkos::View of the inverse Jacobian, stored in compressed form: for
@@ -984,6 +1022,9 @@ namespace Portable
       std::vector<Kokkos::View<types::global_dof_index **,
                                MemorySpace::Default::kokkos_space>>
         local_to_global;
+
+      /** General affine constraint rows omitted from local_to_global. */
+      std::vector<GeneralAffineConstraints> general_affine_constraints;
 
       /**
        * Kokkos::View to the constrained degrees of freedom.
