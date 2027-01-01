@@ -1,0 +1,6 @@
+New: ParameterAcceptor::add_preliminary_parameter() lets an application
+read selected parameters before declaring the remaining entries. A slot
+connected to ParameterAcceptor::parse_preliminary_parameters_call_back()
+can use these values to create additional parameter subsections.
+<br>
+(Luca Heltai, 2026/12/22)
