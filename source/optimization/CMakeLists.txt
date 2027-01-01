@@ -28,5 +28,3 @@ define_object_library(object_optimization OBJECT ${_src} ${_header} ${_inst})
 expand_instantiations(object_optimization "${_inst}")
 
 collect_source_and_header_files("${_src}" "${_header}")
-
-add_subdirectory(rol)
