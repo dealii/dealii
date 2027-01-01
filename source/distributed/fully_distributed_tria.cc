@@ -127,17 +127,18 @@ namespace parallel
           // create locally-relevant
           currently_processing_prepare_coarsening_and_refinement_for_internal_usage =
             true;
-          currently_processing_create_triangulation_for_internal_usage = true;
-          dealii::Triangulation<dim, spacedim>::create_triangulation(
-            construction_data);
-          currently_processing_prepare_coarsening_and_refinement_for_internal_usage =
-            false;
-          currently_processing_create_triangulation_for_internal_usage = false;
-
           // sort cell_infos on each level separately by coarse-cell index and
           // CellId
           const auto cell_infos =
             this->get_sorted_cell_infos(construction_data.cell_infos);
+
+          currently_processing_create_triangulation_for_internal_usage = true;
+          const std::vector<std::vector<unsigned int>> cell_indices =
+            this->create_triangulation_from_sorted_cell_infos(construction_data,
+                                                              cell_infos);
+          currently_processing_prepare_coarsening_and_refinement_for_internal_usage =
+            false;
+          currently_processing_create_triangulation_for_internal_usage = false;
 
           // 4a) set all cells artificial (and set the actual
           //     (level_)subdomain_ids in the next step)
@@ -152,28 +153,23 @@ namespace parallel
             }
 
           // 4b) set actual (level_)subdomain_ids
-          for (unsigned int level = 0;
-               level < cell_infos.size() && !cell_infos[level].empty();
-               ++level)
-            {
-              auto cell      = this->begin(level);
-              auto cell_info = cell_infos[level].begin();
-              for (; cell_info != cell_infos[level].end(); ++cell_info)
-                {
-                  // find cell that has the correct cell
-                  while (cell_info->id != cell->id().template to_binary<dim>())
-                    ++cell;
+          for (unsigned int level = 0; level < cell_indices.size(); ++level)
+            for (unsigned int i = 0; i < cell_indices[level].size(); ++i)
+              {
+                const typename dealii::Triangulation<dim,
+                                                     spacedim>::cell_iterator
+                  cell(this, level, cell_indices[level][i]);
 
-                  // subdomain id
-                  if (cell->is_active())
-                    cell->set_subdomain_id(cell_info->subdomain_id);
+                // subdomain id
+                if (cell->is_active())
+                  cell->set_subdomain_id(cell_infos[level][i].subdomain_id);
 
-                  // level subdomain id
-                  if (settings & TriangulationDescription::Settings::
-                                   construct_multigrid_hierarchy)
-                    cell->set_level_subdomain_id(cell_info->level_subdomain_id);
-                }
-            }
+                // level subdomain id
+                if (settings & TriangulationDescription::Settings::
+                                 construct_multigrid_hierarchy)
+                  cell->set_level_subdomain_id(
+                    cell_infos[level][i].level_subdomain_id);
+              }
         }
 
       this->update_number_cache();

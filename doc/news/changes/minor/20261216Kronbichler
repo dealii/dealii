@@ -1,0 +1,4 @@
+Improved: Triangulation::reinit() with TriangulationDescription::Description
+argument is now considerably faster.
+<br>
+(Martin Kronbichler, 2026/12/16)

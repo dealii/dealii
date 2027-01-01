@@ -396,6 +396,61 @@ CellId::get_child_indices() const
 }
 
 
+namespace internal
+{
+  namespace CellIdImplementation
+  {
+    /**
+     * Return the binary representation (see CellId::to_binary()) of the
+     * child @p child_index of a cell on level @p parent_level with binary
+     * representation @p parent. This is a cheap function based on the
+     * encoding used by CellId::to_binary(): The child index on level k
+     * (counting from 1) is stored in 4 bits at a fixed position in
+     * entries 1 and 2, and the number of child indices is stored in the
+     * lowest byte of entry 2.
+     */
+    inline CellId::binary_type
+    child_binary_id(const CellId::binary_type &parent,
+                    const unsigned int         parent_level,
+                    const unsigned int         child_index)
+    {
+      using value_type = CellId::binary_type::value_type;
+      AssertIndexRange(parent_level + 1, numbers::max_n_levels - 1);
+      CellId::binary_type child = parent;
+      const unsigned int  entry = 1 + parent_level / 16;
+      const unsigned int  byte  = 7 - (parent_level % 16) / 2;
+      const unsigned int  shift = 8 * byte + (parent_level % 2 == 0 ? 4 : 0);
+      child[entry] |= static_cast<value_type>(child_index & 0x0F) << shift;
+      child[2] =
+        (child[2] & ~static_cast<value_type>(0xFF)) | (parent_level + 1);
+      return child;
+    }
+
+
+
+    /**
+     * Return the binary representation of the parent of a cell on level
+     * @p level (which must be larger than zero) with the binary
+     * representation @p cell. This is the inverse of child_binary_id().
+     */
+    inline CellId::binary_type
+    parent_binary_id(const CellId::binary_type &cell, const unsigned int level)
+    {
+      using value_type = CellId::binary_type::value_type;
+      Assert(level > 0, ExcInternalError());
+      CellId::binary_type parent       = cell;
+      const unsigned int  parent_level = level - 1;
+      const unsigned int  entry        = 1 + parent_level / 16;
+      const unsigned int  byte         = 7 - (parent_level % 16) / 2;
+      const unsigned int  shift = 8 * byte + (parent_level % 2 == 0 ? 4 : 0);
+      parent[entry] &= ~(static_cast<value_type>(0x0F) << shift);
+      parent[2] = (parent[2] & ~static_cast<value_type>(0xFF)) | parent_level;
+      return parent;
+    }
+  } // namespace CellIdImplementation
+} // namespace internal
+
+
 DEAL_II_NAMESPACE_CLOSE
 
 #endif
