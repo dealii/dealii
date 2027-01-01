@@ -1,0 +1,7 @@
+Fixed: MGTransferPrebuilt did not take into account that FEValues changes the
+sign of some shape functions of H(curl) and H(div) conforming elements, e.g.,
+FE_Nedelec and FE_RaviartThomas, depending on the orientation of the lines and
+faces of a cell. On meshes with non-standard orientations, the prolongation
+was wrong and multigrid methods could diverge.
+<br>
+(Andreas Müsing, 2026/12/29)

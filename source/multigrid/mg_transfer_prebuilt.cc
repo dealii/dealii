@@ -36,9 +36,47 @@
 #include <deal.II/multigrid/mg_tools.h>
 #include <deal.II/multigrid/mg_transfer.h>
 
+#include <deal.II/numerics/vector_tools_interpolate.templates.h>
+
 #include <algorithm>
 
 DEAL_II_NAMESPACE_OPEN
+
+
+namespace internal
+{
+  namespace MGTransferPrebuilt
+  {
+    // Return the matrix that prolongates from @p cell to its child with number
+    // @p child. FiniteElement::get_prolongation_matrix() relates the shape
+    // functions on the reference cell. However, FEValues multiplies some shape
+    // functions of H(curl) and H(div) conforming elements by -1, depending on
+    // the orientation of the lines and faces of a cell. These signs can differ
+    // between parent and child.
+    template <typename Number, int dim, int spacedim>
+    FullMatrix<Number>
+    get_cell_prolongation_matrix(
+      const FiniteElement<dim, spacedim>                         &fe,
+      const typename Triangulation<dim, spacedim>::cell_iterator &cell,
+      const unsigned int                                          child)
+    {
+      std::vector<double> parent_signs, child_signs;
+      VectorTools::internal::get_dof_sign_changes(fe, cell, parent_signs);
+      VectorTools::internal::get_dof_sign_changes(fe,
+                                                  cell->child(child),
+                                                  child_signs);
+
+      const FullMatrix<double> &reference_matrix =
+        fe.get_prolongation_matrix(child, cell->refinement_case());
+      FullMatrix<Number> matrix(reference_matrix.m(), reference_matrix.n());
+      for (unsigned int i = 0; i < matrix.m(); ++i)
+        for (unsigned int j = 0; j < matrix.n(); ++j)
+          matrix(i, j) =
+            child_signs[i] * reference_matrix(i, j) * parent_signs[j];
+      return matrix;
+    }
+  } // namespace MGTransferPrebuilt
+} // namespace internal
 
 
 template <typename VectorType>
@@ -241,7 +279,8 @@ MGTransferPrebuilt<VectorType>::build(
                 if (!cell->child(child)->is_locally_owned_on_level())
                   continue;
 
-                // set an alias to the prolongation matrix for this child
+                // set an alias to the prolongation matrix for this child. The
+                // sign changes do not matter for the sparsity pattern.
                 const FullMatrix<double> &prolongation =
                   dof_handler.get_fe().get_prolongation_matrix(
                     child, cell->refinement_case());
@@ -307,9 +346,14 @@ MGTransferPrebuilt<VectorType>::build(
                 if (!cell->child(child)->is_locally_owned_on_level())
                   continue;
 
-                // set an alias to the prolongation matrix for this child
-                prolongation = dof_handler.get_fe().get_prolongation_matrix(
-                  child, cell->refinement_case());
+                // get the prolongation matrix for this child, with the signs of
+                // the shape functions on the actual cells
+                prolongation =
+                  internal::MGTransferPrebuilt::get_cell_prolongation_matrix<
+                    typename VectorType::value_type>(
+                    dof_handler.get_fe(),
+                    typename Triangulation<dim, spacedim>::cell_iterator(cell),
+                    child);
 
                 if (this->mg_constrained_dofs != nullptr &&
                     this->mg_constrained_dofs->have_boundary_indices())
