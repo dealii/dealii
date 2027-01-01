@@ -2969,26 +2969,24 @@ FEPointEvaluation<n_components_, dim, spacedim, Number>::finish_integrate_fast(
   const unsigned int dofs_per_comp =
     is_linear ? Utilities::pow(2, dim) : this->dofs_per_component;
 
+  const vectorized_value_type *solution_values_vectorized =
+    is_linear ? solution_values_vectorized_linear :
+                this->solution_renumbered_vectorized.data();
+
   for (unsigned int comp = 0; comp < n_components; ++comp)
     {
       const std::size_t offset =
         (this->component_in_base_element + comp) * dofs_per_comp;
 
-      if (is_linear || lexicographic_numbering)
+      if ((is_linear && n_components == 1) || lexicographic_numbering)
         {
           for (unsigned int i = 0; i < dofs_per_comp; ++i)
             if (sum_into_values)
               solution_values[i + offset] +=
-                ETT::sum_value(comp,
-                               is_linear ?
-                                 *(solution_values_vectorized_linear + i) :
-                                 this->solution_renumbered_vectorized[i]);
+                ETT::sum_value(comp, solution_values_vectorized[i]);
             else
               solution_values[i + offset] =
-                ETT::sum_value(comp,
-                               is_linear ?
-                                 *(solution_values_vectorized_linear + i) :
-                                 this->solution_renumbered_vectorized[i]);
+                ETT::sum_value(comp, solution_values_vectorized[i]);
         }
       else
         {
@@ -2999,22 +2997,20 @@ FEPointEvaluation<n_components_, dim, spacedim, Number>::finish_integrate_fast(
             for (unsigned int i = 0; i < dofs_per_comp; ++i)
               if (sum_into_values)
                 solution_values[this->renumber[i] + offset] +=
-                  ETT::sum_value(comp, this->solution_renumbered_vectorized[i]);
+                  ETT::sum_value(comp, solution_values_vectorized[i]);
               else
                 solution_values[this->renumber[i] + offset] =
-                  ETT::sum_value(comp, this->solution_renumbered_vectorized[i]);
+                  ETT::sum_value(comp, solution_values_vectorized[i]);
           else
             {
               const unsigned int *renumber_ptr = this->renumber.data() + offset;
               for (unsigned int i = 0; i < dofs_per_comp; ++i)
                 if (sum_into_values)
                   solution_values[renumber_ptr[i]] +=
-                    ETT::sum_value(comp,
-                                   this->solution_renumbered_vectorized[i]);
+                    ETT::sum_value(comp, solution_values_vectorized[i]);
                 else
                   solution_values[renumber_ptr[i]] =
-                    ETT::sum_value(comp,
-                                   this->solution_renumbered_vectorized[i]);
+                    ETT::sum_value(comp, solution_values_vectorized[i]);
             }
         }
     }
@@ -3399,7 +3395,7 @@ FEFacePointEvaluation<n_components_, dim, spacedim, Number>::do_evaluate(
 
   const ScalarNumber *input;
   if (stride_view == 1 && this->component_in_base_element == 0 &&
-      (is_linear || this->renumber.empty()))
+      ((is_linear && n_components == 1) || this->renumber.empty()))
     input = solution_values.data();
   else
     {
@@ -3408,7 +3404,7 @@ FEFacePointEvaluation<n_components_, dim, spacedim, Number>::do_evaluate(
           const std::size_t offset =
             (this->component_in_base_element + comp) * dofs_per_comp;
 
-          if (is_linear || this->renumber.empty())
+          if ((is_linear && n_components == 1) || this->renumber.empty())
             {
               for (unsigned int i = 0; i < dofs_per_comp; ++i)
                 this->scratch_data_scalar[i + comp * dofs_per_comp] =
@@ -3575,7 +3571,7 @@ FEFacePointEvaluation<n_components_, dim, spacedim, Number>::do_integrate(
   ScalarNumber *input = this->scratch_data_scalar.begin();
 
   if (stride_view == 1 && this->component_in_base_element == 0 &&
-      (is_linear || this->renumber.empty()))
+      ((is_linear && n_components == 1) || this->renumber.empty()))
     {
       if (sum_into_values)
         internal::
@@ -3621,7 +3617,7 @@ FEFacePointEvaluation<n_components_, dim, spacedim, Number>::do_integrate(
           const std::size_t offset =
             (this->component_in_base_element + comp) * dofs_per_comp;
 
-          if (is_linear || this->renumber.empty())
+          if ((is_linear && n_components == 1) || this->renumber.empty())
             {
               for (unsigned int i = 0; i < dofs_per_comp; ++i)
                 if (sum_into_values)
