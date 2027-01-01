@@ -24,7 +24,7 @@
 
 #ifdef DEAL_II_TRILINOS_WITH_EPETRA
 #  include <deal.II/base/index_set.h>
-#  include <deal.II/base/mpi_stub.h>
+#  include <deal.II/base/mpi.h>
 #  include <deal.II/base/partitioner.h>
 
 #  include <deal.II/lac/exceptions.h>
@@ -907,7 +907,8 @@ namespace TrilinosWrappers
 
       /**
        * $l_p$-norm of the vector. The <i>p</i>th root of the sum of the
-       * <i>p</i>th powers of the absolute values of the elements.
+       * <i>p</i>th powers of the absolute values of the elements. The result is
+       * the global norm over all MPI processes.
        */
       real_type
       lp_norm(const TrilinosScalar p) const;
@@ -1952,7 +1953,6 @@ namespace TrilinosWrappers
     {
       Assert(!has_ghost_elements(), ExcGhostsPresent());
 
-      TrilinosScalar  norm    = 0;
       TrilinosScalar  sum     = 0;
       const size_type n_local = locally_owned_size();
 
@@ -1961,9 +1961,9 @@ namespace TrilinosWrappers
       for (size_type i = 0; i < n_local; ++i)
         sum += std::pow(std::fabs((*vector)[0][i]), p);
 
-      norm = std::pow(sum, static_cast<TrilinosScalar>(1. / p));
+      sum = Utilities::MPI::sum(sum, get_mpi_communicator());
 
-      return norm;
+      return std::pow(sum, static_cast<TrilinosScalar>(1. / p));
     }
 
 
