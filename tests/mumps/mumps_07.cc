@@ -10,153 +10,214 @@
 //
 // -----------------------------------------------------------------------------
 
-// Solve with SparseDirectMUMPS on a distributed
-// PSCToolkitWrappers::SparseMatrix: a symmetric positive definite and a
-// nonsymmetric matrix, the latter also with Tvmult().
+// test the mumps sparse direct solver in parallel on
+// TrilinosWrappers::BlockSparseMatrix and PETScWrappers::MPI::BlockSparseMatrix
+// with their respective block vectors
 
+#include <deal.II/base/function.h>
 #include <deal.II/base/quadrature_lib.h>
 
 #include <deal.II/distributed/tria.h>
 
 #include <deal.II/dofs/dof_handler.h>
+#include <deal.II/dofs/dof_renumbering.h>
 #include <deal.II/dofs/dof_tools.h>
 
 #include <deal.II/fe/fe_q.h>
+#include <deal.II/fe/fe_system.h>
 #include <deal.II/fe/fe_values.h>
 
 #include <deal.II/grid/grid_generator.h>
+#include <deal.II/grid/tria.h>
 
-#include <deal.II/lac/affine_constraints.h>
-#include <deal.II/lac/full_matrix.h>
-#include <deal.II/lac/psblas_sparse_matrix.h>
-#include <deal.II/lac/psblas_vector.h>
+#include <deal.II/lac/petsc_block_sparse_matrix.h>
+#include <deal.II/lac/petsc_block_vector.h>
+#include <deal.II/lac/petsc_sparse_matrix.h>
+#include <deal.II/lac/petsc_vector.h>
 #include <deal.II/lac/sparse_direct.h>
+#include <deal.II/lac/sparsity_tools.h>
+#include <deal.II/lac/trilinos_block_sparse_matrix.h>
+#include <deal.II/lac/trilinos_parallel_block_vector.h>
+#include <deal.II/lac/trilinos_sparse_matrix.h>
+#include <deal.II/lac/trilinos_vector.h>
 
-#include "../tests.h"
+#include <deal.II/numerics/matrix_tools.h>
+#include <deal.II/numerics/vector_tools.h>
+
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+
+#include "../tests/tests.h"
 
 
-// Assemble the matrix of (grad u, grad v) + (u, v) + (beta . grad u, v), or
-// its transpose.
+// Test MUMPS with block matrices and block vectors.
+
+template <int dim, typename MatrixType, typename VectorType>
 void
-assemble(const DoFHandler<2>              &dof_handler,
-         const Tensor<1, 2>               &beta,
-         const bool                        transpose,
-         PSCToolkitWrappers::SparseMatrix &matrix)
+test()
 {
-  const FiniteElement<2> &fe = dof_handler.get_fe();
-  const QGauss<2>         quadrature(fe.degree + 1);
-  FEValues<2> fe_values(fe,
-                        quadrature,
-                        update_values | update_gradients | update_JxW_values);
-  const unsigned int                   n = fe.n_dofs_per_cell();
-  FullMatrix<double>                   cell_matrix(n, n);
-  std::vector<types::global_dof_index> indices(n);
+  deallog << dim << 'd' << std::endl;
+
+  MPI_Comm mpi_communicator = MPI_COMM_WORLD;
+
+  parallel::distributed::Triangulation<dim> tria(mpi_communicator);
+  GridGenerator::hyper_cube(tria, -1, 1);
+  tria.refine_global(1);
+
+  // Destroy the uniformity of the mesh by refining one cell
+  tria.begin_active()->set_refine_flag();
+  tria.execute_coarsening_and_refinement();
+  tria.refine_global(8 - 2 * dim);
+
+  // Use a FESystem with 2 components to create a block structure
+  const FESystem<dim> fe(FE_Q<dim>(1), 2);
+  DoFHandler<dim>     dof_handler(tria);
+  dof_handler.distribute_dofs(fe);
+
+  // Renumber in block structure
+  DoFRenumbering::component_wise(dof_handler);
+
+  const std::vector<types::global_dof_index> dofs_per_component =
+    DoFTools::count_dofs_per_fe_component(dof_handler);
+  const unsigned int n_u = dofs_per_component[0];
+  const unsigned int n_v = dofs_per_component[1];
+
+  deallog << "Number of dofs = " << dof_handler.n_dofs() << " (" << n_u << " + "
+          << n_v << ")" << std::endl;
+
+  const auto locally_owned_dofs = dof_handler.locally_owned_dofs();
+  const auto locally_relevant_dofs =
+    DoFTools::extract_locally_relevant_dofs(dof_handler);
+
+  // Create block index sets
+  std::vector<IndexSet> locally_owned_partitioning(2);
+  std::vector<IndexSet> locally_relevant_partitioning(2);
+
+  locally_owned_partitioning[0] = locally_owned_dofs.get_view(0, n_u);
+  locally_owned_partitioning[1] = locally_owned_dofs.get_view(n_u, n_u + n_v);
+
+  locally_relevant_partitioning[0] = locally_relevant_dofs.get_view(0, n_u);
+  locally_relevant_partitioning[1] =
+    locally_relevant_dofs.get_view(n_u, n_u + n_v);
+
+  // Build block sparsity pattern
+  BlockDynamicSparsityPattern dsp(2, 2);
+  dsp.block(0, 0).reinit(n_u, n_u);
+  dsp.block(0, 1).reinit(n_u, n_v);
+  dsp.block(1, 0).reinit(n_v, n_u);
+  dsp.block(1, 1).reinit(n_v, n_v);
+  dsp.collect_sizes();
 
   AffineConstraints<double> constraints;
   constraints.close();
+
+  DoFTools::make_sparsity_pattern(dof_handler, dsp, constraints, false);
+
+  SparsityTools::distribute_sparsity_pattern(dsp,
+                                             locally_owned_dofs,
+                                             mpi_communicator,
+                                             locally_relevant_dofs);
+
+  // Create block matrix
+  MatrixType B;
+  B.reinit(locally_owned_partitioning, dsp, mpi_communicator);
+
+  QGauss<dim>   qr(2);
+  FEValues<dim> fe_values(
+    fe, qr, update_values | update_JxW_values | update_quadrature_points);
+
+  const FEValuesExtractors::Scalar comp_0(0);
+  const FEValuesExtractors::Scalar comp_1(1);
+
+  const unsigned int dofs_per_cell = fe.n_dofs_per_cell();
+  const unsigned int n_q_points    = qr.size();
+
+  FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
+  std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
 
   for (const auto &cell : dof_handler.active_cell_iterators())
     if (cell->is_locally_owned())
       {
         fe_values.reinit(cell);
-        cell_matrix = 0.;
-        for (unsigned int q = 0; q < quadrature.size(); ++q)
-          for (unsigned int i = 0; i < n; ++i)
-            for (unsigned int j = 0; j < n; ++j)
-              (transpose ? cell_matrix(j, i) : cell_matrix(i, j)) +=
-                (fe_values.shape_grad(i, q) * fe_values.shape_grad(j, q) +
-                 fe_values.shape_value(i, q) * fe_values.shape_value(j, q) +
-                 (beta * fe_values.shape_grad(j, q)) *
-                   fe_values.shape_value(i, q)) *
+        cell_matrix = 0;
+
+        for (unsigned int q = 0; q < n_q_points; ++q)
+          for (unsigned int i = 0; i < dofs_per_cell; ++i)
+            for (unsigned int j = 0; j < dofs_per_cell; ++j)
+              cell_matrix(i, j) +=
+                (fe_values[comp_0].value(i, q) * fe_values[comp_0].value(j, q) +
+                 fe_values[comp_1].value(i, q) *
+                   fe_values[comp_1].value(j, q)) *
                 fe_values.JxW(q);
-        cell->get_dof_indices(indices);
-        constraints.distribute_local_to_global(cell_matrix, indices, matrix);
+
+        cell->get_dof_indices(local_dof_indices);
+        constraints.distribute_local_to_global(cell_matrix,
+                                               local_dof_indices,
+                                               B);
       }
-  matrix.compress();
-}
+  B.compress(VectorOperation::add);
 
-
-
-// Relative error of the solution of B x = B x_exact, where B is the matrix
-// factorized by the solver, or its transpose. The argument product is B.
-double
-solve_error(const PSCToolkitWrappers::SparseMatrix &product,
-            const SparseDirectMUMPS                &solver,
-            const IndexSet                         &owned,
-            const bool                              transpose)
-{
-  PSCToolkitWrappers::Vector exact(owned, MPI_COMM_WORLD);
-  PSCToolkitWrappers::Vector rhs(owned, MPI_COMM_WORLD);
-  PSCToolkitWrappers::Vector solution(owned, MPI_COMM_WORLD);
-  for (const types::global_dof_index i : owned)
-    exact(i) = 1. + (i % 7);
-  exact.compress(VectorOperation::insert);
-
-  product.vmult(rhs, exact);
-  if (transpose)
-    solver.Tvmult(solution, rhs);
-  else
-    solver.vmult(solution, rhs);
-
-  solution -= exact;
-  return solution.l2_norm() / exact.l2_norm();
-}
-
-
-
-void
-test(const bool symmetric)
-{
-  parallel::distributed::Triangulation<2> triangulation(MPI_COMM_WORLD);
-  GridGenerator::hyper_cube(triangulation);
-  triangulation.refine_global(4);
-
-  const FE_Q<2> fe(2);
-  DoFHandler<2> dof_handler(triangulation);
-  dof_handler.distribute_dofs(fe);
-  const IndexSet owned = dof_handler.locally_owned_dofs();
-
-  Tensor<1, 2> beta;
-  if (!symmetric)
-    {
-      beta[0] = 1.;
-      beta[1] = 0.5;
-    }
-  PSCToolkitWrappers::SparseMatrix matrix;
-  matrix.reinit(owned, MPI_COMM_WORLD);
-  assemble(dof_handler, beta, false, matrix);
-
+  // Initialize MUMPS with the block matrix
   SparseDirectMUMPS::AdditionalData data;
-  data.symmetric = symmetric;
-  data.posdef    = symmetric;
-  SparseDirectMUMPS solver(data, MPI_COMM_WORLD);
-  solver.initialize(matrix);
+  data.output_details = false;
+  data.symmetric      = true;
+  data.posdef         = true;
+  SparseDirectMUMPS Binv(data, B.get_mpi_communicator());
+  Binv.initialize(B);
 
-  const double error = solve_error(matrix, solver, owned, false);
-  deallog << (symmetric ? "Symmetric positive definite" : "Nonsymmetric")
-          << " vmult: " << (error < 1e-10 ? "OK" : "FAILED") << std::endl;
-  if (!symmetric)
+
+  for (unsigned int i = 0; i < 3; ++i)
     {
-      // The right hand side of the transposed system is computed with A^T,
-      // assembled explicitly.
-      PSCToolkitWrappers::SparseMatrix transpose;
-      transpose.reinit(owned, MPI_COMM_WORLD);
-      assemble(dof_handler, beta, true, transpose);
-      const double transpose_error =
-        solve_error(transpose, solver, owned, true);
-      deallog << "Nonsymmetric Tvmult: "
-              << (transpose_error < 1e-10 ? "OK" : "FAILED") << std::endl;
+      VectorType solution(locally_owned_partitioning, mpi_communicator);
+      VectorType x(locally_owned_partitioning, mpi_communicator);
+      VectorType b(locally_owned_partitioning, mpi_communicator);
+
+      for (const types::global_dof_index idx : dof_handler.locally_owned_dofs())
+        {
+          if (idx < n_u)
+            solution.block(0)(idx) = idx + idx * (i + 1) * (i + 1);
+          else
+            solution.block(1)(idx - n_u) =
+              (idx - n_u) + (idx - n_u) * (i + 1) * (i + 1);
+        }
+      solution.compress(VectorOperation::insert);
+
+      B.vmult(b, solution);
+
+      Binv.vmult(x, b);
+
+      x -= solution;
+      deallog << "relative norm distance = " << x.l2_norm() / solution.l2_norm()
+              << std::endl;
+      deallog << "absolute norms = " << x.l2_norm() << ' ' << solution.l2_norm()
+              << std::endl;
+      Assert(x.l2_norm() / solution.l2_norm() < 1e-8, ExcInternalError());
     }
 }
-
 
 
 int
 main(int argc, char **argv)
 {
-  Utilities::MPI::MPI_InitFinalize mpi_initialization(argc, argv, 1);
-  mpi_initlog();
+  Utilities::MPI::MPI_InitFinalize mpi_initialization(
+    argc, argv, numbers::invalid_unsigned_int);
 
-  test(true);
-  test(false);
+  MPILogInitAll log(true);
+
+  deallog << "Trilinos block matrices and vectors" << std::endl;
+  test<2,
+       TrilinosWrappers::BlockSparseMatrix,
+       TrilinosWrappers::MPI::BlockVector>();
+  test<3,
+       TrilinosWrappers::BlockSparseMatrix,
+       TrilinosWrappers::MPI::BlockVector>();
+
+  deallog << "PETSc block matrices and vectors" << std::endl;
+  test<2,
+       PETScWrappers::MPI::BlockSparseMatrix,
+       PETScWrappers::MPI::BlockVector>();
+  test<3,
+       PETScWrappers::MPI::BlockSparseMatrix,
+       PETScWrappers::MPI::BlockVector>();
 }

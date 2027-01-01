@@ -1,4 +1,0 @@
-
-DEAL::Symmetric positive definite vmult: OK
-DEAL::Nonsymmetric vmult: OK
-DEAL::Nonsymmetric Tvmult: OK
