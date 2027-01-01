@@ -1,0 +1,9 @@
+Changed: FE_NedelecNodal no longer populates `unit_support_points` (matching
+FE_Nedelec and FE_RaviartThomasNodal), because the element is non-primitive and
+its degrees of freedom are directional point evaluations rather than scalar
+nodal values. Consequently, `FE_NedelecNodal::has_support_points()` now returns
+`false` and `DoFTools::map_dofs_to_support_points()` can no longer be used with
+FE_NedelecNodal; generalized support points (`has_generalized_support_points()`,
+`get_generalized_support_points()`) remain available.
+<br>
+(Ce Qin, 2026/12/18)
