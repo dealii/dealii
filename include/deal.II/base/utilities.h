@@ -1426,6 +1426,12 @@ namespace Utilities
   std::vector<char>
   pack(const T &object, const bool allow_compression)
   {
+    // No need to pack T into a std::vector<char> if it already
+    // *is* a std::vector<char>, unless we want it compressed:
+    if constexpr (std::is_same_v<T, std::vector<char>>)
+      if (allow_compression == false)
+        return object;
+
     std::vector<char> buffer;
     pack<T>(object, buffer, allow_compression);
     return buffer;
@@ -1508,6 +1514,12 @@ namespace Utilities
   T
   unpack(const std::vector<char> &buffer, const bool allow_compression)
   {
+    // No need to unpack T from a std::vector<char> if it
+    // *is* a std::vector<char>, unless we want it compressed:
+    if constexpr (std::is_same_v<T, std::vector<char>>)
+      if (allow_compression == false)
+        return buffer;
+
     return unpack<T>(buffer.cbegin(), buffer.cend(), allow_compression);
   }
 
