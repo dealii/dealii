@@ -1,0 +1,5 @@
+Fixed: SolverMinRes no longer divides by zero when a Givens rotation
+has zero cosine. This can happen even for nonsingular symmetric
+indefinite matrices.
+<br>
+(Luca Heltai, 2027/01/01)
