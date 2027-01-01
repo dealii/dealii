@@ -65,6 +65,9 @@
 #include <memory>
 #include <limits>
 
+// And one that makes sure we can use `MPI_COMM_WORLD`:
+#include <mpi.h>
+
 
 // At the end of this top-matter, we import all deal.II names into the global
 // namespace:

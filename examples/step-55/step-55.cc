@@ -71,6 +71,12 @@ namespace LA
 #include <deal.II/distributed/tria.h>
 #include <deal.II/distributed/grid_refinement.h>
 
+#ifdef DEAL_II_WITH_MPI
+#  include <mpi.h>
+#else
+#  include <deal.II/base/mpi_stub.h>
+#endif
+
 #include <cmath>
 #include <fstream>
 #include <iostream>

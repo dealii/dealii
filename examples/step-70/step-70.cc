@@ -140,6 +140,12 @@ namespace LA
 #  include <TopoDS.hxx>
 #endif
 
+#ifdef DEAL_II_WITH_MPI
+#  include <mpi.h>
+#else
+#  include <deal.II/base/mpi_stub.h>
+#endif
+
 #include <cmath>
 #include <filesystem>
 #include <fstream>

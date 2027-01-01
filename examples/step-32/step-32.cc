@@ -71,6 +71,9 @@
 #include <locale>
 #include <string>
 
+#include <mpi.h>
+
+
 // The following classes are used in parallel distributed computations and
 // have all already been introduced in step-40:
 #include <deal.II/base/index_set.h>

@@ -42,14 +42,25 @@
 
 #include <deal.II/numerics/data_out.h>
 
-#include <fstream>
-#include <iomanip>
-#include <iostream>
-
 // The following file includes the CellwiseInverseMassMatrix data structure
 // that we will use for the mass matrix inversion, the only new include
 // file for this tutorial program:
 #include <deal.II/matrix_free/operators.h>
+
+
+// And then we need the header that provides us with `MPI_COMM_WORLD`:
+// If deal.II was configured with MPI, then we get that information from the
+// MPI header file. Otherwise, we will run on a single process only, and
+// deal.II can provide dummy declarations of types and functions.
+#ifdef DEAL_II_WITH_MPI
+#  include <mpi.h>
+#else
+#  include <deal.II/base/mpi_stub.h>
+#endif
+
+#include <fstream>
+#include <iomanip>
+#include <iostream>
 
 
 
