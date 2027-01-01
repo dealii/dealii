@@ -1,0 +1,5 @@
+New: ArborXWrappers::RayIntersectPredicate and ArborXWrappers::RayOrderedIntersectPredicate
+allow ray tracing with ArborXWrappers::BVH (ArborX 2.x only). The ordered version returns
+the primitives hit by each ray sorted by increasing distance from the ray origin.
+<br>
+(Bruno Turcksin, 2026/12/21)
