@@ -102,13 +102,7 @@ main()
           cell_0->get_dof_indices(dofs_0);
           cell_1->get_dof_indices(dofs_1);
 
-          // We don't yet implement rotation of dofs on quads in this function
-          // so, in that case, ignore them
-          const auto max_face_dof =
-            fe.n_dofs_per_quad() == 1 ?
-              fe.n_dofs_per_face() :
-              fe.n_dofs_per_face() - fe.n_dofs_per_quad();
-          for (unsigned int i = 0; i < max_face_dof; ++i)
+          for (unsigned int i = 0; i < fe.n_dofs_per_face(); ++i)
             {
               const auto i0 = dofs_0[fe.face_to_cell_index(
                 i, face_0_no, cell_0->combined_face_orientation(face_0_no))];

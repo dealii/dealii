@@ -3355,9 +3355,28 @@ namespace FETools
                   reference_cell.face_to_cell_lines(face_no,
                                                     face_line,
                                                     combined_orientation);
-                const auto [canonical_face, canonical_line] =
+                auto [canonical_face, canonical_line] =
                   reference_cell.standard_line_to_face_and_line_index(
                     cell_line_index);
+
+                // Each line belongs to two faces and can have a different
+                // number on each of them. The canonical face is one of the two,
+                // but not necessarily face_no, to which combined_orientation
+                // refers. For hexahedra, use the number of the line on face_no.
+                if (reference_cell.is_hyper_cube())
+                  {
+                    canonical_face = face_no;
+                    for (const unsigned int line :
+                         reference_cell.face_reference_cell(face_no)
+                           .line_indices())
+                      if (reference_cell.face_to_cell_lines(
+                            face_no,
+                            line,
+                            numbers::default_geometric_orientation) ==
+                          cell_line_index)
+                        canonical_line = line;
+                  }
+
                 // Here we don't take into account what the actual orientation
                 // of the line is: that's usually handled inside, e.g.,
                 // face->get_dof_indices().
@@ -3403,13 +3422,21 @@ namespace FETools
         const unsigned int index =
           face_dof_index - fe.get_first_face_quad_index(face_no);
 
-        // Rotating DoFs defined on quadrilateral or triangular faces may
-        // require additional information about how those elements distribute
-        // DoFs on their faces: no elements actually support this yet
-        Assert((fe.n_dofs_per_quad(face_no) <= 1) ||
-                 combined_orientation == numbers::default_geometric_orientation,
-               ExcNotImplemented());
-        return fe.get_first_quad_index(face_no) + index;
+        // The table of the element may not be set up yet if this function is
+        // called by the constructor of the element, which only needs the
+        // default orientation.
+        if (combined_orientation == numbers::default_geometric_orientation)
+          return fe.get_first_quad_index(face_no) + index;
+
+        // The element knows how to translate the numbering of these DoFs on the
+        // cell to the one on a rotated face. Here we need the opposite
+        // direction, i.e., the inverse orientation.
+        return fe.get_first_quad_index(face_no) +
+               fe.adjust_quad_dof_index_for_face_orientation(
+                 index,
+                 face_no,
+                 reference_cell.face_reference_cell(face_no)
+                   .get_inverse_combined_orientation(combined_orientation));
       }
   }
 } // namespace FETools
