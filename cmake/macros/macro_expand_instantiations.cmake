@@ -31,6 +31,8 @@
 
 macro(expand_instantiations _target _inst_in_files)
 
+  set(_inst_targets)
+
   foreach (_inst_in_file ${_inst_in_files})
     string(REGEX REPLACE "\\.in$" "" _inst_file "${_inst_in_file}" )
 
