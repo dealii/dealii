@@ -239,12 +239,9 @@ void SolverMinRes<VectorType>::solve(const MatrixType         &A,
   double f[2]     = {0, 0};
   double e[2]     = {0, 0};
 
-  double r_l2 = 0;
-  double r0   = 0;
-  double tau  = 0;
-  double c    = 0;
-  double s    = 0;
-  double d_   = 0;
+  double c  = 0;
+  double s  = 0;
+  double d_ = 0;
 
   // The iteration step.
   unsigned int j = 1;
@@ -265,8 +262,7 @@ void SolverMinRes<VectorType>::solve(const MatrixType         &A,
   // Preconditioner positive
   Assert(delta[1] >= 0, ExcPreconditionerNotDefinite());
 
-  r0   = std::sqrt(delta[1]);
-  r_l2 = r0;
+  double r_l2 = std::sqrt(delta[1]);
 
 
   u[0]->reinit(b);
@@ -317,15 +313,11 @@ void SolverMinRes<VectorType>::solve(const MatrixType         &A,
       const double d     = std::sqrt(d_ * d_ + delta[2]);
       const double inv_d = 1.0 / d; // Compute inverse once
 
-      if (j > 1)
-        tau *= s / c;
       c = d_ * inv_d;
-      tau *= c;
-
       s = std::sqrt(delta[2]) * inv_d;
 
-      if (j == 1)
-        tau = r0 * c;
+      // Use the residual norm directly since the previous cosine may be zero.
+      const double tau = r_l2 * c;
 
       m[0]->add(-e[0], *m[1]);
       if (j > 1)
