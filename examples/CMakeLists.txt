@@ -52,6 +52,7 @@ if(DEAL_II_COMPONENT_EXAMPLES)
     PATTERN "sphere_r9.msh"                     # step-97
     PATTERN "circle.geo"                        # step-98
     PATTERN "circle.msh"                        # step-98
+    PATTERN "plot_error_estimate.gpl"           # step-107
     )
 
   message(STATUS "Setting up examples - Done")

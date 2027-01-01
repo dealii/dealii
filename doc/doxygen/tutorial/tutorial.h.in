@@ -737,6 +737,13 @@
  *       <td> Portable matrix-free Stokes solver on the GPUs.
  *       <br/> Keywords: Portable::MatrixFree, Kokkos, GPUs
  *       </td></tr>
+ *
+ *   <tr valign="top">
+ *       <td>step-107</td>
+ *       <td> A parallel Discontinuous Petrov-Galerkin solver for the time-harmonic Maxwell equations in 3d,
+ *       with adaptive mesh refinement based on the built-in error estimator of the method.
+ *       <br/> Keywords: FE_Nedelec, FE_DGQ, LAPACKFullMatrix, parallel::distributed::Triangulation
+ *       </td></tr>
  * </table>
  *
  *
@@ -847,7 +854,8 @@
  *       step-55,
  *       step-71,
  *       step-72,
- *       step-75
+ *       step-75,
+ *       step-107
  *     </td>
  *   </tr>
  *
@@ -860,7 +868,8 @@
  *       step-40,
  *       step-50,
  *       step-55,
- *       step-86
+ *       step-86,
+ *       step-107
  *     </td>
  *   </tr>
  *
@@ -873,7 +882,8 @@
  *       step-42,
  *       step-50,
  *       step-55,
- *       step-70
+ *       step-70,
+ *       step-107
  *     </td>
  *   </tr>
  *
@@ -962,7 +972,8 @@
  *       step-39,
  *       step-50,
  *       step-74,
- *       step-86
+ *       step-86,
+ *       step-107
  *     </td>
  *   </tr>
  *
@@ -997,7 +1008,8 @@
  *       step-67,
  *       step-74,
  *       step-82,
- *       step-100
+ *       step-100,
+ *       step-107
  *     </td>
  *   </tr>
  *
@@ -1410,7 +1422,10 @@
  *   <tr valign="top">
  *     <td> The time-harmonic Maxwell equations
  *     </td>
- *     <td>step-81</td>
+ *     <td>
+ *       step-81,
+ *       step-107
+ *     </td>
  *   </tr>
  *
  *   <tr valign="top">

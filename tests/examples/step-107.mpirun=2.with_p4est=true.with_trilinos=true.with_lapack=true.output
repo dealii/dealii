@@ -1,0 +1,16 @@
+Running on 2 MPI rank(s).
+Cycle 0:
+   Number of active cells:                8
+   Number of interior DoFs:               2592
+   Number of unconstrained skeleton DoFs: 1524
+Solver stopped within 400 - 650 iterations
+   Error estimate:                        0.295755
+Cycle 1:
+   Number of active cells:                22
+   Number of interior DoFs:               7128
+   Number of unconstrained skeleton DoFs: 3750
+Solver stopped within 400 - 650 iterations
+   Error estimate:                        0.278837
+cycle cells dofs_interior dofs_skeleton estimate 
+    0     8          2592          1524  0.29575 
+    1    22          7128          3750  0.27884 

@@ -1,0 +1,29 @@
+79a80,81
+> #include "../example_test.h"
+> 
+960,963c962,969
+<     solver.solve(system_matrix,
+<                  distributed_solution,
+<                  system_rhs,
+<                  PreconditionIdentity());
+---
+>     check_solver_within_range(pcout,
+>                               solver.solve(system_matrix,
+>                                            distributed_solution,
+>                                            system_rhs,
+>                                            PreconditionIdentity()),
+>                               solver_control.last_step(),
+>                               400,
+>                               650);
+968,970d973
+<     pcout << "   Number of CG iterations:               "
+<           << solver_control.last_step() << std::endl;
+<     convergence_table.add_value("iterations", solver_control.last_step());
+1165c1168
+<         computing_timer.print_summary();
+---
+>         // computing_timer.print_summary();
+1196c1199
+<       const unsigned int         n_cycles     = 7;
+---
+>       const unsigned int         n_cycles     = 2;
