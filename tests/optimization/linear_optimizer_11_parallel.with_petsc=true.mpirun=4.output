@@ -1,0 +1,5 @@
+
+DEAL::Iterations: 5
+DEAL::vmult calls: 17
+DEAL::Tvmult calls: 16
+DEAL::OK

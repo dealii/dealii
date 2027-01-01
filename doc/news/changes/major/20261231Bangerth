@@ -1,0 +1,6 @@
+New: A new generic LinearOptimizer class implements a primal-dual
+interior-point method for solving linear programs. It supports serial and
+distributed vectors, optional equality constraints, and matrix-free operators,
+and can therefore be used without relying on PETSc.
+<br>
+(Wolfgang Bangerth, 2026/12/31)
