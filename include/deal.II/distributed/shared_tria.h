@@ -373,15 +373,26 @@ namespace parallel
        * system. See the SolutionTransfer class on how to store solution vectors
        * into this file. Additional cell-based data can be saved using
        * register_data_attach().
+       *
+       * Every process packs the data of its locally owned cells, and the
+       * first process writes the data of all cells into the file. The files
+       * have the same format as the ones written by a serial Triangulation.
+       * In particular, they do not depend on the number of processes or on
+       * the partitioning.
        */
       using parallel::TriangulationBase<dim, spacedim>::save;
 
       /**
-       * Load the triangulation saved with save() back in. Cell-based data that
-       * was saved with register_data_attach() can be read in with
-       * notify_ready_to_unpack() after calling load().
+       * Load the triangulation saved with save() back in and partition it.
+       * Cell-based data that was saved with register_data_attach() can be
+       * read in with notify_ready_to_unpack() after calling load().
+       *
+       * If artificial cells are allowed, a process only unpacks the data of
+       * its locally owned cells. Otherwise, every process unpacks the data
+       * of all cells.
        */
-      using parallel::TriangulationBase<dim, spacedim>::load;
+      virtual void
+      load(const std::string &file_basename) override;
 
       /**
        * Read the data of this object from a stream for the purpose of
@@ -481,6 +492,14 @@ namespace parallel
        */
       void
       execute_transfer();
+
+      /**
+       * Pack the attached data of the locally owned cells and collect the
+       * packed data of all cells on the first process, in the order of the
+       * active cells. Called by save().
+       */
+      virtual void
+      pack_attached_data() const override;
 
       /**
        * A vector containing subdomain IDs of cells obtained by partitioning

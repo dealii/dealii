@@ -1,0 +1,29 @@
+
+DEAL:0:2d::active cells: 103, global: 103, locally owned: 36, artificial: 55
+DEAL:0:2d::active cells: 103, global: 103, locally owned: 36, artificial: 55
+DEAL:0:3d::active cells: 757, global: 757, locally owned: 256, artificial: 428
+DEAL:0:3d::active cells: 757, global: 757, locally owned: 256, artificial: 428
+DEAL:0:2d::active cells: 103, global: 103, locally owned: 36, artificial: 0
+DEAL:0:2d::active cells: 103, global: 103, locally owned: 36, artificial: 0
+DEAL:0:3d::active cells: 757, global: 757, locally owned: 256, artificial: 0
+DEAL:0:3d::active cells: 757, global: 757, locally owned: 256, artificial: 0
+
+DEAL:1:2d::active cells: 103, global: 103, locally owned: 31, artificial: 49
+DEAL:1:2d::active cells: 103, global: 103, locally owned: 31, artificial: 49
+DEAL:1:3d::active cells: 757, global: 757, locally owned: 245, artificial: 353
+DEAL:1:3d::active cells: 757, global: 757, locally owned: 245, artificial: 353
+DEAL:1:2d::active cells: 103, global: 103, locally owned: 31, artificial: 0
+DEAL:1:2d::active cells: 103, global: 103, locally owned: 31, artificial: 0
+DEAL:1:3d::active cells: 757, global: 757, locally owned: 245, artificial: 0
+DEAL:1:3d::active cells: 757, global: 757, locally owned: 245, artificial: 0
+
+
+DEAL:2:2d::active cells: 103, global: 103, locally owned: 36, artificial: 55
+DEAL:2:2d::active cells: 103, global: 103, locally owned: 36, artificial: 55
+DEAL:2:3d::active cells: 757, global: 757, locally owned: 256, artificial: 428
+DEAL:2:3d::active cells: 757, global: 757, locally owned: 256, artificial: 428
+DEAL:2:2d::active cells: 103, global: 103, locally owned: 36, artificial: 0
+DEAL:2:2d::active cells: 103, global: 103, locally owned: 36, artificial: 0
+DEAL:2:3d::active cells: 757, global: 757, locally owned: 256, artificial: 0
+DEAL:2:3d::active cells: 757, global: 757, locally owned: 256, artificial: 0
+

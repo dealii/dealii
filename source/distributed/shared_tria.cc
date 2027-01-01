@@ -628,6 +628,106 @@ namespace parallel
 
     template <int dim, int spacedim>
     DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+    void Triangulation<dim, spacedim>::pack_attached_data() const
+    {
+      auto tria = const_cast<Triangulation<dim, spacedim> *>(this);
+
+      //
+      // The function of the base class packs the data of all cells stored
+      // in the cell relations. A process can only pack the data of its
+      // locally owned cells, so we restrict the cell relations to these
+      // cells while packing ...
+      //
+      tria->local_cell_relations.clear();
+      for (const auto &cell : this->active_cell_iterators())
+        if (cell->is_locally_owned())
+          tria->local_cell_relations.emplace_back(
+            cell, CellStatus::cell_will_persist);
+
+      dealii::Triangulation<dim, spacedim>::pack_attached_data();
+      tria->update_cell_relations();
+
+      //
+      // ... and collect the packed data on the first rank. All other ranks
+      // keep nothing. The function that writes the files afterwards then
+      // only writes the data of the first rank.
+      //
+      auto      &serializer = tria->data_serializer;
+      const auto buffers    = Utilities::MPI::gather(
+        this->get_mpi_communicator(),
+        std::make_tuple(std::move(serializer.src_data_fixed),
+                        std::move(serializer.src_sizes_variable),
+                        std::move(serializer.src_data_variable)));
+      serializer.src_data_fixed.clear();
+      serializer.src_sizes_variable.clear();
+      serializer.src_data_variable.clear();
+
+      if (Utilities::MPI::this_mpi_process(this->get_mpi_communicator()) != 0)
+        return;
+
+      //
+      // The file stores the data in the order of the active cells. Every
+      // rank has packed its cells in this order as well. Let us thus simply
+      // walk over all active cells and take the next cell from the buffers
+      // of its owner.
+      //
+      const unsigned int size_fixed = serializer.sizes_fixed_cumulative.back();
+      serializer.src_data_fixed.reserve(
+        static_cast<std::size_t>(this->n_active_cells()) * size_fixed);
+
+      std::vector<std::size_t> n_cells(buffers.size(), 0);
+      std::vector<std::size_t> offset_variable(buffers.size(), 0);
+      for (const auto owner : true_subdomain_ids_of_cells)
+        {
+          const auto &[data_fixed, sizes_variable, data_variable] =
+            buffers[owner];
+
+          const auto fixed = data_fixed.cbegin() + n_cells[owner] * size_fixed;
+          serializer.src_data_fixed.insert(serializer.src_data_fixed.end(),
+                                           fixed,
+                                           fixed + size_fixed);
+
+          if (serializer.variable_size_data_stored)
+            {
+              const int  size = sizes_variable[n_cells[owner]];
+              const auto variable =
+                data_variable.cbegin() + offset_variable[owner];
+              serializer.src_sizes_variable.push_back(size);
+              serializer.src_data_variable.insert(
+                serializer.src_data_variable.end(), variable, variable + size);
+              offset_variable[owner] += size;
+            }
+
+          ++n_cells[owner];
+        }
+    }
+
+
+
+    template <int dim, int spacedim>
+    DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
+    void Triangulation<dim, spacedim>::load(const std::string &file_basename)
+    {
+      dealii::Triangulation<dim, spacedim>::load(file_basename);
+      partition();
+      this->update_number_cache();
+
+      //
+      // Every process has now read the data of all cells. With artificial
+      // cells a process can only unpack the data of its locally owned cells.
+      // Unpacking skips cells with an invalid status, so let us simply mark
+      // all other cells this way.
+      //
+      if (allow_artificial_cells)
+        for (auto &[cell, status] : this->local_cell_relations)
+          if (!cell->is_locally_owned())
+            status = CellStatus::cell_invalid;
+    }
+
+
+
+    template <int dim, int spacedim>
+    DEAL_II_CXX20_REQUIRES((concepts::is_valid_dim_spacedim<dim, spacedim>))
     void Triangulation<dim, spacedim>::create_triangulation(
       const std::vector<Point<spacedim>> &vertices,
       const std::vector<CellData<dim>>   &cells,

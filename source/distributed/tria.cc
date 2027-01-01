@@ -2124,7 +2124,8 @@ namespace parallel
                                parallel_forest->local_num_quadrants,
                                file_basename,
                                attached_count_fixed,
-                               attached_count_variable);
+                               attached_count_variable,
+                               this->mpi_communicator);
 
       // signal that de-serialization is finished
       this->signals.post_distributed_load();

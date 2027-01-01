@@ -1,0 +1,7 @@
+Fixed: Triangulation::save() and Triangulation::load() now work for a
+parallel::shared::Triangulation on more than one process, with and without
+artificial cells. Every process packs the attached data of its locally owned
+cells, the first process writes the files in the format of a serial
+Triangulation, and load() partitions the triangulation again.
+<br>
+(Matthias Maier, 2026/12/17)
