@@ -14,10 +14,19 @@
 /**
  * @mainpage
  *
- * This is the main starting page for the deal.II class and function
- * documentation. Documentation on other aspects, such as the build
- * system, can be found elsewhere. In addition, there are
- * <a href="Tutorial.html">Tutorial programs on the use of the library</a>.
+ * This is the documentation of all classes and functions of deal.II, together
+ * with the tutorial and the pages about installing and using the library.
+ *
+ * <b>Getting started</b>
+ *
+ * - Install: @ref Installation "Installing deal.II",
+ *   @ref ExternalLibraries "External libraries",
+ *   @ref ConfigurationOptions "Configuration options"
+ * - Use in your project: @ref CMakeUserProjects "CMake",
+ *   @ref TestsuiteUserProjects "Testsuite",
+ *   @ref DebuggingWithGDB "Debugging with GDB"
+ *
+ * <h3>Topics</h3>
  *
  * Many of the classes in the deal.II library can be grouped into topics (see
  * the "Topics" tab at the top of this page). These topics form around the building
@@ -286,17 +295,12 @@
  * the menu bar at the top of this page, and are also grouped into
  * topics of their own (see the "Topics" tab at the top of this page).
  *
- * We provide the Doxygen tag file for those of you who would like to directly link the
- * documentation of application programs to the deal.II online documentation. The tag file
- * is at <a href="../deal.tag"><code>deal.tag</code></a>. For each release of deal.II,
- * it resides in the directory right above the Doxygen reference documentation. In order
- * to use the tag file, you have to download it into a place where Doxygen can find it.
- * After that, find the key <code>TAGFILES</code> in your Doxygen options file and write something like
+ * To link from the doxygen documentation of your own project to this documentation,
+ * download the tag file <a href="../deal.tag"><code>deal.tag</code></a> and set the
+ * following option in your doxygen configuration:
  * <pre>
  * TAGFILES = deal.tag=https://dealii.org/X.Y.Z/doxygen/deal.II
  * </pre>
- * where <code>X.Y.Z</code> refers to the release you want to link to. Be sure you use
- * the matching tag file. In theory, you can also link against the developing revisions
- * of deal.II, but then you have to fear that your links may become invalid if
- * the deal.II structure changes.
+ * Here, <code>X.Y.Z</code> is the release that the tag file belongs to. You can also link
+ * to the development version, but these links can break when deal.II changes.
  */

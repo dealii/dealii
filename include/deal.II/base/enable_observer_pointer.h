@@ -157,9 +157,8 @@ public:
                  << " other objects."
                  << "\n\n"
                  << "(Additional information: " << arg3 << ")\n\n"
-                 << "See the entry in the Frequently Asked Questions of "
-                 << "deal.II (linked to from http://dealii.org/) for "
-                 << "a lot more information on what this error means and "
+                 << "See https://dealii.org/help/debugging/ for "
+                 << "more information on what this error means and "
                  << "how to fix programs in which it happens.");
 
   /**

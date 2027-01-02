@@ -12,8 +12,8 @@ California Institute of Technology.
 
 @note As a prerequisite of this program, you need to have both PETSc and the
 p4est library installed. The installation of deal.II
-together with these two additional libraries is described in the <a
-href="../../readme.html" target="body">README</a> file. Note also that
+together with these two additional libraries is described in the
+@ref ExternalLibraries "overview of external libraries". Note also that
 to work properly, this program needs access to the Hypre
 preconditioner package implementing algebraic multigrid; it can be
 installed as part of PETSc but has to be explicitly enabled during
@@ -63,9 +63,8 @@ therein. It builds on an external library, <a
 href="http://www.p4est.org/">p4est</a> (a word play on the expression
 <i>parallel forest</i> that describes the parallel storage of a
 hierarchically constructed mesh as a forest of quad- or
-oct-trees). You need to <a
-href="../../external-libs/p4est.html">install p4est and configure deal.II
-to use it</a>,
+oct-trees). You need to
+@ref ExternalLibraries "install p4est and configure deal.II to use it",
 but apart from that, all of its workings are hidden under the surface
 of deal.II.
 

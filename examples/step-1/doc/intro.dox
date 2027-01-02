@@ -87,7 +87,7 @@ The first command sets up the files that describe which include files this
 tutorial program depends on, how to compile it and how to run it. This command
 should find the installed deal.II libraries as well as those that were generated when
 you compiled and installed everything as described in the
-<a href="../../readme.html" target="body">README</a> file.
+@ref Installation "installation instructions".
 If this command should fail to find the deal.II library, then you need to
 provide the path to the installation using the command
 @code
@@ -215,8 +215,8 @@ lines. Remember: Producing software is not the same as just writing code.
 To make your life easier on this journey let us point to some resources that
 are worthwhile browsing through before you start any large-scale programming:
 
-- The <a href="https://github.com/dealii/dealii/wiki/Frequently-Asked-Questions">
-  deal.II FAQ</a> has a good number of answers to questions about
+- The <a href="https://dealii.org/help/">
+  deal.II help pages</a> have a good number of answers to questions about
   particular aspects of deal.II, but also to more general questions such as "How
   do I debug scientific computing codes?" or "Can I train myself to write code
   that has fewer bugs?".

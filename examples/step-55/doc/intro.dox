@@ -15,8 +15,8 @@ undertaken. This work was supported by EPSRC grant no EP/K032208/1.
 
 @note As a prerequisite of this program, you need to have PETSc or Trilinos
 and the p4est library installed. The installation of deal.II together with
-these additional libraries is described in the <a href="../../readme.html"
-target="body">README</a> file.
+these additional libraries is described in the
+@ref ExternalLibraries "overview of external libraries".
 
 <a name="step_55-Intro"></a>
 <h1>Introduction</h1>

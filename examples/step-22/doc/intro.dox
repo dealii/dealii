@@ -520,7 +520,7 @@ ultimate preconditioner, namely a direct sparse LU decomposition of
 the matrix. This is implemented using the SparseDirectUMFPACK class
 that uses the UMFPACK direct solver to compute the decomposition. To
 use it, you will have to build deal.II with UMFPACK support (which is the
-default); see the <a href="../../readme.html#optional-software">ReadMe file</a>
+default); see the @ref ExternalLibraries "overview of external libraries"
 for instructions. With this, the inner solver converges in one iteration.
 
 In 2d, we can do this sort of thing because even reasonably large problems

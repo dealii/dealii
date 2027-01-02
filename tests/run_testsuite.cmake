@@ -65,7 +65,7 @@
 #                             see run_performance_tests.cmake
 #
 #   CONFIG_FILE
-#     - A configuration file (see ../doc/users/config.sample)
+#     - A configuration file (see ../contrib/utilities/config.sample)
 #       that will be used during the configuration stage (invokes
 #       # cmake -C ${CONFIG_FILE}). This only has an effect if
 #       CTEST_BINARY_DIRECTORY is empty.

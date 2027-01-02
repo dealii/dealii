@@ -25,7 +25,7 @@ source/fe/fe_nedelec\.cc
 source/fe/fe_nedelec\.inst\.in
 
 # A script that is licensed under GPL-2.0-or-later:
-doc/external-libs/p4est-setup\.sh
+contrib/utilities/p4est-setup\.sh
 
 # Third-party programs installed by download_clang_format and
 # compile_clang_format:

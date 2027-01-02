@@ -203,6 +203,7 @@ set(_doxygen_image_path
 
 file(GLOB _doxygen_depend
   ${CMAKE_CURRENT_SOURCE_DIR}/headers/*.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/headers/*.md
   ${CMAKE_SOURCE_DIR}/doc/news/*.h
   ${CMAKE_SOURCE_DIR}/include/deal.II/**/*.h
   )
@@ -348,7 +349,7 @@ install(FILES
   )
 
 install(FILES
-  ${CMAKE_SOURCE_DIR}/doc/deal.ico
+  ${CMAKE_SOURCE_DIR}/doc/doxygen/deal.ico
   ${CMAKE_SOURCE_DIR}/doc/doxygen/custom.js
   DESTINATION ${DEAL_II_DOCHTML_RELDIR}/doxygen/deal.II
   COMPONENT documentation

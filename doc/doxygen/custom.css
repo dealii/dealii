@@ -72,6 +72,19 @@ div.doxygen-generated-exception-message {
 }
 
 /*
+ * Inline code: doxygen 1.19 writes <span class="tt"> instead of <code>, which
+ * doxygen-awesome.css does not style.
+ */
+span.tt {
+    padding: 2px 6px;
+    border: 1px solid var(--separator-color);
+    border-radius: var(--border-radius-small);
+    background: var(--code-background) !important;
+    font-family: var(--font-family-monospace);
+    font-size: var(--code-font-size);
+}
+
+/*
  * Fix the default table settings to be readable: this overrides the first row
  * and column background to light blue (instead of dark blue, upon which links
  * are impossible to read) and the text color to black (instead of white, which

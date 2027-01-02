@@ -690,7 +690,8 @@ SparseDirectUMFPACK::factorize(const Matrix &)
     ExcMessage(
       "To call this function you need UMFPACK, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 
@@ -702,7 +703,8 @@ SparseDirectUMFPACK::solve(Vector<double> &, const bool) const
     ExcMessage(
       "To call this function you need UMFPACK, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 
@@ -715,7 +717,8 @@ SparseDirectUMFPACK::solve(Vector<std::complex<double>> &, const bool) const
     ExcMessage(
       "To call this function you need UMFPACK, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 
@@ -728,7 +731,8 @@ SparseDirectUMFPACK::solve(BlockVector<double> &, const bool) const
     ExcMessage(
       "To call this function you need UMFPACK, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 
@@ -742,7 +746,8 @@ SparseDirectUMFPACK::solve(BlockVector<std::complex<double>> &,
     ExcMessage(
       "To call this function you need UMFPACK, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 
@@ -756,7 +761,8 @@ SparseDirectUMFPACK::solve(const Matrix &, Vector<double> &, const bool)
     ExcMessage(
       "To call this function you need UMFPACK, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 
@@ -772,7 +778,8 @@ SparseDirectUMFPACK::solve(const Matrix &,
     ExcMessage(
       "To call this function you need UMFPACK, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 
@@ -786,7 +793,8 @@ SparseDirectUMFPACK::solve(const Matrix &, BlockVector<double> &, const bool)
     ExcMessage(
       "To call this function you need UMFPACK, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 
@@ -802,7 +810,8 @@ SparseDirectUMFPACK::solve(const Matrix &,
     ExcMessage(
       "To call this function you need UMFPACK, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 #endif
@@ -1650,7 +1659,8 @@ SparseDirectMUMPS::SparseDirectMUMPS(const AdditionalData &, const MPI_Comm &)
     ExcMessage(
       "To call this function you need MUMPS, but you configured deal.II "
       "without passing the necessary switch to 'cmake'. Please consult the "
-      "installation instructions at https://dealii.org/current/readme.html"));
+      "installation instructions at "
+      "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html"));
 }
 
 

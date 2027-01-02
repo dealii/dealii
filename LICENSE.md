@@ -17,7 +17,10 @@ licensed).
 Separate licenses apply to a small number of source files, notably under
 `bundled/`, `examples/`, and `tests/`. The open source license that applies
 to a source file is annotated in the header with an [SPDX
-identifier](https://spdx.dev/ids/).
+identifier](https://spdx.dev/ids/). The script
+`contrib/utilities/p4est-setup.sh` comes from the p4est project and is
+licensed under the terms of the [<b>GNU General Public License v2.0 or
+later</b>](https://spdx.org/licenses/GPL-2.0-or-later.html).
 
 
 Contributions

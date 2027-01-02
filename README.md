@@ -38,9 +38,11 @@ To build from the repository, execute the following commands first:
 
 Then continue as before.
 
-A detailed *ReadME* can be found at [./doc/readme.html](https://dealii.org/developer/readme.html),
-[./doc/users/cmake_user.html](https://dealii.org/developer/users/cmake_user.html),
-or at https://dealii.org/.
+See the
+[installation instructions](https://dealii.org/developer/doxygen/deal.II/Installation.html),
+the page about
+[CMake in user projects](https://dealii.org/developer/doxygen/deal.II/CMakeUserProjects.html),
+and https://dealii.org/ for details.
 
 Getting started:
 ----------------
@@ -63,9 +65,7 @@ Please see the file [./LICENSE.md](LICENSE.md) for details
 Further information:
 --------------------
 
-For further information have a look at
-[./doc/index.html](https://dealii.org/developer/index.html) or at
-https://dealii.org.
+For further information have a look at https://dealii.org.
 
 Docker Images:
 -------------

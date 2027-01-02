@@ -4,8 +4,8 @@
 
 @note As a prerequisite of this program, you need to have HDF5, complex PETSc,
 and the p4est libraries installed. The installation of deal.II
-together with these additional libraries is described in the <a
-href="../../readme.html" target="body">README</a> file.
+together with these additional libraries is described in the
+@ref ExternalLibraries "overview of external libraries".
 
 <a name="step_62-Intro"></a>
 <h1>Introduction</h1>

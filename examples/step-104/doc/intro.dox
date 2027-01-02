@@ -54,8 +54,8 @@ to Daniel Arndt, Rene Gassmöller, Martin Kronbichler, Ivan Prusak, and Bruno Tu
 
   While this program runs without a GPU, using a workstation with one or more GPUs or a GPU cluster
   is strongly recommended. Unfortunately, installing deal.II with GPU support is non-trivial. Please see the
-  [deal.II GPU wiki page](https://github.com/dealii/dealii/wiki/GPU-support-in-deal.II) for installation
-  instructions.
+  section on Kokkos and GPUs on the page about @ref ExternalLibraries "external libraries"
+  for installation instructions.
 
   The Stokes system and linear solvers for it have been discussed in various tutorials
   including step-22 (discretization, Schur complement solver),

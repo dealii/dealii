@@ -29,7 +29,8 @@ code is written, without having to look up the exact definition of something.
 
 <h3>Notes on deal.II indentation</h3>
 
-See deal.II's wiki on github: <a href="https://github.com/dealii/dealii/wiki/Indentation">Indentation</a>
+See the page on <a href="https://dealii.org/contribute/style/">indentation</a> on
+dealii.org.
 
 <h3>Style issues</h3>
 
