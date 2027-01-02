@@ -18,13 +18,22 @@
 #
 
 macro(strip_known_generator_expressions _variable)
-  set(generator_expressions
-    "\\$<LINK_ONLY:([^>]*)>"
-    "\\$<\\$<LINK_LANGUAGE:CXX>:([^>]*)>"
-    "\\$<\\$<COMPILE_LANGUAGE:CXX>:([^>]*)>"
+  set(_strip_generator_expressions
+    "\\$<LINK_ONLY:([^<>]*)>"
+    "\\$<\\$<LINK_LANGUAGE:CXX>:([^<>]*)>"
+    "\\$<\\$<COMPILE_LANGUAGE:CXX>:([^<>]*)>"
+    "\\$<\\$<CONFIG:[^<>]*>:([^<>]*)>"
     )
 
-  foreach(expression ${generator_expressions})
-    string(REGEX REPLACE ${expression} "\\1" ${_variable} "${${_variable}}")
-  endforeach()
+  set(_strip_previous_value "")
+  while(NOT "${${_variable}}" STREQUAL "${_strip_previous_value}")
+    set(_strip_previous_value "${${_variable}}")
+    foreach(_strip_expression ${_strip_generator_expressions})
+      string(REGEX REPLACE ${_strip_expression} "\\1" ${_variable} "${${_variable}}")
+    endforeach()
+  endwhile()
+
+  unset(_strip_generator_expressions)
+  unset(_strip_previous_value)
+  unset(_strip_expression)
 endmacro()
