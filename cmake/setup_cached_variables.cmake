@@ -144,10 +144,16 @@ endif()
 # concurrent configuration and set up of a debug and release flavor within
 # our "DebugRelease" target. In order to avoid confusion simply force the
 # CMAKE_CONFIGURATION_TYPES variable to match the single-generator
-# counterpart:
+# counterpart when using a multi-configuration generator:
 #
 
-set(CMAKE_CONFIGURATION_TYPES "${CMAKE_BUILD_TYPE}")
+get_property(_generator_is_multi_config
+  GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG
+  )
+if(_generator_is_multi_config)
+  set(CMAKE_CONFIGURATION_TYPES "${CMAKE_BUILD_TYPE}")
+endif()
+unset(_generator_is_multi_config)
 
 #
 # Configuration behaviour:
