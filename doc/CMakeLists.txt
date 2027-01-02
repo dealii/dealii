@@ -65,6 +65,7 @@ install(FILES
 
 file(GLOB _misc
   ${CMAKE_CURRENT_SOURCE_DIR}/doxygen/headers/*.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/doxygen/headers/*.md
   )
 
 add_library(doxygen_headers OBJECT ${_misc})
