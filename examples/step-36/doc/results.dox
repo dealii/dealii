@@ -168,12 +168,13 @@ program to be MPI compliant is a relatively straightforward
 procedure. A sketch of how this can be done can be found in
 step-17.
 
-<li> Finally, there are alternatives to using the SLEPc eigenvalue
-solvers. deal.II has interfaces to one of them, ARPACK (see <a
+<li> There are alternatives to using the SLEPc eigenvalue
+solvers. deal.II has interfaces to two of them, ARPACK (see <a
 href="../../external-libs/arpack.html">the ARPACK configuration page</a> for
-setup instructions), implemented in the ArpackSolver class. Here is a short and
-quick overview of what one would need to change to use it, provided you have a
-working installation of ARPACK and deal.II has been configured properly for it
+setup instructions) and Anasazi, implemented in the ArpackSolver and AnasaziSolver classes.
+Here is a short and
+quick overview of what one would need to change to use ARPACK, provided you have a
+working installation of it and deal.II has been configured properly for it
 (see the deal.II <a href="../../readme.html" target="body">README</a> file):
 
 First, in order to use the ARPACK interfaces, we can go back to using standard
@@ -247,4 +248,27 @@ For solving the eigenvalue problem with ARPACK, we finally need to modify
 @endcode
 Note how we have used an exact decomposition (using SparseDirectUMFPACK) as a
 preconditioner to ARPACK.
+
+<li> Finally, Anasazi from Trilinos is the other option we will not outline with
+the same level of detail as the interface is virtually the same with
+the only noticeable differences that we require the LinearAlgebra::TpetraWrappers 
+interface and that Anasazi does not generate a default initial space in case no 
+initial space was provided, so we either have to generate a random initial space
+via
+@code
+generate_random_initial_space(const
+LinearAlgebra::TpetraWrappers::SparseMatrix<Number, MemorySpace>&A);
+@endcode
+
+or set a random initial space via
+@code
+set_initial_space(const std::vector<
+LinearAlgebra::TpetraWrappers::Vector<Number, MemorySpace>> &initial_space);
+@endcode
+
+The remaining difference comes down to using a Teuchos::ParameterList, 
+making the SolverControl class obsolete.
+
+For more details, let us simply point to  `tests/trilinos_tpetra/step-36-anasazi.cc`
+and `tests/trilinos_tpetra/step-36_parallel-anasazi.cc`.
 </ul>
