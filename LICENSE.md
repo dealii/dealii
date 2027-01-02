@@ -14,10 +14,24 @@ separately under the terms of the [<b>GNU Lesser General Public License
 v2.1 or later</b>](https://spdx.org/licenses/LGPL-2.1-or-later.html) (dual
 licensed).
 
-Separate licenses apply to a small number of source files, notably under
-`bundled/`, `examples/`, and `tests/`. The open source license that applies
-to a source file is annotated in the header with an [SPDX
-identifier](https://spdx.dev/ids/).
+The open source license that applies to a source file is annotated in the
+header with an [SPDX identifier](https://spdx.dev/ids/). Separate licenses
+apply to a small number of files:
+
+ -  The `FE_Nedelec` class and some tutorial programs under `examples/` are
+    licensed under the terms of the [<b>GNU Lesser General Public License
+    v2.1 or later</b>](https://spdx.org/licenses/LGPL-2.1-or-later.html)
+    only.
+ -  The script `doc/external-libs/p4est-setup.sh` comes from the p4est
+    project and is licensed under the terms of the [<b>GNU General Public
+    License v2.0 or
+    later</b>](https://spdx.org/licenses/GPL-2.0-or-later.html).
+ -  The files `doc/doxygen/doxygen-awesome*` come from the Doxygen Awesome
+    project and are licensed under the terms of the [<b>MIT
+    License</b>](https://spdx.org/licenses/MIT.html).
+ -  The elevation data in `examples/step-53/topography.txt.gz` is in the
+    public domain, see `examples/step-53/topography.license`.
+ -  The third party software under `bundled/` is described below.
 
 
 Contributions

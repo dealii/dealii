@@ -22,7 +22,7 @@ from argparse import RawTextHelpFormatter
 
 __author__ = "The authors of deal.II"
 __copyright__ = "Copyright 2024, deal.II"
-__license__ = "GNU GPL 2 or later"
+__license__ = "Apache-2.0 WITH LLVM-exception OR LGPL-2.1-or-later"
 
 
 def get_parameter_value(parameters, name):

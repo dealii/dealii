@@ -22,7 +22,9 @@ A full version of the library can be downloaded at http://www.boost.org/.
 kokkos-*
 --------
 
-Contains the Kokkos project licensed under the 3-clause BSD license.
+Contains the Kokkos project licensed under the Apache License 2.0 with LLVM
+Exception, see `kokkos-*/LICENSE`. The desul and gtest libraries in
+`kokkos-*/tpls/` are licensed under the 3-clause BSD license.
 
 A full version of the Kokkos project can be downloaded at
 https://github.com/kokkos/kokkos.
