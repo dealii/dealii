@@ -1271,6 +1271,10 @@ public:
    * with the overload of the operator above). Since the
    * dimensions do not match, the comparison is necessarily
    * `false`.
+   *
+   * @note Conceptually, this operator is `static` since its output does
+   *   not depend on the state of the current object. However, C++
+   *   requires overloaded operators to be non-`static`.
    */
   template <int dim2>
   constexpr bool
@@ -1288,6 +1292,10 @@ public:
    * with the overload of the operator above). Since the
    * dimensions do not match, the two objects cannot be the same
    * and this overload consequently always returns `true`.
+   *
+   * @note Conceptually, this operator is `static` since its output does
+   *   not depend on the state of the current object. However, C++
+   *   requires overloaded operators to be non-`static`.
    */
   template <int dim2>
   constexpr bool
