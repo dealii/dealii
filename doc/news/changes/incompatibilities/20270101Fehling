@@ -1,0 +1,4 @@
+Removed: The deprecated class Rol::VectorAdaptor has been removed.
+Use TrilinosWrappers::ROLAdaptor instead.
+<br>
+(Marc Fehling, 2027/01/01)
