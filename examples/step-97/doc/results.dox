@@ -20,8 +20,8 @@ configuration these files are:
   second-order mapping to accommodate the cells with curved faces. For these
   reasons, one needs to use a visualization software that can deal with curved
   faces and the higher-order mapping. A fresh version of ParaView is recommended.
-  Visit will not do. The <a href="https://github.com/dealii/dealii/wiki/Notes-on-visualizing-high-order-output">
-  Notes on visualizing high order output</a> provide more information on this topic.
+  Visit will not do. The
+  @ref HighOrderOutput "notes on visualizing high-order output" provide more information on this topic.
 - `.tex` files. These files contain the convergence tables.
 
 The following provides examples of the convergence tables simulated with the

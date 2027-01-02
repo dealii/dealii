@@ -17,8 +17,8 @@ too much trouble.
 href="http://trilinos.org">Trilinos</a> linear solvers (these can be found
 in Trilinos in the Aztec/Amesos packages) and an automatic
 differentiation package, Sacado, also part of Trilinos. deal.II must
-be configured to use Trilinos. Refer to the <a
-href="../../readme.html#trilinos">ReadMe</a> file for instructions how to
+be configured to use Trilinos. Refer to the
+@ref ExternalLibraries "overview of external libraries" for instructions how to
 do this.
 
 @note While this program demonstrates the use of automatic differentiation

@@ -136,8 +136,7 @@ non-constant right hand side function and of non-zero boundary values.
 make it sometimes a bit difficult to understand why exactly something has to
 be written this way. A typical example is the need to use the keyword
 <code>typename</code> in so many places. If you are not entirely familiar with
-this already, then several of these difficulties are explained in the deal.II
-Frequently Asked Questions (FAQ) linked to from the <a
-href="http://dealii.org/">deal.II homepage</a>.
+this already, then several of these difficulties are explained in the <a
+href="https://dealii.org/help/cpp/">deal.II help pages</a>.
 
 <!--We need a blank line to end the above block properly.-->

@@ -14,8 +14,9 @@
 ##                                                                    ##
 #            The cmake build system for the deal.II project            #
 #                                                                      #
-#   See doc/readme.html and doc/developers/cmake-internals.html for    #
-#   further details on how to use the cmake build system of deal.II.   #
+#   See https://dealii.org/contribute/cmake-internals/ and the page    #
+#   "Configuration options" in the doxygen documentation for further   #
+#   details on how to use the cmake build system of deal.II.           #
 ##                                                                    ##
 
 ########################################################################

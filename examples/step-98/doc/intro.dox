@@ -16,7 +16,7 @@ tutorial.
 
 The program of this tutorial uses gmsh API. For this reason, the deal.II must
 be installed with the interface to gmsh. The installation instructions can be
-found in the [README](../../readme.html) file.
+found in the @ref ExternalLibraries "overview of external libraries".
 
 <h3>Curl-curl equation in two dimensions</h3>
 

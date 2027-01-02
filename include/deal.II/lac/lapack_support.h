@@ -221,8 +221,9 @@ namespace LAPACKSupport
     << "When you ran 'cmake' during installation of deal.II, no suitable "
     << "installation of the BLAS or LAPACK library could be found. "
     << "Consequently, the function <" << arg1 << "> can not be called. "
-    << "Refer to the readme at https://dealii.org/current/readme.html for "
-    << "information on how to ensure that deal.II picks up an existing "
+    << "Refer to "
+    << "https://dealii.org/current/doxygen/deal.II/ExternalLibraries.html "
+    << "for information on how to ensure that deal.II picks up an existing "
     << "BLAS and LAPACK installation at configuration time.");
 } // namespace LAPACKSupport
 

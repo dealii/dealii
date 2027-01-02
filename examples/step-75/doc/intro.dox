@@ -15,8 +15,8 @@ Laura Prieto Saavedra for many very interesting discussions.
 
 @note As a prerequisite of this program, you need to have the p4est
 library and the Trilinos library installed. The installation of deal.II
-together with these additional libraries is described in the <a
-href="../../readme.html" target="body">README</a> file.
+together with these additional libraries is described in the
+@ref ExternalLibraries "overview of external libraries".
 
 
 

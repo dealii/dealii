@@ -11,7 +11,7 @@ EAR-0949446 and EAR-1550901 and The University of California -- Davis.
 
 @note As a prerequisite of this program, you need to have both p4est and either the PETSc
 or Trilinos library installed. The installation of deal.II together with these additional
-libraries is described in the <a href="../../readme.html" target="body">README</a> file.
+libraries is described in the @ref ExternalLibraries "overview of external libraries".
 
 
 <a name="step_50-Intro"></a>

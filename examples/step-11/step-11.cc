@@ -402,13 +402,12 @@ namespace Step11
   // interpret the subdivisions of the elements as a high-order Lagrange
   // polynomial rather than a collection of bilinear patches.
   // Recent visualization programs, like ParaView version 5.5
-  // or newer, can then render a high-order solution (see a <a
-  // href="https://github.com/dealii/dealii/wiki/Notes-on-visualizing-high-order-output">wiki
-  // page</a> for more details). Secondly, we need to make sure that the mapping
-  // is passed to the DataOut::build_patches() method. Finally, the DataOut
-  // class only prints curved faces for <i>boundary</i> cells by default, so we
-  // need to ensure that also inner cells are printed in a curved representation
-  // via the mapping.
+  // or newer, can then render a high-order solution (see @ref HighOrderOutput
+  // "the notes on high-order output" for more details). Secondly, we need to
+  // make sure that the mapping is passed to the DataOut::build_patches()
+  // method. Finally, the DataOut class only prints curved faces for
+  // <i>boundary</i> cells by default, so we need to ensure that also inner
+  // cells are printed in a curved representation via the mapping.
   //
   // @note As of 2023, Visit 3.3.3 can still not deal with higher-order cells.
   //   Rather, it simply reports that there is no data to show. To view the

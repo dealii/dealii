@@ -19,7 +19,7 @@ you want to run in %parallel on a cluster, we recommend using
 meshes. If METIS is not available then this program will use a less efficient
 mesh partitioner which is built-in to deal.II. The installation of deal.II
 together with these two additional libraries is described in the
-[README](../../readme.html) file.
+@ref ExternalLibraries "overview of external libraries".
 
 Now, for the details: as mentioned, the program does not compute anything new,
 so the use of finite element classes, etc., is exactly the same as before. The

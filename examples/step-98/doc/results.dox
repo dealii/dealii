@@ -23,7 +23,7 @@ configuration these files are:
   visualization software that can deal with curved faces and the higher-order mapping.
   A fresh version of ParaView is recommended. Visit did not have this feature
   at the time this tutorial was written (in early 2026). The
-  <a href="https://github.com/dealii/dealii/wiki/Notes-on-visualizing-high-order-output"> Notes on visualizing high order output</a>
+  @ref HighOrderOutput "notes on visualizing high-order output"
   provide more information on this topic.
 - `.tex` files. These files contain the convergence tables.
 

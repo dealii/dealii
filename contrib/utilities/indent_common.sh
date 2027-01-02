@@ -208,7 +208,7 @@ check_commit_authors()
     echo "      then amend or rebase the commits of this pull request."
     echo ""
     echo "hint: for possible solutions, consult the webpage:"
-    echo "      https://github.com/dealii/dealii/wiki/Commit-authorship"
+    echo "      https://dealii.org/contribute/"
     return 1
   fi
 }

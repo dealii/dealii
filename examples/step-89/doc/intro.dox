@@ -184,8 +184,8 @@ will contain rational expressions that are difficult to integrate exactly).
 In this tutorial, the intersections are computed using
 [CGAL, the Computational Geometry Algorithms Library](https://www.cgal.org/).
 Therefore, `deal.II` has to be configured with `DEAL_II_WITH_CGAL` for the
-Nitsche-type mortaring implementation. See the `deal.II`
-[Readme file](https://dealii.org/current/readme.html) for information about
+Nitsche-type mortaring implementation. See the
+@ref ExternalLibraries "overview of external libraries" for information about
 installation.
 
 

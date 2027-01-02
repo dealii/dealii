@@ -177,7 +177,7 @@ href="https://dx.doi.org/10.1109/eScience.2011.53">Kormann and Kronbichler
 Note that this program is designed to be run with a distributed triangulation
 (parallel::distributed::Triangulation), which requires deal.II to be
 configured with <a href="http://www.p4est.org/">p4est</a> as described
-in the <a href="../../readme.html">deal.II ReadMe</a> file. However, a
+in the @ref ExternalLibraries "overview of external libraries". However, a
 non-distributed triangulation is also supported, in which case the
 computation will be run in serial.
 
