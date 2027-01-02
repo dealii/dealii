@@ -33,8 +33,5 @@ contrib/utilities/programs/.*
 
 # Tutorial programs that are licensed under LGPL-2.1-or-later only. (New
 # tutorial programs have to use the dual license header.)
-examples/doxygen/step_3_(mixed|simplex)\.cc
-examples/step-[0-9]+/step-([1-9]|[1-46][0-9]|5[013-9]|7[0-24-9]|8[1-35-79]|9[03578]|100)\.cc
+examples/step-(15|2[14589]|3[38]|4[347]|5[467]|6[168]|7[26-9]|82)/step-[0-9]+\.cc
 examples/step-25/doc/animate\.sh
-examples/step-39/postprocess\.pl
-examples/step-55/reference\.py
