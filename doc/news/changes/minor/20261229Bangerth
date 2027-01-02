@@ -1,0 +1,4 @@
+New: Added the generic SolverLSQR class for solving square or rectangular
+least-squares problems, including support for symmetric right preconditioners.
+<br>
+(Wolfgang Bangerth, 2026/12/29)
