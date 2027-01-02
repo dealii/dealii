@@ -349,7 +349,7 @@ install(FILES
   )
 
 install(FILES
-  ${CMAKE_SOURCE_DIR}/doc/deal.ico
+  ${CMAKE_SOURCE_DIR}/doc/doxygen/deal.ico
   ${CMAKE_SOURCE_DIR}/doc/doxygen/custom.js
   DESTINATION ${DEAL_II_DOCHTML_RELDIR}/doxygen/deal.II
   COMPONENT documentation

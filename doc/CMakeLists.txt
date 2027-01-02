@@ -21,17 +21,6 @@ if(DEAL_II_COMPONENT_DOCUMENTATION)
   add_subdirectory(news)
   add_subdirectory(doxygen)
 
-  #
-  # Install the static elements of the html documentation:
-  #
-  install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/
-    DESTINATION ${DEAL_II_DOCHTML_RELDIR}
-    COMPONENT documentation
-    PATTERN "CMakeLists.txt" EXCLUDE
-    PATTERN "doxygen" EXCLUDE
-    PATTERN "news" EXCLUDE
-    )
-
   message(STATUS "Setting up documentation - Done")
   message(STATUS "")
 
